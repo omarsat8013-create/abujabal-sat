@@ -692,4 +692,10 @@ function chanTpList(){
   return out;
 }
 function chanTableStart(){ var p=chanDb15(); return p?p.chStart:-1; }
+function chanTypeName(cs){
+  /* نوع قاعدة القنوات بيتحدد من حجم السجل — الأنواع المعروفة: 92 نورمال،
+     96/100/104 مالتي ستريم V1/V2/V3. 88 عيلة أقدم بنفس الفكرة. */
+  var m={88:'عيلة قديمة (سجل 88)',92:'Normal (سجل 92)',96:'Multistream V1 (سجل 96)',100:'Multistream V2 (سجل 100)',104:'Multistream V3 (سجل 104)'};
+  return m[cs]||('سجل '+cs+' بايت');
+}
 function chanCount(){ var p=chanDb15(); return p?{tv:p.tv,radio:p.radio,tps:p.tps,sats:p.sats,chSize:p.chSize}:null; }
