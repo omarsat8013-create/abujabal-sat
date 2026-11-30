@@ -577,3 +577,115 @@ document.addEventListener('click',function(e){
   else if(k==='sort') chanToolSort();
   else if(k==='stats') chanToolStats();
 });
+/* ============================================================
+   قارئ بنية ملف قنوات db15 (صن بلص): أقمار + ترددات + قنوات
+   الترويسة 24 بايت: db15 + كلمة 0x153 + ترددات@8 + تلفزيون@12 + راديو@16 + أقمار@20
+   بنجرّب أحجام السجلات المعروفة (32/36) وبندوّر على أول جدول قنوات
+   بالتحقق من بايت النوع (1 تلفزيون / 2 راديو) — من غير أي تخمين.
+   ============================================================ */
+function chanU16(b,o){ return (b[o]|(b[o+1]<<8))&0xFFFF; }
+function chanU32(b,o){ return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0; }
+function chanClean(s){
+  if(!s) return '';
+  s=String(s).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
+  return s;
+}
+function chanDecodeAt(b,o,len){
+  var e=b.subarray(o,Math.min(o+len,b.length)), cut=e.length;
+  for(var i=0;i<e.length;i++){ if(e[i]===0){ cut=i; break; } }
+  e=e.subarray(0,cut);
+  if(!e.length) return '';
+  try{
+    if(bin.enc==='utf-16le'){
+      var s='';
+      for(var k=0;k+1<e.length;k+=2) s+=String.fromCharCode(e[k]|(e[k+1]<<8));
+      return chanClean(s);
+    }
+    if(bin.enc==='iso-8859-6'){
+      var tab=iso6().tab, out='';
+      for(var j=0;j<e.length;j++){ var ch=tab?tab[e[j]]:''; out+=ch||' '; }
+      return chanClean(out);
+    }
+    return chanClean(new TextDecoder('utf-8').decode(e));
+  }catch(err){ return ''; }
+}
+/* بيدوّر على (تردد، ترميز) جوه سجل الترددات */
+function chanFreqOf(b,o,len){
+  for(var k=0;k+22;k+=1){
+    if(k+4>len) break;
+    var f=chanU16(b,o+k), sr=chanU16(b,o+k+2);
+    if(f>=3000&&f<=13000&&sr>=1000&&sr<=45000) return {freq:f,sr:sr,at:k};
+  }
+  return null;
+}
+function chanDb15(){
+  if(!bin||!bin.cur) return null;
+  if(bin._db15 && bin._db15Len===bin.cur.length) return bin._db15;
+  var b=bin.cur, out=null;
+  if(b.length>128 && b[0]===0x64&&b[1]===0x62&&b[2]===0x31&&b[3]===0x35){
+    var tps=chanU32(b,8), tv=chanU32(b,12), radio=chanU32(b,16), sats=chanU32(b,20);
+    var n=tv+radio;
+    if(sats>0&&sats<300&&tps>0&&tps<4000&&n>0&&n<20000){
+      var best=null;
+      var ssList=[32,36], tsList=[32,36];
+      for(var si=0;si<2;si++)for(var ti=0;ti<2;ti++){
+        var ss=ssList[si], ts=tsList[ti], base=24+sats*ss+tps*ts;
+        if(base>=b.length) continue;
+        for(var cs=40;cs<=240;cs++){
+          if(base+n*cs>b.length) break;
+          var maxPh=Math.min(cs-1,160);
+          for(var ph=0;ph<=maxPh;ph++){
+            var st=base+ph; if(st+n*cs>b.length) break;
+            var m=Math.min(n,80), good=0;
+            for(var i=0;i<m;i++){ var o=st+i*cs+1; if(b[o]===1||b[o]===2) good++; }
+            var sc=good/m;
+            if(sc>=0.95){
+              if(!best||sc>best.sc||(sc===best.sc&&cs<best.cs)) best={sc:sc,ss:ss,ts:ts,cs:cs,ph:ph,st:st};
+            }
+          }
+        }
+      }
+      if(best){
+        out={tps:tps,tv:tv,radio:radio,sats:sats,n:n,satStart:24,satSize:best.ss,
+             tpStart:24+sats*best.ss,tpSize:best.ts,chStart:best.st,chSize:best.cs,score:best.sc,ok:true};
+      }
+    }
+  }
+  bin._db15=out; bin._db15Len=b.length;
+  return out;
+}
+function chanSatList(){
+  var p=chanDb15(); if(!p) return [];
+  var out=[];
+  for(var i=0;i<p.sats;i++){
+    var o=p.satStart+i*p.satSize;
+    var name=chanDecodeAt(bin.cur,o+5,Math.min(24,p.satSize-8));
+    if(!name) name=chanDecodeAt(bin.cur,o+4,Math.min(24,p.satSize-8));
+    var pos=null;
+    for(var k=p.satSize-12;k<p.satSize-2;k++){
+      var v=chanU16(bin.cur,o+k);
+      if(v>=100&&v<=3600){ pos=v/10; break; }
+    }
+    out.push({i:i,name:name,pos:pos});
+  }
+  return out;
+}
+function chanTpList(){
+  var p=chanDb15(); if(!p) return [];
+  var out=[];
+  for(var i=0;i<p.tps;i++){
+    var o=p.tpStart+i*p.tpSize;
+    var name=chanDecodeAt(bin.cur,o,16);
+    var fr=chanFreqOf(bin.cur,o,p.tpSize-4);
+    var pol=null;
+    if(fr){
+      var pb=bin.cur[o+fr.at+4];
+      if(pb===0||pb===1) pol=pb===1?'H':'V';
+      else if(pb===2||pb===3) pol=(pb===3)?'H':'V';
+    }
+    out.push({i:i,name:name,freq:fr?fr.freq:null,sr:fr?fr.sr:null,pol:pol});
+  }
+  return out;
+}
+function chanTableStart(){ var p=chanDb15(); return p?p.chStart:-1; }
+function chanCount(){ var p=chanDb15(); return p?{tv:p.tv,radio:p.radio,tps:p.tps,sats:p.sats,chSize:p.chSize}:null; }

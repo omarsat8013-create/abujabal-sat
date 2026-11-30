@@ -770,8 +770,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.4.1';
-const APP_BUILD='v53 · 30/11/2026';
+const APP_VER='3.4.2';
+const APP_BUILD='v54 · 30/11/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/editor',  label:'المحرر' },
@@ -2665,16 +2665,61 @@ function binEditor(){
   let chPart='', hexPart='';
   const runs=runsAll.filter(r=>binLooksName(r.t));
   const isAr=t=>/[\u0600-\u06FF]/.test(t);
+  /* لو الملف بيبدأ بجداول لاتينية (دول/أقمار/ترددات) والقنوات عربية بعدها،
+     بنفصلهم: الجداول تتشال من عرض القنوات */
+  let firstAr=-1;
+  for(let i=0;i<runs.length;i++){ if(isAr(runs[i].t)){ firstAr=i; break; } }
+  const nArAll=runs.filter(r=>isAr(r.t)).length;
+  const leadTables=(firstAr>=8 && nArAll>=40);
+  const tableRuns=leadTables?runs.slice(0,firstAr):[];
+  let chanRunsList=leadTables?runs.slice(firstAr):runs;
+  /* لو بنية الملف اتقرأت: القنوات بتبدأ من أول جدول القنوات بالظبط */
+  const dbStart=(typeof chanTableStart==='function')?chanTableStart():-1;
+  const dbCnt=(typeof chanCount==='function')?chanCount():null;
+  const useTable=(dbStart>0);
+  if(useTable){ const only=runs.filter(r=>r.o>=dbStart); if(only.length>=10) chanRunsList=only; }
   const q=binNorm(binQ);
-  let shown=runs.filter(r=>!q||binNorm(r.t).indexOf(q)>=0);
+  let shown=((binKind==='all')?runs:chanRunsList).filter(r=>!q||binNorm(r.t).indexOf(q)>=0);
   if(binKind==='ar') shown=shown.filter(r=>isAr(r.t));
   if(binKind==='en') shown=shown.filter(r=>!isAr(r.t));
   const LIM=Math.max(40,binLimit);
   const nAr=runs.filter(r=>isAr(r.t)).length, nEn=runs.length-nAr;
-  chPart+='<div class="card" id="chListCard"><h2>قائمة القنوات في الملف<span class="sub">'+runs.length+' اسم مقروء (منهم '+nAr+' عربي و'+nEn+' إنجليزي) — بترتيب الملف، اضغط أي اسم تعدّله</span></h2>'+
+  if(dbCnt){
+    chPart+='<div class="card" id="chStructCard"><h2>بنية الملف<span class="sub">مقروءة من ترويسة الملف نفسها — الأعداد دي مش تخمين</span></h2>'+
+      '<div class="ctgrid">'+
+      '<div class="stat"><b>'+dbCnt.sats+'</b><span>قمر</span></div>'+
+      '<div class="stat"><b>'+dbCnt.tps+'</b><span>تردد</span></div>'+
+      '<div class="stat"><b>'+dbCnt.tv+'</b><span>قناة تلفزيون</span></div>'+
+      '<div class="stat"><b>'+dbCnt.radio+'</b><span>قناة راديو</span></div>'+
+      '</div><div class="caption">حجم سجل القناة في الملف ده '+dbCnt.chSize+' بايت، وجدول القنوات بيبدأ عند الإزاحة '+dbStart.toString(16).toUpperCase().padStart(6,'0')+'.</div></div>';
+    const sats=(typeof chanSatList==='function')?chanSatList():[];
+    if(sats.length){
+      chPart+='<div class="card" id="chSatCard"><h2>الأقمار في الملف<span class="sub">'+sats.length+' قمر بترتيب الملف</span></h2><div class="runlist">';
+      sats.forEach((x,i)=>{
+        chPart+='<div class="runrow"><span class="rno" dir="ltr">'+(i+1)+'</span><span class="ro" dir="ltr">'+('SAT'+String(i).padStart(2,'0'))+'</span>'+
+          '<span class="rt" style="cursor:default">'+esc(x.name||'—')+'</span><span class="rl">'+(x.pos?x.pos+'°':'')+'</span></div>';
+      });
+      chPart+='</div></div>';
+    }
+    const tps=(typeof chanTpList==='function')?chanTpList():[];
+    const withF=tps.filter(t=>t.freq);
+    if(withF.length>=5){
+      chPart+='<div class="card" id="chTpCard"><h2>الترددات في الملف<span class="sub">'+withF.length+' تردد مقروء من '+tps.length+' — التردد والترميز والاستقطاب</span></h2><div class="runlist">';
+      withF.slice(0,Math.max(40,binLimit)).forEach((t,i)=>{
+        chPart+='<div class="runrow"><span class="rno" dir="ltr">'+(i+1)+'</span><span class="ro" dir="ltr">'+t.freq+'</span>'+
+          '<span class="rt" style="cursor:default">'+esc(t.name||'—')+'</span><span class="rl" dir="ltr">'+t.sr+' '+((t.pol)||'')+'</span></div>';
+      });
+      chPart+='</div><div class="caption">التردد بالميجاهرتز والترميز بالكيلو. دي قراءة من جدول الترددات جوه الملف، مش من جدول الأقمار.</div></div>';
+    }
+  }
+  chPart+='<div class="card" id="chListCard"><h2>قائمة القنوات في الملف<span class="sub">'+
+      (leadTables?(chanRunsList.length+' اسم قناة (منهم '+chanRunsList.filter(r=>isAr(r.t)).length+' عربي) — و'+tableRuns.length+' اسم في جداول الأقمار/الترددات/الدول مش قنوات')
+        :(runs.length+' اسم مقروء (منهم '+nAr+' عربي و'+nEn+' إنجليزي)'))+
+      ' — بترتيب الملف، اضغط أي اسم تعدّله</span></h2>'+
+    (leadTables?'<div class="callout note"><b>الملف ده بيبدأ بجداول مش قنوات</b>أول '+tableRuns.length+' اسم في الملف هما أسماء دول/أقمار/ترددات (زي Germany و Spain و Nilesat). البرنامج بيعرض القنوات بس من غير الجداول دي. عايز تشوفها؟ اضغط «كل الأسماء».</div>':'')+
     '<div class="binsearch"><input type="text" id="binQ" placeholder="ابحث باسم القناة (عربي أو إنجليزي)" value="'+esc(binQ)+'"></div>'+
     '<div class="choices" id="binKind" style="margin:0 0 10px">'+
-      [['all','الكل'],['ar','عربي'],['en','إنجليزي']].map(k=>'<button type="button" data-kind="'+k[0]+'" class="'+(binKind===k[0]?'on':'')+'">'+k[1]+'</button>').join('')+
+      [['ch','قنوات الملف'],['all','كل الأسماء'],['ar','عربي'],['en','إنجليزي']].map(k=>'<button type="button" data-kind="'+k[0]+'" class="'+(binKind===k[0]?'on':'')+'">'+k[1]+'</button>').join('')+
     '</div>';
   chPart+='<div class="card" id="chToolsCard"><h2>أدوات أسماء القنوات<span class="sub">كلها بتعدّل خانات الأسماء بس — حجم الملف ما يتغيرش ولا بايت</span></h2>'+
     (typeof chanStatsHtml==='function'?chanStatsHtml():'')+
@@ -3072,7 +3117,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v53';
+var AJS_BUILD='v54';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 function ajsLoadRemoteVersion(done){
@@ -3131,6 +3176,6 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="chans.js?v=2"></script>
+<script src="chans.js?v=3"></script>
 </body>
 </html>
