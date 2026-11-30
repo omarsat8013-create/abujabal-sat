@@ -2558,7 +2558,7 @@ function binDiffList(){
 function binOpen(bytes,name){
   const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
   bin={ name:name||'file.bin', orig:b, cur:b.slice(), enc:binDetect(b), sha0:'', diff:0, off:0 };
-  binPage=0; binQ=''; binLimit=60; binKind='all'; binTab='ch';
+  binPage=0; binQ=''; binLimit=60; binKind='ch'; binTab='ch';
   binSha(b).then(h=>{ if(bin){ bin.sha0=h; if(currentPath()==='/bin') render(); } });
   render();
   toast('اتفتح: '+bin.name);
@@ -3176,6 +3176,6 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="chans.js?v=5"></script>
+<script src="chans.js?v=6"></script>
 </body>
 </html>
