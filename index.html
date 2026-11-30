@@ -2422,7 +2422,7 @@ const BIN_FILES=[
   {g:'pub',n:'PUB_V2.bin',s:89388},
   {g:'rl',n:'RedLine_128.bin',s:105696},
   {g:'rl',n:'RedLine_256.bin',s:105696},];
-let bin=null, binQ='', binPage=0, binFilter='', binLimit=60, binKind='all', binTab='ch';
+let bin=null, binQ='', binPage=0, binFilter='', binLimit=60, binKind='ch', binTab='ch';
 const BIN_PAGE_BYTES=768, BIN_COLS=8;
 /* ---- الترميز: UTF-8 أو ISO-8859-6 (عربي 8-بت) ---- */
 let _iso6tab=null,_iso6rev=null,_iso6ok=null;
@@ -3176,6 +3176,6 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="chans.js?v=4"></script>
+<script src="chans.js?v=5"></script>
 </body>
 </html>
