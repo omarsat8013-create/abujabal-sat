@@ -611,12 +611,16 @@ function chanDecodeAt(b,o,len){
 }
 /* بيدوّر على (تردد، ترميز) جوه سجل الترددات */
 function chanFreqOf(b,o,len){
-  for(var k=0;k+22;k+=1){
-    if(k+4>len) break;
+  /* التردد الحقيقي لازم يكون مع ترميز مدوّر (مضاعف 500) — ده اللي بيمنع
+     الأرقام الغلط اللي بتطلع من قراءة غلط لخانة تانية في السجل */
+  var best=null;
+  for(var k=0;k+4<=len;k++){
     var f=chanU16(b,o+k), sr=chanU16(b,o+k+2);
-    if(f>=3000&&f<=13000&&sr>=1000&&sr<=45000) return {freq:f,sr:sr,at:k};
+    if(f<1000||f>13000||sr<1000||sr>45000||sr%500!==0) continue;
+    if(!best) best={freq:f,sr:sr,at:k};
+    else if(sr%1000===0&&best.sr%1000!==0) best={freq:f,sr:sr,at:k};
   }
-  return null;
+  return best;
 }
 function chanDb15(){
   if(!bin||!bin.cur) return null;
