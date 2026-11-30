@@ -663,10 +663,15 @@ function chanSatList(){
   var out=[];
   for(var i=0;i<p.sats;i++){
     var o=p.satStart+i*p.satSize;
-    var name=chanDecodeAt(bin.cur,o+5,Math.min(24,p.satSize-8));
-    if(!name) name=chanDecodeAt(bin.cur,o+4,Math.min(24,p.satSize-8));
+    var name='';
+    var offs=[5,4,6,3,0];
+    for(var a=0;a<offs.length;a++){
+      var cand=chanDecodeAt(bin.cur,o+offs[a],Math.min(24,p.satSize-6));
+      var letters=(cand.match(/[\u0600-\u06FFA-Za-z]/g)||[]).length;
+      if(letters>=3){ name=cand; break; }
+    }
     var pos=null;
-    for(var k=p.satSize-12;k<p.satSize-2;k++){
+    for(var k=Math.max(0,p.satSize-14);k<p.satSize-2;k++){
       var v=chanU16(bin.cur,o+k);
       if(v>=100&&v<=3600){ pos=v/10; break; }
     }
@@ -674,20 +679,53 @@ function chanSatList(){
   }
   return out;
 }
+/* بنحدد إزاحة (التردد، الترميز) مرة واحدة على مستوى الجدول كله:
+   بنجرّب الإزاحات المعروفة ونختار اللي بتطلع أرقام معقولة في أغلب السجلات. */
+function chanTpLayout(p){
+  if(p._tpLayout) return p._tpLayout;
+  /* بنجرّب بدايات وحجوم محتملة لجدول الترددات (بيبدأ قبل جدول القنوات)
+     وبنختار اللي أرقامه معقولة في أغلب السجلات */
+  var best=null, offs=[16,18,14,20,12,22,10,24], sizes=[32,36], ds=[]; for(var d0=0;d0<=40;d0++) ds.push(d0);
+  for(var si=0;si<sizes.length;si++){
+    var ts=sizes[si];
+    var base=p.chStart-p.tps*ts;
+    for(var di=0;di<ds.length;di++){
+      var start=base-ds[di];
+      if(start<24) continue;
+      for(var a=0;a<offs.length;a++){
+        var fo=offs[a];
+        if(fo+4>ts) continue;
+        var good=0, m=Math.min(p.tps,120);
+        for(var i=0;i<m;i++){
+          var o=start+i*ts;
+          if(o+fo+4>bin.cur.length) break;
+          var f=chanU16(bin.cur,o+fo), sr=chanU16(bin.cur,o+fo+2);
+          if(f>=1000&&f<=13000&&sr>=1000&&sr<=45000&&sr%500===0) good++;
+        }
+        var sc=good/m;
+        if(!best||sc>best.sc+1e-9) best={sc:sc,start:start,ts:ts,fo:fo};
+      }
+    }
+  }
+  if(best&&best.sc>=0.5){ p.tpStart=best.start; p.tpSize=best.ts; }
+  p._tpLayout=best;
+  return best;
+}
 function chanTpList(){
   var p=chanDb15(); if(!p) return [];
+  var lay=chanTpLayout(p);
   var out=[];
   for(var i=0;i<p.tps;i++){
     var o=p.tpStart+i*p.tpSize;
     var name=chanDecodeAt(bin.cur,o,16);
-    var fr=chanFreqOf(bin.cur,o,p.tpSize-4);
-    var pol=null;
-    if(fr){
-      var pb=bin.cur[o+fr.at+4];
-      if(pb===0||pb===1) pol=pb===1?'H':'V';
-      else if(pb===2||pb===3) pol=(pb===3)?'H':'V';
+    var freq=null, sr=null, pol=null;
+    if(lay && lay.sc>=0.5){
+      var f=chanU16(bin.cur,o+lay.fo), s2=chanU16(bin.cur,o+lay.fo+2);
+      if(f>=1000&&f<=13000&&s2>=1000&&s2<=45000){ freq=f; sr=s2; }
+      var pb=bin.cur[o+lay.fo+6];
+      if(pb===1||pb===3) pol='H'; else if(pb===0||pb===2) pol='V';
     }
-    out.push({i:i,name:name,freq:fr?fr.freq:null,sr:fr?fr.sr:null,pol:pol});
+    out.push({i:i,name:name,freq:freq,sr:sr,pol:pol});
   }
   return out;
 }
