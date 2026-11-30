@@ -37,7 +37,7 @@ import android.webkit.URLUtil;
  */
 public class MainActivity extends Activity {
 
-    static final String APP_VER = "3.4.0";
+    static final String APP_VER = "3.4.1";
     static final int APP_CODE = 51;
     static final String REMOTE_HOST_SUFFIX = "github.io";
     static final String REMOTE_BASE = "https://omarsat8013-create.github.io/abujabal-sat/";

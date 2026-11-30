@@ -309,9 +309,12 @@ function chanToolStats(){
 /* ---------- التعريب التلقائي ---------- */
 function chanToolAr(){
   if(!bin) return;
-  var runs=chanRuns();
-  if(!runs.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
-  var state={mode:'full',max:chanMaxChars(),rows:[]};
+  var runsAll=chanRuns();
+  if(!runsAll.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
+  var runs=runsAll.filter(function(r){ return !chanHasAr(r.t); });
+  var alreadyAr=runsAll.length-runs.length;
+  if(!runs.length){ toast('كل الأسماء في الملف ده عربي أصلاً — مفيش حاجة تتعرب'); return; }
+  var state={mode:'full',max:chanMaxChars(),rows:[],alreadyAr:alreadyAr};
   function build(){
     state.rows=runs.map(function(r){
       var sug=chanSuggest(r.t,state.mode);
@@ -348,9 +351,9 @@ function chanToolAr(){
       else if(!x.best) notFit++;
       else if(x.on) willChange++;
     });
-    if(sum) sum.innerHTML='هيتعرّب <b dir="ltr">'+willChange+'</b> اسم · مش في القاموس <b dir="ltr">'+noDict+'</b> · مش داخل في مساحة الاسم <b dir="ltr">'+notFit+'</b>';
+    if(sum) sum.innerHTML='هيتعرّب <b dir="ltr">'+willChange+'</b> اسم · مش في القاموس <b dir="ltr">'+noDict+'</b> · مش داخل في مساحة الاسم <b dir="ltr">'+notFit+'</b> · عربي أصلاً <b dir="ltr">'+(state.alreadyAr||0)+'</b>';
     var shown=state.rows.filter(function(x){ return !!x.sug; }).slice(0,80);
-    if(!shown.length){ box.innerHTML='<div class="caption">مفيش أسماء من القاموس في الملف ده. جرّب «حافظ على العلامة التجارية».</div>'; return; }
+    if(!shown.length){ box.innerHTML='<div class="caption">مفيش أسماء إنجليزية من القاموس في الملف ده'+(state.alreadyAr?(' — '+state.alreadyAr+' اسم عربي أصلاً'):'')+'.</div>'; return; }
     box.innerHTML=shown.map(function(x){
       var i=state.rows.indexOf(x);
       var tag=x.best?'':'<span class="cttag bad">مش داخل</span>';
