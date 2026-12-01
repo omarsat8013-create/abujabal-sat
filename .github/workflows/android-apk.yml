@@ -12,6 +12,9 @@ on:
       - 'tools/sync_engine_to_android.sh'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,7 +34,20 @@ jobs:
       - name: Gradle wrapper
         run: cd android && gradle wrapper --gradle-version 8.9
       - name: بناء APK
-        run: cd android && ./gradlew --no-daemon assembleRelease
+        run: |
+          set -o pipefail
+          cd android && ./gradlew --no-daemon assembleRelease 2>&1 | tee /tmp/build.log
+      - name: نشر سجل الفشل (لو البناء فشل)
+        if: failure()
+        run: |
+          mkdir -p ci-logs
+          tail -200 /tmp/build.log > ci-logs/last-build.txt || true
+          git config user.email "ci@abujabal.local"
+          git config user.name "ci-log"
+          git checkout -B ci-logs
+          git add ci-logs/last-build.txt
+          git commit -m "ci: build log for $GITHUB_SHA" || true
+          git push origin ci-logs --force
       - name: رفع الـAPK
         uses: actions/upload-artifact@v4
         with:
