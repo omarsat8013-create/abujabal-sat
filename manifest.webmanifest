@@ -1,18 +1,32 @@
 {
+  "id": "/abujabal-sat/",
   "name": "ابوجبل سات - محرر القنوات الاحترافي",
   "short_name": "ابوجبل سات",
   "description": "محرر قنوات احترافي للفني: أقمار وترددات وقنوات، أدوات ترتيب وتعريب، تصدير لكل صيغ الأجهزة، مكتبة سوفتات ومرجع لودرات.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "./?src=app",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#0b1226",
   "theme_color": "#0b1226",
+  "categories": ["utilities", "productivity", "tools"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+  ],
+  "screenshots": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "narrow", "label": "محرر ملفات القنوات" },
+    { "src": "hero.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "ابوجبل سات" }
+  ],
+  "shortcuts": [
+    { "name": "محرر ملفات القنوات", "short_name": "المحرر", "url": "./?src=shortcut#/bin", "description": "افتح ملف قنوات وعدّل أسماء القنوات" },
+    { "name": "المكتبة", "short_name": "المكتبة", "url": "./?src=shortcut#/library", "description": "سوفتات وفلاشات وملفات قنوات" },
+    { "name": "التحديثات", "short_name": "التحديثات", "url": "./?src=shortcut#/updates", "description": "أحدث السوفتات وملفات القنوات" }
+  ],
+  "launch_handler": { "client_mode": "navigate-existing" }
 }

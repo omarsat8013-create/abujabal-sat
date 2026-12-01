@@ -770,8 +770,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.4.3';
-const APP_BUILD='v55 · 30/11/2026';
+const APP_VER='3.5.0';
+const APP_BUILD='v56 · 1/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/editor',  label:'المحرر' },
@@ -2572,9 +2572,32 @@ function binOpenHosted(n){
 }
 function binOpenLocal(file){
   const rd=new FileReader();
-  rd.onload=()=>{ binOpen(new Uint8Array(rd.result),file.name); };
+  rd.onload=()=>{ binOpen(new Uint8Array(rd.result),file.name); try{ myFilesSave(); }catch(e){} };
   rd.onerror=()=>toast('مش قادر أقرأ الملف');
   rd.readAsArrayBuffer(file);
+}
+/* ---- ملفاتي: ملفات المستخدم محفوظة جوه البرنامج (IndexedDB) ---- */
+const LS_MYFILES='ajs.myfiles.v1';
+let myFiles=loadLS(LS_MYFILES,[]);
+function myFilesSave(){
+  if(!bin) return;
+  const bytes=bin.cur.slice();
+  const rec={id:'my'+Date.now().toString(36),name:bin.name,size:bytes.length,at:Date.now()};
+  idbPut(rec.id,new Blob([bytes])).then(()=>{
+    myFiles=[rec].concat(myFiles.filter(f=>f.name!==rec.name)).slice(0,20);
+    saveLS(LS_MYFILES,myFiles);
+    toast('اتحفظ في ملفاتي: '+rec.name);
+    render();
+  }).catch(()=>toast('مش قادر أحفظ الملف جوه البرنامج'));
+}
+function myFileOpen(id,name){
+  idbGet(id).then(blob=>{
+    if(!blob){ toast('الملف مش متخزن جوه البرنامج'); return; }
+    return blob.arrayBuffer().then(ab=>binOpen(new Uint8Array(ab),name));
+  }).catch(()=>toast('حصلت مشكلة في قراءة الملف'));
+}
+function myFileDel(id){
+  idbDel(id).then(()=>{ myFiles=myFiles.filter(f=>f.id!==id); saveLS(LS_MYFILES,myFiles); render(); toast('اتمسح من ملفاتي'); });
 }
 function binOpenLib(id,name){
   if(!db){ toast('مكتبتك مش متاحة دلوقتي'); return; }
@@ -2589,6 +2612,14 @@ function binPicker(){
   h+='<div class="card"><h2>افتح ملف من جهازك<span class="sub">أي ملف .bin من فلاشة أو من تنزيلات الموبايل</span></h2>'+
     '<label class="drop"><input type="file" id="binPickFile" class="hidden-input" accept=".bin,application/octet-stream,*/*" aria-label="اختار ملف باينري من جهازك">'+
     '<span class="t">اختار ملف .bin</span><span class="s">هيتقرأ جوه البرنامج ومش هيتعدّل على جهازك غير لما تحفظ نسخة جديدة</span></label></div>';
+  if(myFiles.length){
+    h+='<div class="card" id="myFilesCard"><h2>ملفاتي في البرنامج<span class="sub">'+myFiles.length+' ملف محفوظ جوه البرنامج نفسه — بيفضل موجود لو قفلت البرنامج أو مفيش نت</span></h2><div class="binlist">'+
+      myFiles.map(f=>'<div class="binfile" style="display:flex;gap:8px;align-items:center;cursor:default">'+
+        '<button type="button" class="bn" data-myopen="'+f.id+'" data-binname="'+esc(f.name)+'" style="flex:1;text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer">'+esc(f.name)+'</button>'+
+        '<span class="bs">'+fmtSize(f.size)+'</span>'+
+        '<button type="button" class="rbtn" data-mydel="'+f.id+'" aria-label="امسح الملف" title="امسح">✕</button></div>').join('')+
+      '</div><div class="caption">أي ملف .bin تفتحه من جهازك بيتحفظ هنا تلقائيًا، وآخر 20 ملف بيفضلوا متخزنين جوه البرنامج.</div></div>';
+  }
   const lib=(catalog||[]).filter(f=>f.hasFile);
   if(lib.length){
     h+='<div class="card"><h2>من مكتبتك<span class="sub">الملفات اللي سجلتها في المكتبة ومتخزنة جوه البرنامج</span></h2><div class="binlist">'+
@@ -2654,6 +2685,7 @@ function binEditor(){
     (!isDb15?'<div class="callout note" style="margin-top:10px"><b>الصيغة دي مش db15S</b>توقيعها «'+esc(magic0)+'» وده ملف قنوات من عائلة تانية. البرنامج بيعرض الأسماء المقروءة جواها (عربي وإنجليزي) وبيسيب باقي البايتات زي ما هي، ومش بيعرف معنى الحقول الرقمية جواها.</div>':'')+
     '<div class="binacts">'+
       '<button type="button" class="btn btn-primary" data-b="save">حفظ نسخة جديدة</button>'+
+      '<button type="button" class="btn btn-sec" data-mysave="1">احفظ في ملفاتي</button>'+
       '<button type="button" class="btn btn-sec" data-b="restore">رجّع الأصل</button>'+
       '<button type="button" class="btn btn-ghost" data-b="orig">نزّل نسخة من الأصل</button>'+
     '</div>'+
@@ -2916,6 +2948,9 @@ function bindBin(){
   if(pf) pf.addEventListener('change',()=>{ if(pf.files&&pf.files[0]) binOpenLocal(pf.files[0]); pf.value=''; });
   document.querySelectorAll('[data-binh]').forEach(b=>b.addEventListener('click',()=>binOpenHosted(b.dataset.binh)));
   document.querySelectorAll('[data-binlib]').forEach(b=>b.addEventListener('click',()=>binOpenLib(b.dataset.binlib,b.dataset.binname)));
+  document.querySelectorAll('[data-myopen]').forEach(b=>b.addEventListener('click',()=>myFileOpen(b.dataset.myopen,b.dataset.binname)));
+  document.querySelectorAll('[data-mydel]').forEach(b=>b.addEventListener('click',()=>myFileDel(b.dataset.mydel)));
+  document.querySelectorAll('[data-mysave]').forEach(b=>b.addEventListener('click',()=>myFilesSave()));
   const kb=$('#binKind');
   if(kb) kb.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(btn){ binKind=btn.dataset.kind; render(); } });
   const q=$('#binQ');
@@ -3117,7 +3152,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v55';
+var AJS_BUILD='v56';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 function ajsLoadRemoteVersion(done){
