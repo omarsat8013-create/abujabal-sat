@@ -82,7 +82,13 @@ def cmd_import(args) -> int:
     for path in args.files:
         r = probe(path) if args.probe else {}
         res = store.import_file(path, r.get("family"), r.get("variant"))
-        print(json.dumps({"file": os.path.basename(path), "store": res,
+        rec = None
+        if args.probe:
+            data = _load(path)
+            cl, _fam, _score = registry.read(data, path)
+            if cl is not None and cl.layout.get("matched"):
+                rec = store.store_records(res["file_version_id"], cl, data)
+        print(json.dumps({"file": os.path.basename(path), "store": res, "records": rec,
                           "engine": {k: r.get(k) for k in ("family", "variant", "satellites",
                                                            "transponders_read", "tv", "radio")}},
                          ensure_ascii=False))

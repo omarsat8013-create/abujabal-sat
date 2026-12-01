@@ -26,8 +26,13 @@ SEED_PROFILES = [
     ("sunplus_db15", "multistream_v1_96", 24, 32, 36, 96, 3, 41, "iso-8859-6"),
     ("sunplus_db15", "multistream_v2_100", 24, 32, 36, 100, 3, 41, "iso-8859-6"),
     ("sunplus_db15", "multistream_v3_104", 24, 32, 36, 104, 3, 41, "iso-8859-6"),
+    # مثبتة بالبايت على ملفات حقيقية (ديسمبر 2026) — لسه مش متجربة على جهاز
+    ("sunplus_db15", "pub_v2_tp16", 24, 32, 16, 88, 3, 41, "iso-8859-6"),
+    ("sunplus_db15", "redline_utf8_104", 24, 32, 20, 104, 2, 43, "utf-8"),
+    ("sunplus_db15", "goldenmenu_sipsata_88", 32, 32, 16, 88, 3, 41, "iso-8859-6"),
 ]
-SEED_SIGNATURES = [("sunplus_db15", 0, "64623135", None, 4096, None, 1.0)]
+SEED_SIGNATURES = [("sunplus_db15", 0, "64623135", None, 4096, None, 1.0),
+                   ("sunplus_db15", 14, "5349505341544100", None, 4096, None, 0.9)]
 
 
 def default_db_path(data_root: str) -> str:

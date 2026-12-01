@@ -71,6 +71,44 @@ class FileStore:
                 "size": size, "stored_path": stored_path, "backup_path": backup_path}
 
     # ---------- الكتابة الآمنة ----------
+    def store_records(self, file_version_id: int, cl, data: bytes) -> Dict:
+        """تخزين سجلات الأقمار/الترددات/القنوات المقروءة في الكتالوج.
+
+        idempotent: بيمسح سجلات الإصدار قبل الإدخال. raw_hex هو سجل القناة
+        الخام من الملف نفسه (إزاحات القارئ، ومنها إزاحة +8 في SIPSATA).
+        """
+        self._version(file_version_id)
+        conn = self.db.conn
+        for table in ("channel_records", "satellite_records", "transponder_records"):
+            conn.execute(f"DELETE FROM {table} WHERE file_version_id=?", (file_version_id,))
+        conn.executemany(
+            "INSERT INTO satellite_records(file_version_id,index_no,name,position_deg,name_offset) "
+            "VALUES(?,?,?,?,?)",
+            [(file_version_id, s.index, s.name, s.position_deg, s.name_offset) for s in cl.satellites])
+        conn.executemany(
+            'INSERT INTO transponder_records(file_version_id,index_no,frequency,symbol_rate,polarity,'
+            'satellite_index,name,"offset") VALUES(?,?,?,?,?,?,?,?)',
+            [(file_version_id, t.index, t.frequency, t.symbol_rate, t.polarity,
+              t.satellite_index, t.name, t.offset) for t in cl.transponders])
+        start = cl.layout.get("channel_table_start")
+        cs = cl.layout.get("channel_record")
+        rows = []
+        for c in cl.channels:
+            raw_hex = ""
+            if isinstance(start, int) and isinstance(cs, int):
+                raw_hex = data[start + c.index * cs: start + (c.index + 1) * cs].hex()
+            rows.append((file_version_id, c.index, c.name, c.kind, c.transponder_index,
+                         c.name_offset, raw_hex))
+        conn.executemany(
+            "INSERT INTO channel_records(file_version_id,index_no,name,kind,transponder_index,"
+            "name_offset,raw_hex) VALUES(?,?,?,?,?,?,?)", rows)
+        conn.commit()
+        out = {"satellites": len(cl.satellites), "transponders": len(cl.transponders),
+               "channels": len(cl.channels)}
+        self.log("catalog", file_version_id,
+                 "كتالوج: %(satellites)d قمر / %(transponders)d تردد / %(channels)d قناة" % out)
+        return out
+
     def save_edit(self, file_version_id: int, new_bytes: bytes, note: str = "") -> Dict:
         """بيكتب إصدار جديد. الأصلي محفوظ في backups قبل أي كتابة."""
         row = self._version(file_version_id)
