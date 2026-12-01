@@ -630,9 +630,9 @@ function chanDb15(){
     var tps=chanU32(b,8), tv=chanU32(b,12), radio=chanU32(b,16), sats=chanU32(b,20);
     var n=tv+radio;
     if(sats>0&&sats<300&&tps>0&&tps<4000&&n>0&&n<20000){
-      var best=null;
-      var ssList=[32,36], tsList=[32,36];
-      for(var si=0;si<2;si++)for(var ti=0;ti<2;ti++){
+      var cands=[];
+      var ssList=[32,36,88], tsList=[32,36,52,34];
+      for(var si=0;si<ssList.length;si++)for(var ti=0;ti<tsList.length;ti++){
         var ss=ssList[si], ts=tsList[ti], base=24+sats*ss+tps*ts;
         if(base>=b.length) continue;
         for(var cs=40;cs<=240;cs++){
@@ -640,23 +640,77 @@ function chanDb15(){
           var maxPh=Math.min(cs-1,160);
           for(var ph=0;ph<=maxPh;ph++){
             var st=base+ph; if(st+n*cs>b.length) break;
-            var m=Math.min(n,80), good=0;
-            for(var i=0;i<m;i++){ var o=st+i*cs+1; if(b[o]===1||b[o]===2) good++; }
-            var sc=good/m;
-            if(sc>=0.95){
-              if(!best||sc>best.sc||(sc===best.sc&&cs<best.cs)) best={sc:sc,ss:ss,ts:ts,cs:cs,ph:ph,st:st};
+            var m=Math.min(n,80), ko;
+            for(var ki=0;ki<3;ki++){
+              ko=(ki===0)?1:(ki===1?0:-1);
+              var good=0;
+              for(var i=0;i<m;i++){
+                var o=st+i*cs;
+                if(ko===-1){ if(b[o+2]===2) good++; }
+                else if(b[o+ko]===1||b[o+ko]===2) good++;
+              }
+              var sc=good/m;
+              if(sc>=0.95){
+                cands.push({sc:sc,ss:ss,ts:ts,cs:cs,st:st,ko:ko,
+                            tail:b.length-(st+n*cs)});
+              }
             }
           }
         }
       }
+      /* الفيصل مش بايت النوع (ملفات Combo بتخليه صفر) — الفيصل إن جدول الترددات
+         يتقرا كامل. بنجرّب كل مرشح ونختار الأعلى في مطابقة الترددات. */
+      var best=null, bestTp=null;
+      var lim=Math.min(cands.length,24);
+      for(var c2=0;c2<lim;c2++){
+        var cand=cands[c2];
+        var tp=chanTpScore(b,tps,cand);
+        if(!best||tp.score>bestTp.score+1e-9||
+           (Math.abs(tp.score-bestTp.score)<1e-9&&cand.sc>best.sc)||
+           (Math.abs(tp.score-bestTp.score)<1e-9&&cand.sc===best.sc&&cand.tail<best.tail)){
+          best=cand; bestTp=tp;
+        }
+      }
       if(best){
         out={tps:tps,tv:tv,radio:radio,sats:sats,n:n,satStart:24,satSize:best.ss,
-             tpStart:24+sats*best.ss,tpSize:best.ts,chStart:best.st,chSize:best.cs,score:best.sc,ok:true};
+             tpStart:24+sats*best.ss,tpSize:best.ts,chStart:best.st,chSize:best.cs,
+             score:best.sc,kindOff:best.ko,tpScore:bestTp.score,ok:true};
       }
     }
   }
   bin._db15=out; bin._db15Len=b.length;
   return out;
+}
+/* أعلى مطابقة لجدول الترددات لتخطيط مرشح — بيدعم النمط العادي (16/18) وCombo (20/24) */
+function chanTpScore(b,tps,cand){
+  /* بيقبل تخطيط خام (ss/ts/st) أو التخطيط الجاهز (satSize/tpSize/chStart) */
+  cand={ss:(cand.ss||cand.satSize||32), ts:(cand.ts||cand.tpSize||32),
+        st:(cand.st!==undefined?cand.st:cand.chStart)};
+  var pairs=[[16,18],[18,20],[14,16],[4,8],[4,6],[8,10],[12,14],[20,22],[10,12],[20,24],[36,40],[24,28],[28,32]];
+  var sizes=[cand.ts,32,36,40,52,34];
+  var best={score:0,start:24,ts:cand.ts,fo:16,so:18};
+  for(var si=0;si<sizes.length;si++){
+    var ts=sizes[si];
+    var base=cand.st-tps*ts;
+    for(var d=-8;d<=40;d++){
+      var start=base+d;
+      if(start<24) continue;
+      for(var pi=0;pi<pairs.length;pi++){
+        var fo=pairs[pi][0], so=pairs[pi][1];
+        if(so+2>ts) continue;
+        var m=Math.min(tps,120), good=0;
+        for(var i=0;i<m;i++){
+          var o=start+i*ts;
+          if(o+so+2>b.length) break;
+          var f=chanU16(b,o+fo), sr=chanU16(b,o+so);
+          if(f>=1000&&f<=13000&&sr>=1000&&sr<=45000) good++;
+        }
+        var sc=good/m;
+        if(sc>best.score+1e-9) best={score:sc,start:start,ts:ts,fo:fo,so:so};
+      }
+    }
+  }
+  return best;
 }
 function chanSatList(){
   var p=chanDb15(); if(!p) return [];
@@ -686,31 +740,9 @@ function chanSatList(){
    بنجرّب الإزاحات المعروفة ونختار اللي بتطلع أرقام معقولة في أغلب السجلات. */
 function chanTpLayout(p){
   if(p._tpLayout) return p._tpLayout;
-  /* بنجرّب بدايات وحجوم محتملة لجدول الترددات (بيبدأ قبل جدول القنوات)
-     وبنختار اللي أرقامه معقولة في أغلب السجلات */
-  var best=null, offs=[16,18,14,20,12,22,10,24], sizes=[32,36], ds=[]; for(var d0=0;d0<=40;d0++) ds.push(d0);
-  for(var si=0;si<sizes.length;si++){
-    var ts=sizes[si];
-    var base=p.chStart-p.tps*ts;
-    for(var di=0;di<ds.length;di++){
-      var start=base-ds[di];
-      if(start<24) continue;
-      for(var a=0;a<offs.length;a++){
-        var fo=offs[a];
-        if(fo+4>ts) continue;
-        var good=0, m=Math.min(p.tps,120);
-        for(var i=0;i<m;i++){
-          var o=start+i*ts;
-          if(o+fo+4>bin.cur.length) break;
-          var f=chanU16(bin.cur,o+fo), sr=chanU16(bin.cur,o+fo+2);
-          if(f>=1000&&f<=13000&&sr>=1000&&sr<=45000) good++;
-        }
-        var sc=good/m;
-        if(!best||sc>best.sc+1e-9) best={sc:sc,start:start,ts:ts,fo:fo};
-      }
-    }
-  }
-  if(best&&best.sc>=0.5){ p.tpStart=best.start; p.tpSize=best.ts; }
+  var t=chanTpScore(bin.cur,p.tps,p);
+  var best = (t.score>=0.5)?t:null;
+  if(best){ p.tpStart=best.start; p.tpSize=best.ts; }
   p._tpLayout=best;
   return best;
 }
@@ -722,11 +754,14 @@ function chanTpList(){
     var o=p.tpStart+i*p.tpSize;
     var name=chanDecodeAt(bin.cur,o,16);
     var freq=null, sr=null, pol=null;
-    if(lay && lay.sc>=0.5){
-      var f=chanU16(bin.cur,o+lay.fo), s2=chanU16(bin.cur,o+lay.fo+2);
+    if(lay && lay.score>=0.5){
+      var so=lay.so||(lay.fo+2);
+      var f=chanU16(bin.cur,o+lay.fo), s2=chanU16(bin.cur,o+so);
       if(f>=1000&&f<=13000&&s2>=1000&&s2<=45000){ freq=f; sr=s2; }
-      var pb=bin.cur[o+lay.fo+6];
-      if(pb===1||pb===3) pol='H'; else if(pb===0||pb===2) pol='V';
+      if(so===lay.fo+2){   /* الاستقطاب معروف بس في النمط العادي */
+        var pb=bin.cur[o+lay.fo+6];
+        if(pb===1||pb===3) pol='H'; else if(pb===0||pb===2) pol='V';
+      }
     }
     out.push({i:i,name:name,freq:freq,sr:sr,pol:pol});
   }
