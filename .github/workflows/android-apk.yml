@@ -24,21 +24,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
       - name: قبول تراخيص Android SDK
         run: yes | sudo sdkmanager --licenses > /dev/null || true
       - name: نسخ المحرك لمشروع أندرويد
         run: bash tools/sync_engine_to_android.sh
       - name: تفعيل إعداد Chaquopy
         run: cp android/app/build.gradle.chaquopy android/app/build.gradle
-      - name: Gradle wrapper
-        run: cd android && gradle wrapper --gradle-version 8.9
       - name: بناء APK
         id: build
         run: |
           set -o pipefail
-          cd android || exit 1
-          ./gradlew --no-daemon assembleRelease --stacktrace 2>&1 | tee /tmp/build.log || true
+          gradle -p android --no-daemon assembleRelease --stacktrace 2>&1 | tee /tmp/build.log || true
       - name: نشر سجل البناء (دايمًا)
         if: always()
         run: |
