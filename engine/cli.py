@@ -9,6 +9,8 @@ import sys
 from typing import List
 
 from .core import registry
+from .db.database import Database, default_db_path
+from .services.files import FileStore
 
 
 def _load(path: str) -> bytes:
@@ -69,6 +71,43 @@ def cmd_selftest(args) -> int:
     return 0 if bad == 0 else 1
 
 
+def _store(root: str):
+    db = Database(default_db_path(root))
+    return db, FileStore(root, db)
+
+
+def cmd_import(args) -> int:
+    root = args.data or os.path.join(os.path.expanduser("~"), ".shater")
+    db, store = _store(root)
+    for path in args.files:
+        r = probe(path) if args.probe else {}
+        res = store.import_file(path, r.get("family"), r.get("variant"))
+        print(json.dumps({"file": os.path.basename(path), "store": res,
+                          "engine": {k: r.get(k) for k in ("family", "variant", "satellites",
+                                                           "transponders_read", "tv", "radio")}},
+                         ensure_ascii=False))
+    return 0
+
+
+def cmd_history(args) -> int:
+    root = args.data or os.path.join(os.path.expanduser("~"), ".shater")
+    db, store = _store(root)
+    for row in store.history(args.limit):
+        print("%(id)-3d %(original_name)-24s %(size)-8d %(format_code)-14s %(imported_at)s  %(notes)s" % row)
+    return 0
+
+
+def cmd_dbcheck(args) -> int:
+    root = args.data or os.path.join(os.path.expanduser("~"), ".shater")
+    db = Database(default_db_path(root))
+    tables = [r["name"] for r in db.rows("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+    print("قاعدة البيانات:", db.path)
+    print("عدد الجداول:", len(tables))
+    for t in tables:
+        print("  %-24s %d" % (t, db.scalar("SELECT COUNT(*) FROM %s" % t)))
+    return 0
+
+
 def main(argv: List[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="engine", description="SHATER RECEIVER TOOL engine V1")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -85,6 +124,21 @@ def main(argv: List[str] | None = None) -> int:
     p3 = sub.add_parser("selftest", help="اختبار على كل ملفات مجلد")
     p3.add_argument("dir")
     p3.set_defaults(func=cmd_selftest)
+
+    p4 = sub.add_parser("import", help="استيراد ملف لمخزن البرنامج مع نسخة احتياطية")
+    p4.add_argument("files", nargs="+")
+    p4.add_argument("--data")
+    p4.add_argument("--no-probe", dest="probe", action="store_false")
+    p4.set_defaults(func=cmd_import)
+
+    p5 = sub.add_parser("history", help="سجل الملفات المستوردة")
+    p5.add_argument("--data")
+    p5.add_argument("--limit", type=int, default=50)
+    p5.set_defaults(func=cmd_history)
+
+    p6 = sub.add_parser("dbcheck", help="فحص جداول قاعدة البيانات")
+    p6.add_argument("--data")
+    p6.set_defaults(func=cmd_dbcheck)
 
     args = ap.parse_args(argv)
     return args.func(args)
