@@ -28,10 +28,8 @@ android {
 
 chaquopy {
     defaultConfig {
-        version "3.11"
         // المحرك بيستخدم مكتبة بايثون القياسية بس — مفيش أي حزمة خارجية
-        pip { }
-        pyc { src = false }
+        version = "3.11"
     }
 }
 
