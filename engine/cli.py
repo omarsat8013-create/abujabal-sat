@@ -103,6 +103,31 @@ def cmd_history(args) -> int:
     return 0
 
 
+def cmd_hex(args) -> int:
+    from .services import hexview
+    data = _load(args.file)
+    cl, fam, score = registry.read(data, args.file)
+    if cl is None:
+        print("عائلة غير معروفة", file=sys.stderr)
+        return 2
+    if args.offset is not None:
+        print(hexview.hexdump(data, args.offset, args.length))
+        return 0
+    if args.table == "file":
+        print(json.dumps(hexview.annotate(data, cl), ensure_ascii=False, indent=2))
+        return 0
+    fn = {"channels": hexview.channel_fields,
+          "transponders": hexview.transponder_fields,
+          "satellites": hexview.satellite_fields}[args.table]
+    fields = fn(data, cl, args.index)
+    if fields is None:
+        print("الجدول مش متاح في الملف ده أو الفهرس خارج النطاق", file=sys.stderr)
+        return 2
+    print(json.dumps({"table": args.table, "index": args.index, "fields": fields},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_dbcheck(args) -> int:
     root = args.data or os.path.join(os.path.expanduser("~"), ".shater")
     db = Database(default_db_path(root))
@@ -145,6 +170,15 @@ def main(argv: List[str] | None = None) -> int:
     p6 = sub.add_parser("dbcheck", help="فحص جداول قاعدة البيانات")
     p6.add_argument("--data")
     p6.set_defaults(func=cmd_dbcheck)
+
+    p7 = sub.add_parser("hex", help="محلل HEX: حقول معنونة لسجل أو مقطع من الملف")
+    p7.add_argument("file")
+    p7.add_argument("--table", choices=("file", "channels", "transponders", "satellites"),
+                    default="file")
+    p7.add_argument("--index", type=int, default=0)
+    p7.add_argument("--offset", type=int, default=None)
+    p7.add_argument("--length", type=int, default=64)
+    p7.set_defaults(func=cmd_hex)
 
     args = ap.parse_args(argv)
     return args.func(args)

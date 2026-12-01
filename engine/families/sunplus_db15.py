@@ -313,6 +313,7 @@ class SunPlusDB15(FamilyPlugin):
         والمعدل عند 8. بنجرّب الأزواج كلها والفيصل عدد الصفوف اللي بتقرا صح.
         """
         best = (HEADER_SIZE + h["sats"] * lay["ss"], lay["ts"], 16, 16, 0.0)
+        best_gap = None
         pairs = ((16, 18), (18, 20), (14, 16), (4, 8), (4, 6), (8, 10), (12, 14), (20, 22),
                  (10, 12), (20, 24), (36, 40), (24, 28), (28, 32), (0, 2), (2, 4), (6, 8))
         for ts in (lay["ts"], 32, 36, 40, 52, 34, 20, 16):
@@ -334,8 +335,15 @@ class SunPlusDB15(FamilyPlugin):
                         if 1000 <= f <= 13000 and 1000 <= sr <= 45000:
                             good += 1
                     score = good / m
-                    if score > best[4]:
+                    # كسر التعادل: سجلات الترددات فيها حشو صفري، فأكتر من محاذاة
+                    # بتدي نفس النتيجة — بنفضّل اللي بتنهي الجدول عند جدول القنوات بالظبط
+                    gap = lay["start"] - (start + h["tps"] * ts)
+                    better = score > best[4] or (
+                        score == best[4] and score >= 0.95 and gap >= 0
+                        and (best_gap is None or gap < best_gap))
+                    if better:
                         best = (start, ts, fo, so, score)
+                        best_gap = gap if gap >= 0 else best_gap
         return best
 
     @staticmethod
