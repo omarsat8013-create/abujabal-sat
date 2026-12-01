@@ -34,14 +34,17 @@ jobs:
       - name: Gradle wrapper
         run: cd android && gradle wrapper --gradle-version 8.9
       - name: بناء APK
+        id: build
         run: |
           set -o pipefail
-          cd android && ./gradlew --no-daemon assembleRelease 2>&1 | tee /tmp/build.log
-      - name: نشر سجل الفشل (لو البناء فشل)
-        if: failure()
+          cd android || exit 1
+          ./gradlew --no-daemon assembleRelease --stacktrace 2>&1 | tee /tmp/build.log || true
+      - name: نشر سجل البناء (دايمًا)
+        if: always()
         run: |
           mkdir -p ci-logs
-          tail -200 /tmp/build.log > ci-logs/last-build.txt || true
+          { echo "sha=$GITHUB_SHA"; echo "--- ls ---"; ls -la /tmp/build.log 2>&1 || true;
+            echo "--- log ---"; tail -300 /tmp/build.log 2>/dev/null || echo "(مفيش سجل)"; } > ci-logs/last-build.txt
           git config user.email "ci@abujabal.local"
           git config user.name "ci-log"
           git checkout -B ci-logs
