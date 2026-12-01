@@ -72,10 +72,14 @@ class SunPlusDB15(FamilyPlugin):
                         if start + n * cs > len(data):
                             break
                         m = min(n, 80)
-                        for ko in (1, 0):
+                        for ko in (1, 0, -1):
                             good = 0
                             for i in range(m):
-                                if data[start + i * cs + ko] in (1, 2):
+                                if ko == -1:
+                                    # نمط Combo: علامة 0x02 عند +2 والاسم عند +3 (نوع القناة من الهيدر)
+                                    if data[start + i * cs + 2] == 2:
+                                        good += 1
+                                elif data[start + i * cs + ko] in (1, 2):
                                     good += 1
                             score = good / m
                             if score >= 0.95:
@@ -239,6 +243,8 @@ class SunPlusDB15(FamilyPlugin):
     @staticmethod
     def _name_offset(data: bytes, off: int, cs: int, kind_off: int) -> int:
         """مكان الاسم جوه سجل القناة: +2 في النمط العادي، +1 في Combo."""
+        if kind_off == -1:      # نمط Combo: الاسم عند +3
+            return 3
         best, best_score = kind_off + 2, -1
         for delta in (kind_off + 2, kind_off + 1):
             if off + delta + 41 > len(data):
@@ -277,11 +283,12 @@ class SunPlusDB15(FamilyPlugin):
         والمعدل عند 8. بنجرّب الأزواج كلها والفيصل عدد الصفوف اللي بتقرا صح.
         """
         best = (HEADER_SIZE + h["sats"] * lay["ss"], lay["ts"], 16, 16, 0.0)
-        pairs = ((16, 18), (18, 20), (14, 16), (4, 8), (4, 6), (8, 10), (12, 14), (20, 22), (10, 12))
-        for ts in (lay["ts"], 32, 36, 40):
+        pairs = ((16, 18), (18, 20), (14, 16), (4, 8), (4, 6), (8, 10), (12, 14), (20, 22),
+                 (10, 12), (20, 24), (36, 40), (24, 28), (28, 32))
+        for ts in (lay["ts"], 32, 36, 40, 52, 34):
             base = lay["start"] - h["tps"] * ts
-            for d in range(0, 41):
-                start = base - d
+            for d in range(-8, 41):
+                start = base + d
                 if start < HEADER_SIZE:
                     continue
                 for fo, so in pairs:
