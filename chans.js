@@ -668,7 +668,10 @@ function chanSatList(){
     for(var a=0;a<offs.length;a++){
       var cand=chanDecodeAt(bin.cur,o+offs[a],Math.min(24,p.satSize-6));
       var letters=(cand.match(/[\u0600-\u06FFA-Za-z]/g)||[]).length;
-      if(letters>=3){ name=cand; break; }
+      if(letters>=3){
+        if(/[\u0600-\u06FF]/.test(cand)) cand=cand.replace(/[0-9A-Za-z]+$/,'').trim();
+        name=cand; break;
+      }
     }
     var pos=null;
     for(var k=Math.max(0,p.satSize-14);k<p.satSize-2;k++){
@@ -700,7 +703,7 @@ function chanTpLayout(p){
           var o=start+i*ts;
           if(o+fo+4>bin.cur.length) break;
           var f=chanU16(bin.cur,o+fo), sr=chanU16(bin.cur,o+fo+2);
-          if(f>=1000&&f<=13000&&sr>=1000&&sr<=45000&&sr%500===0) good++;
+          if(f>=1000&&f<=13000&&sr>=1000&&sr<=45000) good++;
         }
         var sc=good/m;
         if(!best||sc>best.sc+1e-9) best={sc:sc,start:start,ts:ts,fo:fo};
