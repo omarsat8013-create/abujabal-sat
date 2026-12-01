@@ -54,9 +54,11 @@ class SunPlusDB15(FamilyPlugin):
             return None
         return {"tps": tps, "tv": tv, "radio": radio, "sats": sats, "n": tv + radio}
 
-    def _find_channel_table(self, data: bytes, h: Dict[str, int]):
+    def _channel_candidates(self, data: bytes, h: Dict[str, int]):
+        """كل التخطيطات الممكنة لجدول القنوات (بيت_filter بعدها بمطابقة الترددات)."""
         n = h["n"]
-        best = None
+        out = []
+        seen = set()
         for ss in (32, 36):
             for ts in (32, 36):
                 base = HEADER_SIZE + h["sats"] * ss + h["tps"] * ts
@@ -70,18 +72,28 @@ class SunPlusDB15(FamilyPlugin):
                         if start + n * cs > len(data):
                             break
                         m = min(n, 80)
-                        good = 0
-                        for i in range(m):
-                            if data[start + i * cs + 1] in (1, 2):
-                                good += 1
-                        score = good / m
-                        if score >= 0.95:
-                            cand = {"ss": ss, "ts": ts, "cs": cs, "start": start,
-                                    "score": score, "tail": len(data) - (start + n * cs)}
-                            if best is None or score > best["score"] or (
-                                score == best["score"] and cand["tail"] < best["tail"]):
-                                best = cand
-        return best
+                        for ko in (1, 0):
+                            good = 0
+                            for i in range(m):
+                                if data[start + i * cs + ko] in (1, 2):
+                                    good += 1
+                            score = good / m
+                            if score >= 0.95:
+                                key = (ss, ts, cs, start, ko)
+                                if key in seen:
+                                    continue
+                                seen.add(key)
+                                out.append({"ss": ss, "ts": ts, "cs": cs, "start": start,
+                                            "kind_off": ko, "score": score,
+                                            "tail": len(data) - (start + n * cs)})
+        return out
+
+    def _find_channel_table(self, data: bytes, h: Dict[str, int]):
+        cands = self._channel_candidates(data, h)
+        if not cands:
+            return None
+        cands.sort(key=lambda c: (-c["score"], c["tail"]))
+        return cands[0]
 
     @staticmethod
     def _name_runs(data: bytes):
@@ -136,11 +148,27 @@ class SunPlusDB15(FamilyPlugin):
                             "inferred": True}
         return None
 
+    def _pick_layout(self, data: bytes, h: Dict[str, int]):
+        """اختيار التخطيط: أعلى مطابقة لجدول الترددات، وبعدها مطابقة الأسماء، وبعدها أقل زيادة.
+
+        ملفات Combo بتخلي أكتر من تخطيط يعدّي فحص بايت النوع، والفيصل الحقيقي
+        إن جدول الترددات يتقرا كامل — من غيره القراءة جزئية ومش بنعتبرها ناجحة.
+        """
+        cands = self._channel_candidates(data, h)
+        if not cands:
+            return None
+        scored = []
+        for c in cands[:24]:
+            _start, _ts, _fo, _so, tp_score = self._find_tp_table(data, h, c)
+            scored.append((tp_score, c["score"], -c["tail"], c))
+        scored.sort(key=lambda t: (-t[0], -t[1], -t[2]))
+        return scored[0][3]
+
     def read(self, data: bytes, path: str = "") -> Optional[ChannelList]:
         h = self._header(data)
         if not h:
             return None
-        lay = self._find_channel_table(data, h)
+        lay = self._pick_layout(data, h)
         if lay is None:
             lay = self._infer_layout(data, h)
         if lay is None:
@@ -163,32 +191,38 @@ class SunPlusDB15(FamilyPlugin):
             cl.satellites.append(Satellite(index=i, name=name, name_offset=name_off,
                                            position_deg=self._sat_position(data, off, lay["ss"])))
 
-        tp_start, tp_ts, fo, tp_score = self._find_tp_table(data, h, lay)
-        cl.layout.update({"tp_table_start": tp_start, "tp_freq_offset": fo,
-                          "tp_match_score": round(tp_score, 3)})
+        tp_start, tp_ts, fo, so, tp_score = self._find_tp_table(data, h, lay)
+        cl.layout.update({"kind_offset": lay.get("kind_off", 1),
+                          "tp_table_start": tp_start, "tp_freq_offset": fo,
+                          "tp_sr_offset": so, "tp_match_score": round(tp_score, 3)})
         for i in range(h["tps"]):
             off = tp_start + i * tp_ts
             freq = sr = pol = None
-            if off + fo + 4 <= len(data):
-                f, s = _u16(data, off + fo), _u16(data, off + fo + 2)
+            if off + so + 2 <= len(data):
+                f, s = _u16(data, off + fo), _u16(data, off + so)
                 if 1000 <= f <= 13000 and 1000 <= s <= 45000:
                     freq, sr = f, s
-                    pb = data[off + fo + 6] if off + fo + 6 < len(data) else None
-                    pol = "H" if pb in (1, 3) else ("V" if pb in (0, 2) else None)
+                    if so == fo + 2:  # النمط العادي: بايت الاستقطاب بعد المعدل
+                        pb = data[off + fo + 6] if off + fo + 6 < len(data) else None
+                        pol = "H" if pb in (1, 3) else ("V" if pb in (0, 2) else None)
             cl.transponders.append(Transponder(
                 index=i, frequency=freq, symbol_rate=sr, polarity=pol,
                 name=codec.decode(data[off:off + 16], "iso-8859-6"), offset=off))
 
         start, cs, n = lay["start"], lay["cs"], h["n"]
+        ko = lay.get("kind_off", 1)
         for i in range(n):
             off = start + i * cs
-            kind_byte = data[off + 1]
-            if kind_byte in (1, 2):
+            kind_byte = data[off + ko]
+            if ko == 1 and kind_byte in (1, 2):
+                # النمط العادي: بايت النوع مثبت (+1)
                 kind = "radio" if kind_byte == 2 else "tv"
             else:
+                # Combo: معنى بايت النوع مش متأكد منه، فبنستخدم تقسيم الهيدر
                 kind = "tv" if i < h["tv"] else "radio"
-            cl.channels.append(Channel(index=i, kind=kind, name_offset=off + 3, name_length=41,
-                                       name=codec.decode(data[off + 3: off + 3 + 41], "iso-8859-6")))
+            noff = self._name_offset(data, off, cs, ko)
+            cl.channels.append(Channel(index=i, kind=kind, name_offset=off + noff, name_length=41,
+                                       name=codec.decode(data[off + noff: off + noff + 41], "iso-8859-6")))
         # التحقق النهائي: القراءة ما تتقبلش كـ"ناجحة" غير لو الترددات والأسماء اتقرت
         tp_ok = sum(1 for t in cl.transponders if t.frequency)
         named = sum(1 for c in cl.channels if c.name)
@@ -201,6 +235,19 @@ class SunPlusDB15(FamilyPlugin):
             cl.source.warnings.append(f"أسماء القنوات ناقصة ({named} من {len(cl.channels)}).")
             cl.layout["matched"] = False
         return cl
+
+    @staticmethod
+    def _name_offset(data: bytes, off: int, cs: int, kind_off: int) -> int:
+        """مكان الاسم جوه سجل القناة: +2 في النمط العادي، +1 في Combo."""
+        best, best_score = kind_off + 2, -1
+        for delta in (kind_off + 2, kind_off + 1):
+            if off + delta + 41 > len(data):
+                continue
+            txt = codec.decode(data[off + delta: off + delta + 41], "iso-8859-6")
+            score = sum(1 for c in txt if "\u0600" <= c <= "\u06FF" or c.isalnum())
+            if score > best_score:
+                best, best_score = delta, score
+        return best
 
     def _sat_name(self, data: bytes, off: int, ss: int) -> Tuple[str, Optional[int]]:
         for delta in (5, 4, 6, 3, 0):
@@ -224,28 +271,34 @@ class SunPlusDB15(FamilyPlugin):
         return None
 
     def _find_tp_table(self, data: bytes, h: Dict[str, int], lay: Dict[str, int]):
-        best = (HEADER_SIZE + h["sats"] * lay["ss"], lay["ts"], 16, 0.0)
-        for ts in (lay["ts"], 32, 36):
+        """مكان جدول الترددات + إزاحة التردد ومعدل الترميز.
+
+        النمط العادي: التردد والمعدل متجاورين (16/18). نمط Combo: التردد عند 4
+        والمعدل عند 8. بنجرّب الأزواج كلها والفيصل عدد الصفوف اللي بتقرا صح.
+        """
+        best = (HEADER_SIZE + h["sats"] * lay["ss"], lay["ts"], 16, 16, 0.0)
+        pairs = ((16, 18), (18, 20), (14, 16), (4, 8), (4, 6), (8, 10), (12, 14), (20, 22), (10, 12))
+        for ts in (lay["ts"], 32, 36, 40):
             base = lay["start"] - h["tps"] * ts
             for d in range(0, 41):
                 start = base - d
                 if start < HEADER_SIZE:
                     continue
-                for fo in (16, 18, 14, 20, 12, 22, 10, 24):
-                    if fo + 4 > ts:
+                for fo, so in pairs:
+                    if so + 2 > ts:
                         continue
                     m = min(h["tps"], 120)
                     good = 0
                     for i in range(m):
                         o = start + i * ts
-                        if o + fo + 4 > len(data):
+                        if o + so + 2 > len(data):
                             break
-                        f, s = _u16(data, o + fo), _u16(data, o + fo + 2)
-                        if 1000 <= f <= 13000 and 1000 <= s <= 45000:
+                        f, sr = _u16(data, o + fo), _u16(data, o + so)
+                        if 1000 <= f <= 13000 and 1000 <= sr <= 45000:
                             good += 1
                     score = good / m
-                    if score > best[3]:
-                        best = (start, ts, fo, score)
+                    if score > best[4]:
+                        best = (start, ts, fo, so, score)
         return best
 
     @staticmethod
