@@ -116,7 +116,7 @@ class MainWindow(_BASE):
         table.setRowCount(len(rows))
         for r, row in enumerate(rows):
             for c, val in enumerate(row):
-                table.setItem(r, c, QTableWidgetItem("" if val is None else str(val)))
+                table.setItem(r, c, QTableWidgetItem("—" if val is None else str(val)))
 
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(self, "اختار ملف القنوات", "", "ملفات (*.bin *.BIN);;كل الملفات (*)")
