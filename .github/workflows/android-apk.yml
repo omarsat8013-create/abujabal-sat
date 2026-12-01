@@ -37,7 +37,7 @@ jobs:
         id: build
         run: |
           set -o pipefail
-          gradle -p android --no-daemon assembleRelease --stacktrace 2>&1 | tee /tmp/build.log
+          gradle -p android --no-daemon assembleDebug --stacktrace 2>&1 | tee /tmp/build.log
       - name: نشر سجل البناء (دايمًا)
         if: always()
         run: |
@@ -54,12 +54,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shater-receiver-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk
       - name: نشر الـAPK على الموقع (لو البناء نجح)
         run: |
           set -e
-          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          NAME="ShaterReceiver-1.0.0-skeleton-untested.apk"
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          NAME="ShaterReceiver-1.0.0-skeleton-debug-untested.apk"
           mkdir -p dl
           cp "$APK" "dl/$NAME"
           SHA=$(sha256sum "dl/$NAME" | cut -d' ' -f1)
