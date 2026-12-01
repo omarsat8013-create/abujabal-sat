@@ -36,3 +36,9 @@ cd android && ./gradlew assembleDebug
 2. **Chaquo/BeeWare** — بايثون جوه التطبيق (أكبر حجمًا، وأعقد في البناء).
 3. **إعادة كتابة المحرك في Dart/Kotlin** — أسوأ من ناحية الصيانة (منطق مكرر).
 التوصية: (1) للمرحلة 10، والقرار لعمر قبل ما نبدأ.
+
+## بناء APK على CI (مسار Chaquopy)
+فيه workflow جاهز: `.github/workflows/android-apk.yml` — بيثبت Android SDK، بينسخ المحرك
+بالسكريبت، بيبني `assembleRelease` ويرفع الـAPK كـartifact.
+**ما اشتغلش ولا مرة من عندنا** (مفيش SDK في بيئتنا)، فلازم يتشغّل يدويًا أول مرة
+(`workflow_dispatch`) ونتأكد من الناتج قبل أي كلام عن APK شغال.

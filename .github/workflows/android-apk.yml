@@ -1,0 +1,37 @@
+# بناء APK أندرويد (مسار Chaquopy) على GitHub Actions — البيئة هنا فيها Android SDK.
+# الحالة: الملف جاهز، لكنه **لم يُشغّل ولا مرة** من بيئتنا (مفيش SDK عندنا).
+# لازم يتشغّل يدويًا أول مرة ونتأكد من الناتج قبل أي كلام عن APK شغال.
+name: android-apk
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - 'engine/**'
+      - 'tools/sync_engine_to_android.sh'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: نسخ المحرك لمشروع أندرويد
+        run: bash tools/sync_engine_to_android.sh
+      - name: تفعيل إعداد Chaquopy
+        run: cp android/app/build.gradle.chaquopy android/app/build.gradle
+      - name: Gradle wrapper
+        run: cd android && gradle wrapper --gradle-version 8.7
+      - name: بناء APK
+        run: cd android && ./gradlew --no-daemon assembleRelease
+      - name: رفع الـAPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shater-receiver-apk
+          path: android/app/build/outputs/apk/release/*.apk
