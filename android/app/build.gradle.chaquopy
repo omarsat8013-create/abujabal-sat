@@ -30,9 +30,16 @@ chaquopy {
     defaultConfig {
         // المحرك بيستخدم مكتبة بايثون القياسية بس — مفيش أي حزمة خارجية
         version = "3.11"
+        // إصدار بايثون اللي بيبني الـ.pyc لازم يطابق 3.11 وإلا Chaquopy بيتخطى الـpyc
+        buildPython("python3.11")
     }
 }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
+    // حل تعارض kotlin-stdlib: من 1.8 الاتنين jdk7/jdk8 مدموجين في stdlib
+    constraints {
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22')
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22')
+    }
 }

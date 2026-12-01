@@ -37,7 +37,7 @@ jobs:
         id: build
         run: |
           set -o pipefail
-          gradle -p android --no-daemon assembleRelease --stacktrace 2>&1 | tee /tmp/build.log || true
+          gradle -p android --no-daemon assembleRelease --stacktrace 2>&1 | tee /tmp/build.log
       - name: نشر سجل البناء (دايمًا)
         if: always()
         run: |
