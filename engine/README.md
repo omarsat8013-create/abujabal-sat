@@ -18,6 +18,7 @@ engine/
     database.py    إنشاء + تحديث + بذرة المعرفة المثبتة فقط
   services/
     files.py       مخزن الملفات + النسخ الاحتياطية + سجل الإصدارات
+  detect/          كشف الرسيفر (V2.0): نموذج UNKNOWN-safe + طبقات نقل (ملفات/سيريال/USB/شبكة)
   ui/
     presenter.py   منطق العرض (بيتختبر من غير Qt)
     main_window.py نافذة PySide6 عربية RTL
@@ -41,7 +42,7 @@ python3 -m engine.cli selftest dl/chan/raw
 python3 -m engine.cli import file.bin --data ~/.shater
 python3 -m engine.cli history --data ~/.shater
 python3 -m engine.cli dbcheck --data ~/.shater
-python3 -m unittest engine.tests.test_phase1      # 9 اختبارات
+python3 -m unittest discover -s engine/tests -t .   # 16 اختبار
 python3 -m engine.ui.app                          # واجهة ويندوز (محتاجة PySide6)
 ```
 
@@ -50,7 +51,8 @@ python3 -m engine.ui.app                          # واجهة ويندوز (م�
 | العائلة | الحالة | الملفات |
 |---|---|---|
 | SunPlus db15 | مقروء ومختبر | 10 ملفات كاملة + ملف عمر (2 قمر / 143 تردد / 1119 قناة) |
-| SunPlus db15 Combo | جزئي: القنوات مقروءة، جدول الترددات لسه | 5 ملفات |
+| SunPlus db15 Combo (نمط 112) | مقروء كامل | HSP_Combo8M: 4 أقمار / 84 من 86 تردد / 999 قناة |
+| SunPlus db15 Combo (أنماط 108/148/88) | جزئي: القنوات مقروءة، الترددات لسه | DK_Combo4M, DK_Combo8M, HSP_Combo2517, PUB_V2 |
 | GoldenMenu / RedLine | مش مدعوم — التحليل شغال | 3 ملفات |
 
 التحويل بين الصيغ: **مش مدعوم** لحد ما يبقى فيه ملفين متأكدين لنفس الجهاز.
