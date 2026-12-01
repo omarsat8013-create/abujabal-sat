@@ -60,7 +60,7 @@ class SunPlusDB15(FamilyPlugin):
         out = []
         seen = set()
         for ss in (32, 36):
-            for ts in (32, 36):
+            for ts in (32, 36, 20, 16):
                 base = HEADER_SIZE + h["sats"] * ss + h["tps"] * ts
                 if base >= len(data):
                     continue
@@ -183,15 +183,15 @@ class SunPlusDB15(FamilyPlugin):
             cl.layout = {"header": h, "matched": False}
             return cl
 
+        enc = self._pick_encoding(data, lay, h)
         cl = ChannelList(source=SourceInfo(path=path, size=len(data)))
-        cl.source.variant = VARIANTS.get(lay["cs"], f"record-{lay['cs']}")
-        cl.layout = {"header": h, "sat_record": lay["ss"], "tp_record": lay["ts"],
+        cl.layout = {"header": h, "encoding": enc, "sat_record": lay["ss"], "tp_record": lay["ts"],
                      "channel_record": lay["cs"], "channel_table_start": lay["start"],
                      "match_score": round(lay["score"], 3), "tail_bytes": lay["tail"], "matched": True}
 
         for i in range(h["sats"]):
             off = HEADER_SIZE + i * lay["ss"]
-            name, name_off = self._sat_name(data, off, lay["ss"])
+            name, name_off = self._sat_name(data, off, lay["ss"], enc)
             cl.satellites.append(Satellite(index=i, name=name, name_offset=name_off,
                                            position_deg=self._sat_position(data, off, lay["ss"])))
 
@@ -199,6 +199,13 @@ class SunPlusDB15(FamilyPlugin):
         cl.layout.update({"kind_offset": lay.get("kind_off", 1),
                           "tp_table_start": tp_start, "tp_freq_offset": fo,
                           "tp_sr_offset": so, "tp_match_score": round(tp_score, 3)})
+        # اسم النوع: حجم السجل + تخطيط الترددات + الترميز، عشان تخطيطان بنفس حجم السجل ما يتلخبطوش
+        variant = VARIANTS.get(lay["cs"], f"record-{lay['cs']}")
+        if tp_ts not in (32, 36):
+            variant += f"\u00b7tp{tp_ts}"
+        if enc == "utf-8":
+            variant += "\u00b7UTF-8"
+        cl.source.variant = variant
         for i in range(h["tps"]):
             off = tp_start + i * tp_ts
             freq = sr = pol = None
@@ -215,6 +222,7 @@ class SunPlusDB15(FamilyPlugin):
 
         start, cs, n = lay["start"], lay["cs"], h["n"]
         ko = lay.get("kind_off", 1)
+        nlen = min(cs - 4, 64) if enc == "utf-8" else 41
         for i in range(n):
             off = start + i * cs
             kind_byte = data[off + ko]
@@ -224,9 +232,9 @@ class SunPlusDB15(FamilyPlugin):
             else:
                 # Combo: معنى بايت النوع مش متأكد منه، فبنستخدم تقسيم الهيدر
                 kind = "tv" if i < h["tv"] else "radio"
-            noff = self._name_offset(data, off, cs, ko)
-            cl.channels.append(Channel(index=i, kind=kind, name_offset=off + noff, name_length=41,
-                                       name=codec.decode(data[off + noff: off + noff + 41], "iso-8859-6")))
+            noff = self._name_offset(data, off, cs, ko, enc)
+            cl.channels.append(Channel(index=i, kind=kind, name_offset=off + noff, name_length=nlen,
+                                       name=codec.decode(data[off + noff: off + noff + nlen], enc)))
         # التحقق النهائي: القراءة ما تتقبلش كـ"ناجحة" غير لو الترددات والأسماء اتقرت
         tp_ok = sum(1 for t in cl.transponders if t.frequency)
         named = sum(1 for c in cl.channels if c.name)
@@ -241,26 +249,48 @@ class SunPlusDB15(FamilyPlugin):
         return cl
 
     @staticmethod
-    def _name_offset(data: bytes, off: int, cs: int, kind_off: int) -> int:
+    def _pick_encoding(data: bytes, lay: Dict[str, int], h: Dict[str, int]) -> str:
+        """ترميز الأسماء: UTF-8 في تخطيطات RedLine، ISO-8859-6 في الباقي.
+
+        الفيصل نمط بايتات UTF-8 العربية (D8/D9/DA متبوعة بـ 80-BF): نمط
+        مستحيل في أسماء ISO-8859-6 (مفيهاش بايتات 80-BF أصلا)، وبيشتغل حتى
+        لو الريسيفر قصّ آخر حرف في الاسم الطويل، فمفيش تخمين.
+        """
+        start, cs, n = lay["start"], lay["cs"], h["n"]
+        sample = min(n, 40)
+        utf8_good = 0
+        for i in range(sample):
+            chunk = data[start + i * cs + 2: start + i * cs + 46]
+            pairs = sum(1 for j in range(len(chunk) - 1)
+                        if chunk[j] in (0xD8, 0xD9, 0xDA) and 0x80 <= chunk[j + 1] <= 0xBF)
+            if pairs >= 3:
+                utf8_good += 1
+        return "utf-8" if sample and utf8_good >= sample * 0.8 else "iso-8859-6"
+
+    @staticmethod
+    def _name_offset(data: bytes, off: int, cs: int, kind_off: int, enc: str = "iso-8859-6") -> int:
         """مكان الاسم جوه سجل القناة: +2 في النمط العادي، +1 في Combo."""
         if kind_off == -1:      # نمط Combo: الاسم عند +3
             return 3
-        best, best_score = kind_off + 2, -1
-        for delta in (kind_off + 2, kind_off + 1):
+        deltas = (kind_off + 1, kind_off + 2) if enc == "utf-8" else (kind_off + 2, kind_off + 1)
+        best, best_score = deltas[0], -1
+        for delta in deltas:
             if off + delta + 41 > len(data):
                 continue
-            txt = codec.decode(data[off + delta: off + delta + 41], "iso-8859-6")
+            txt = codec.decode(data[off + delta: off + delta + 41], enc)
             score = sum(1 for c in txt if "\u0600" <= c <= "\u06FF" or c.isalnum())
             if score > best_score:
                 best, best_score = delta, score
         return best
 
-    def _sat_name(self, data: bytes, off: int, ss: int) -> Tuple[str, Optional[int]]:
-        for delta in (5, 4, 6, 3, 0):
+    def _sat_name(self, data: bytes, off: int, ss: int, enc: str = "iso-8859-6") -> Tuple[str, Optional[int]]:
+        # UTF-8 (RedLine): الاسم بيبدأ عند +4 من غير بايت العلامة 0x02 اللي في ISO
+        deltas = (4, 5, 6, 3, 0) if enc == "utf-8" else (5, 4, 6, 3, 0)
+        for delta in deltas:
             o = off + delta
             if o >= len(data):
                 continue
-            cand = codec.decode(data[o:o + min(24, max(4, ss - 8))], "iso-8859-6")
+            cand = codec.decode(data[o:o + min(24, max(4, ss - 8))], enc)
             if sum(1 for c in cand if c.isalpha()) >= 3:
                 if any("\u0600" <= c <= "\u06FF" for c in cand):
                     cand = cand.rstrip("0123456789").strip()
@@ -284,8 +314,8 @@ class SunPlusDB15(FamilyPlugin):
         """
         best = (HEADER_SIZE + h["sats"] * lay["ss"], lay["ts"], 16, 16, 0.0)
         pairs = ((16, 18), (18, 20), (14, 16), (4, 8), (4, 6), (8, 10), (12, 14), (20, 22),
-                 (10, 12), (20, 24), (36, 40), (24, 28), (28, 32))
-        for ts in (lay["ts"], 32, 36, 40, 52, 34):
+                 (10, 12), (20, 24), (36, 40), (24, 28), (28, 32), (0, 2), (2, 4), (6, 8))
+        for ts in (lay["ts"], 32, 36, 40, 52, 34, 20, 16):
             base = lay["start"] - h["tps"] * ts
             for d in range(-8, 41):
                 start = base + d
@@ -327,4 +357,76 @@ class SunPlusDB15(FamilyPlugin):
         return bytes(out)
 
 
+class SunPlusSipsata(FamilyPlugin):
+    """GoldenMenu (SIPSATA) — نفس جسم db15 بترويسة 32 بايت مضغوطة.
+
+    الترويسة: "0\\0IS" + طول الجسم u32 @4 + 6 بايت + "SIPSATA\\0" @14
+    + أقمار u8 @0x17 + ترددات/تلفزيون/راديو u16 @0x18/0x1A/0x1C.
+    الجسم من بايت 32 مطابق لبنية db15 (مثبت بالمقارنة مع PUB_V2 بايت-ببايت)،
+    فبنبني ترويسة db15 صناعية ونقرا بالمحرك الأساسي ونرجّع الإزاحات +8.
+    """
+    id = "sunplus.sipsata"
+    label = "SunPlus GoldenMenu (SIPSATA)"
+    processor = "SunPlus / GX / Montage (SIPSATA)"
+
+    MAGIC = b"0\x00IS"
+    TAG = b"SIPSATA\x00"
+    HEADER_SIZE = 32
+
+    def _header(self, data: bytes) -> Optional[Dict[str, int]]:
+        if len(data) < 64 or data[:4] != self.MAGIC or data[14:22] != self.TAG:
+            return None
+        if _u32(data, 4) != len(data) - self.HEADER_SIZE:
+            return None
+        sats = data[0x17]
+        tps, tv, radio = _u16(data, 0x18), _u16(data, 0x1A), _u16(data, 0x1C)
+        if not (0 < sats < 300 and 0 < tps < 4000 and 0 <= tv < 20000 and 0 <= radio < 20000):
+            return None
+        if tv + radio <= 0:
+            return None
+        return {"tps": tps, "tv": tv, "radio": radio, "sats": sats}
+
+    def _rebase(self, data: bytes, h: Dict[str, int]) -> bytes:
+        return (b"db15" + struct.pack("<H", 0x153) + b"\x00\x00"
+                + struct.pack("<IIII", h["tps"], h["tv"], h["radio"], h["sats"])
+                + data[self.HEADER_SIZE:])
+
+    def detect(self, data: bytes) -> float:
+        h = self._header(data)
+        if not h:
+            return 0.0
+        inner = SunPlusDB15()
+        synth = self._rebase(data, h)
+        ih = inner._header(synth)
+        if ih and inner._find_channel_table(synth, ih) is not None:
+            return 0.97
+        return 0.6
+
+    def read(self, data: bytes, path: str = "") -> Optional[ChannelList]:
+        h = self._header(data)
+        if not h:
+            return None
+        cl = SunPlusDB15().read(self._rebase(data, h), path)
+        if cl is None:
+            return None
+        shift = self.HEADER_SIZE - HEADER_SIZE
+        for c in cl.channels:
+            if c.name_offset is not None:
+                c.name_offset += shift
+        for t in cl.transponders:
+            if t.offset is not None:
+                t.offset += shift
+        for s in cl.satellites:
+            if s.name_offset is not None:
+                s.name_offset += shift
+        for k in ("channel_table_start", "tp_table_start"):
+            if isinstance(cl.layout.get(k), int):
+                cl.layout[k] += shift
+        cl.source.size = len(data)
+        cl.source.variant = "GoldenMenu-V1 (SIPSATA)"
+        cl.layout["wrapper"] = "sipsata-32"
+        return cl
+
+
 registry.register(SunPlusDB15())
+registry.register(SunPlusSipsata())
