@@ -21,7 +21,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+      - name: قبول تراخيص Android SDK
+        run: yes | sudo sdkmanager --licenses > /dev/null || true
       - name: نسخ المحرك لمشروع أندرويد
         run: bash tools/sync_engine_to_android.sh
       - name: تفعيل إعداد Chaquopy
