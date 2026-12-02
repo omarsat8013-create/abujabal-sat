@@ -1,0 +1,15 @@
+#!/bin/sh
+# بيمنع أي push فيه تعارض في أرقام النسخة.
+# السبب: 3.5.2 اترفعت والصفحة v58 وversion.js v57، فالبرنامج بقى يعيد تحميل
+# نفسه في حلقة على أجهزة الفنيين. الفحص ده بيشتغل لوحده قبل كل push.
+# للتفعيل في نسخة جديدة من الريبو:  git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 0
+if command -v python3 >/dev/null 2>&1; then
+  if ! python3 tools/check_web_version.py; then
+    echo ""
+    echo "✗ البوش اتمنع: أرقام النسخة مش متطابقة (index.html / version.js / version.json / sw.js)."
+    echo "  ظبطهم كلهم على نفس الرقم وبعدين ابعت تاني."
+    exit 1
+  fi
+fi
+exit 0

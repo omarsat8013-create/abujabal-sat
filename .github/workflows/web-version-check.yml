@@ -1,0 +1,17 @@
+# فحص تطابق أرقام النسخة على كل بوش لـ main.
+# السبب: في 3.5.2 الصفحة اترفعت v58 وversion.js فضل v57، فالبرنامج على أجهزة
+# الفنيين فضل يعيد تحميل نفسه في حلقة. الفحص ده بيمنع تكرارها من غير ما حد يفتكره.
+name: web-version-check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تطابق أرقام النسخة (index.html / version.js / version.json / sw.js)
+        run: python3 tools/check_web_version.py

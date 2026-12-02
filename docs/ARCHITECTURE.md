@@ -157,3 +157,4 @@ ChannelList
    - إعادة التحميل التلقائي بتحصل **بس** لو رقم السيرفر أكبر فعلاً (مقارنة عددية)، وبحد أقصى محاولتين للنسخة الواحدة (عدّاد في sessionStorage + كوكي احتياطي)؛ بعدها الزر بيعرض «فيه نسخة أحدث» والتحميل بيبقى بقرار المستخدم.
    - أي رقم على السيرفر أقدم أو مساوي = مفيش reload خالص.
    - قبل أي نشر: `python3 tools/check_web_version.py` لازم يقول «متطابق» (`index.html` AJS_BUILD + `version.js` + `version.json` + `sw.js` CACHE كلهم نفس الرقم).
+   - الفحص ده بيشتغل **لوحده** من غير ما حد يفتكره: وركفلو `.github/workflows/web-version-check.yml` على كل بوش لـmain، وخطوة جوه `android-apk.yml` قبل أي بناء، وhook محلي `.githooks/pre-push` بيمنع البوش نفسه (للتفعيل في نسخة جديدة من الريبو: `git config core.hooksPath .githooks`).
