@@ -616,24 +616,38 @@ function chanFreqOf(b,o,len){
   var best=null;
   for(var k=0;k+4<=len;k++){
     var f=chanU16(b,o+k), sr=chanU16(b,o+k+2);
-    if(f<1000||f>13000||sr<1000||sr>45000||sr%500!==0) continue;
+    if(f<1000||f>13000||sr<1000||sr>45000) continue;
     if(!best) best={freq:f,sr:sr,at:k};
     else if(sr%1000===0&&best.sr%1000!==0) best={freq:f,sr:sr,at:k};
   }
   return best;
 }
+function chanIsSipsata(b){
+  /* "0\0IS" + طول الجسم u32 @4 + توقيع "SIPSATA\0" @14 */
+  if(b.length<64) return false;
+  if(!(b[0]===0x30&&b[1]===0x00&&b[2]===0x49&&b[3]===0x53)) return false;
+  for(var i=0;i<8;i++){ if(b[14+i]!=='SIPSATA\u0000'.charCodeAt(i)) return false; }
+  return chanU32(b,4)===b.length-32;
+}
 function chanDb15(){
   if(!bin||!bin.cur) return null;
   if(bin._db15 && bin._db15Len===bin.cur.length) return bin._db15;
   var b=bin.cur, out=null;
+  var hdr=0, tps=0, tv=0, radio=0, sats=0;
   if(b.length>128 && b[0]===0x64&&b[1]===0x62&&b[2]===0x31&&b[3]===0x35){
-    var tps=chanU32(b,8), tv=chanU32(b,12), radio=chanU32(b,16), sats=chanU32(b,20);
+    hdr=24; tps=chanU32(b,8); tv=chanU32(b,12); radio=chanU32(b,16); sats=chanU32(b,20);
+  } else if(chanIsSipsata(b)){
+    /* GoldenMenu (SIPSATA): ترويسة 32 بايت — أقمار u8 عند 0x17
+       والترددات/التلفزيون/الراديو u16 عند 0x18/0x1A/0x1C، والجسم من 32. */
+    hdr=32; sats=b[0x17]; tps=chanU16(b,0x18); tv=chanU16(b,0x1A); radio=chanU16(b,0x1C);
+  }
+  if(hdr){
     var n=tv+radio;
     if(sats>0&&sats<300&&tps>0&&tps<4000&&n>0&&n<20000){
       var cands=[];
-      var ssList=[32,36,88], tsList=[32,36,52,34];
+      var ssList=[32,36,88], tsList=[32,36,52,34,40,20,16];
       for(var si=0;si<ssList.length;si++)for(var ti=0;ti<tsList.length;ti++){
-        var ss=ssList[si], ts=tsList[ti], base=24+sats*ss+tps*ts;
+        var ss=ssList[si], ts=tsList[ti], base=hdr+sats*ss+tps*ts;
         if(base>=b.length) continue;
         for(var cs=40;cs<=240;cs++){
           if(base+n*cs>b.length) break;
@@ -672,8 +686,8 @@ function chanDb15(){
         }
       }
       if(best){
-        out={tps:tps,tv:tv,radio:radio,sats:sats,n:n,satStart:24,satSize:best.ss,
-             tpStart:24+sats*best.ss,tpSize:best.ts,chStart:best.st,chSize:best.cs,
+        out={tps:tps,tv:tv,radio:radio,sats:sats,n:n,hdr:hdr,satStart:hdr,satSize:best.ss,
+             tpStart:hdr+sats*best.ss,tpSize:best.ts,chStart:best.st,chSize:best.cs,
              score:best.sc,kindOff:best.ko,tpScore:bestTp.score,ok:true};
       }
     }
@@ -686,9 +700,10 @@ function chanTpScore(b,tps,cand){
   /* بيقبل تخطيط خام (ss/ts/st) أو التخطيط الجاهز (satSize/tpSize/chStart) */
   cand={ss:(cand.ss||cand.satSize||32), ts:(cand.ts||cand.tpSize||32),
         st:(cand.st!==undefined?cand.st:cand.chStart)};
-  var pairs=[[16,18],[18,20],[14,16],[4,8],[4,6],[8,10],[12,14],[20,22],[10,12],[20,24],[36,40],[24,28],[28,32]];
-  var sizes=[cand.ts,32,36,40,52,34];
+  var pairs=[[16,18],[18,20],[14,16],[4,8],[4,6],[8,10],[12,14],[20,22],[10,12],[20,24],[36,40],[24,28],[28,32],[0,2],[2,4],[6,8]];
+  var sizes=[cand.ts,32,36,40,52,34,20,16];
   var best={score:0,start:24,ts:cand.ts,fo:16,so:18};
+  var bestGap=null;   /* كسر التعادل: نفضّل المحاذاة اللي بتنهي جدول الترددات عند جدول القنوات */
   for(var si=0;si<sizes.length;si++){
     var ts=sizes[si];
     var base=cand.st-tps*ts;
@@ -706,7 +721,9 @@ function chanTpScore(b,tps,cand){
           if(f>=1000&&f<=13000&&sr>=1000&&sr<=45000) good++;
         }
         var sc=good/m;
-        if(sc>best.score+1e-9) best={score:sc,start:start,ts:ts,fo:fo,so:so};
+        var gap=cand.st-(start+tps*ts);
+        var better=(sc>best.score+1e-9)||(Math.abs(sc-best.score)<1e-9&&sc>=0.95&&gap>=0&&(bestGap===null||gap<bestGap));
+        if(better){ best={score:sc,start:start,ts:ts,fo:fo,so:so}; if(gap>=0) bestGap=gap; }
       }
     }
   }
@@ -718,7 +735,7 @@ function chanSatList(){
   for(var i=0;i<p.sats;i++){
     var o=p.satStart+i*p.satSize;
     var name='';
-    var offs=[5,4,6,3,0];
+    var offs=(bin.enc==='utf-8')?[4,5,6,3,0]:[5,4,6,3,0];
     for(var a=0;a<offs.length;a++){
       var cand=chanDecodeAt(bin.cur,o+offs[a],Math.min(24,p.satSize-6));
       var letters=(cand.match(/[\u0600-\u06FFA-Za-z]/g)||[]).length;
@@ -771,7 +788,8 @@ function chanTableStart(){ var p=chanDb15(); return p?p.chStart:-1; }
 function chanTypeName(cs){
   /* نوع قاعدة القنوات بيتحدد من حجم السجل — الأنواع المعروفة: 92 نورمال،
      96/100/104 مالتي ستريم V1/V2/V3. 88 عيلة أقدم بنفس الفكرة. */
-  var m={88:'عيلة قديمة (سجل 88)',92:'Normal (سجل 92)',96:'Multistream V1 (سجل 96)',100:'Multistream V2 (سجل 100)',104:'Multistream V3 (سجل 104)'};
+  var m={88:'عيلة قديمة (سجل 88)',92:'Normal (سجل 92)',96:'Multistream V1 (سجل 96)',100:'Multistream V2 (سجل 100)',104:'Multistream V3 (سجل 104)',
+         108:'Combo (سجل 108)',112:'Combo (سجل 112)',148:'Combo (سجل 148)'};
   return m[cs]||('سجل '+cs+' بايت');
 }
 function chanCount(){ var p=chanDb15(); return p?{tv:p.tv,radio:p.radio,tps:p.tps,sats:p.sats,chSize:p.chSize}:null; }
