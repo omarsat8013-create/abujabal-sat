@@ -837,3 +837,242 @@ function chanTypeName(cs){
   return m[cs]||('سجل '+cs+' بايت');
 }
 function chanCount(){ var p=chanDb15(); return p?{tv:p.tv,radio:p.radio,tps:p.tps,sats:p.sats,chSize:p.chSize}:null; }
+
+/* ============================================================
+   تعديل آمن لأسماء القنوات (التخطيطات الجديدة)
+   ------------------------------------------------------------
+   قواعد الكتابة، وكلها مقاسة من الملف نفسه مش مفترضة:
+   1) مكان الاسم: نفس المكان اللي القارئ بيقرا منه (1 أو 2 أو 3 جوه السجل).
+   2) مساحة الاسم: من مكان الاسم لحد أول بايت مش صفر بعد آخر حرف في الاسم.
+      البايت اللي بعده حقول تانية للسجل، وعمرنا ما بنكتب فوقها.
+   3) بنكتب النص + حشو تطويل لحد طول الاسم القديم + بايت صفر في الآخر،
+      وأي بايت بعد كده بيفضل زي ما هو بالظبط.
+   4) بعد الكتابة بنعيد قراءة الاسم؛ لو ما اتقراش زي ما اتكتب بنرفض.
+   5) حجم الملف ثابت، ولو أي بايت خارج مساحة الاسم اتغيّر بنرفض الخطة كلها.
+   ============================================================ */
+var CHAN_SAFE_ISO_END=44, CHAN_SAFE_UTF8_END=45;
+
+function chanSafeEncName(e){
+  if(e==='iso-8859-6') return 'ISO-8859-6';
+  if(e==='utf-8') return 'UTF-8';
+  return String(e||'—');
+}
+/* فك ترميز زي المحرك: بيقف عند أول بايت صفر، وبيحوّل أي بايت تحكّم لمسافة */
+function chanSafeDec(bytes, enc){
+  var e=bytes, cut=e.length, i;
+  for(i=0;i<e.length;i++){ if(e[i]===0){ cut=i; break; } }
+  e=e.subarray(0,cut);
+  if(!e.length) return '';
+  var s='';
+  if(enc==='iso-8859-6'){
+    var t=iso6().tab;
+    for(i=0;i<e.length;i++){
+      var ch=t?t[e[i]]:'';
+      if(!ch||ch==='\uFFFD') continue;   /* نفس المحرك: البايت غير المعرّف بيتشال */
+      s+=ch;
+    }
+  }else{
+    try{ s=new TextDecoder('utf-8').decode(e); }catch(err){ s=''; }
+  }
+  var out='';
+  for(i=0;i<s.length;i++){ out+=(s.charCodeAt(i)<32?' ':s[i]); }
+  return out.replace(/\s+/g,' ').trim();
+}
+/* بايتات النص في الترميز ده، مقطوعة على حدود الحرف، من غير حشو */
+function chanSafeTextBytes(text, enc, maxLen){
+  var chars=Array.from(String(text)), out=[], i, k;
+  if(enc==='iso-8859-6'){
+    var rev=iso6().rev;
+    for(i=0;i<chars.length;i++){
+      var b=rev?rev[chars[i]]:undefined;
+      if(b===undefined) continue;
+      if(out.length+1>maxLen) break;
+      out.push(b);
+    }
+  }else if(enc==='utf-8'){
+    var te=new TextEncoder();
+    for(i=0;i<chars.length;i++){
+      var e=te.encode(chars[i]);
+      if(out.length+e.length>maxLen) break;
+      for(k=0;k<e.length;k++) out.push(e[k]);
+    }
+  }else{
+    return null;
+  }
+  return new Uint8Array(out);
+}
+function chanSafePadBytes(enc){
+  return (enc==='utf-8')?[0xD9,0x80]:[0xE0];   /* تطويل: D9 80 في UTF-8 و E0 في ISO */
+}
+/* مكان الاسم جوه السجل — نفس منطق المحرك: +3 في نمط Combo، وغير كده
+   المكان اللي بيطلع منه أكتر نص مقروء (+2/+3 في ISO، +1/+2 في UTF-8) */
+function chanSafeNameOff(b, rec, cs, ko, enc){
+  /* قاعدة ثابتة من الملف نفسه (مش تخمين): الاسم بيبدأ بعد علامة 0x02 لو
+     موجودة في أول 3 بايت، وفي RedLine بعد علامة أو حرف ASCII لو اللي بعده
+     بداية حرف UTF-8. القاعدة دي بتدّي نفس المكان بالظبط سواء بداية الجدول
+     اللي القارئ حسبها صح أو اتأخرت بايتين. */
+  if(enc==='utf-8'){
+    var c2=b[rec+2], c3=b[rec+3];
+    if(c2>=0xC0) return 2;
+    if(c2>=0x20 && c2<0x7f && c3>=0xC0) return 3;
+    return 2;
+  }
+  if(b[rec+2]===0x02) return 3;
+  if(b[rec+1]===0x02) return 2;
+  if(b[rec+0]===0x02) return 1;
+  return 2;
+}
+function chanSafeNameOffScore(b, rec, cs, ko, enc){
+  if(ko===-1) return 3;
+  var deltas=(enc==='utf-8')?[ko+1,ko+2]:[ko+2,ko+1];
+  var best=deltas[0], bestScore=-1;
+  for(var i=0;i<deltas.length;i++){
+    var d=deltas[i];
+    if(rec+d+41>b.length) continue;
+    var txt=chanSafeDec(b.subarray(rec+d, rec+d+41), enc);
+    var score=0;
+    for(var k=0;k<txt.length;k++){
+      var c=txt[k];
+      if((c>='\u0600'&&c<='\u06FF')||/[0-9A-Za-z]/.test(c)) score++;
+    }
+    if(score>bestScore){ best=d; bestScore=score; }
+  }
+  return best;
+}
+/* بداية نص الاسم في السجل: أول مقطع نص عربي جوه السجل (نفس اللي بيظهر
+   للفني في القائمة). لو مفيش، بنستخدم مكان الاسم اللي القارئ بيقرا منه.
+   الفرق مهم: في سجلات الاسم فيها بيبدأ بقوس أو علامة، لو كتبنا بعد العلامة
+   بنقص حرف من الاسم، فبنكتب من نفس المكان اللي النص بيبدأ منه بالظبط. */
+function chanSafeRunStart(b, rec, cs){
+  var runs=chanNameRuns(b), lo=rec, hi=rec+cs, best=-1;
+  for(var i=0;i<runs.length;i++){
+    if(runs[i]>=lo && runs[i]<hi){ best=runs[i]; break; }
+  }
+  return best;
+}
+/* مساحة الاسم في السجل: البداية، آخر حرف في الاسم الحالي، والنهاية الآمنة */
+function chanSafeArea(b, lay, idx){
+  if(!lay||typeof lay.start!=='number'||typeof lay.cs!=='number') return null;
+  if(idx<0||(typeof lay.n==='number'&&idx>=lay.n)) return null;
+  var rec=lay.start+idx*lay.cs, cs=lay.cs;
+  if(rec+cs>b.length) return null;
+  var ko=(lay.kindOffset===undefined?1:lay.kindOffset);
+  var noff=chanSafeNameOff(b, rec, cs, ko, lay.encoding);
+  var run=chanSafeRunStart(b, rec, cs);
+  if(run>=0 && run!==rec+noff){
+    /* النص بيبدأ في مكان والقارئ بيقرا من مكان تاني — السجل ده مش واضح
+       بما يكفي للكتابة، فبنرفضه بدل ما نكتب بايت يزحزح الاسم. */
+    return {rec:rec, start:rec+noff, off:noff, textEnd:rec+noff, end:rec+noff,
+            len:0, cur:chanSafeDec(b.subarray(rec+noff, Math.min(rec+noff+64,b.length)), lay.encoding),
+            why:'مكان الاسم في السجل ده مش واضح: النص بيبدأ عند +'+(run-rec)+' والقارئ بيقرا من +'+noff};
+  }
+  var p=rec+noff, lim=Math.min(rec+cs, b.length);
+  var hard=Math.min(lim, rec+(lay.encoding==='utf-8'?CHAN_SAFE_UTF8_END:CHAN_SAFE_ISO_END));
+  var j=p;
+  while(j<lim && b[j]!==0) j++;
+  var textEnd=j, k=j;
+  while(k<lim && b[k]===0) k++;
+  var end=(k>textEnd && k<=hard)?k:hard;
+  if(end<=p) return null;
+  return {rec:rec, start:p, off:noff, textEnd:textEnd, end:end, len:end-p,
+          cur:chanSafeDec(b.subarray(p, Math.min(p+64, b.length)), lay.encoding)};
+}
+function chanSafeStrip(s){ return String(s).replace(/[\u0640 ]+$/,''); }
+/* كتابة اسم واحد: بترجّع نسخة جديدة من الملف، والأصل ما بيتلمسش */
+function chanSafeWriteOne(bytes, lay, idx, name){
+  var a=chanSafeArea(bytes, lay, idx);
+  if(!a) return {ok:false, err:'السجل ده مش معروف في الملف (رقم القناة أو بنية الملف)'};
+  if(a.why) return {ok:false, err:a.why};
+  if(a.len<8) return {ok:false, err:'مساحة الاسم في السجل ده صغيرة ('+a.len+' بايت) — مفيش كتابة آمنة'};
+  var payload=chanSafeTextBytes(name, lay.encoding, a.len-1);
+  if(!payload) return {ok:false, err:'الترميز ده مش مدعوم للكتابة'};
+  if(!payload.length) return {ok:false, err:'مفيش حرف من الاسم ده ينفع في ترميز الملف ('+chanSafeEncName(lay.encoding)+')'};
+  var origLen=a.textEnd-a.start;
+  var target=Math.min(a.len, Math.max(payload.length+1, origLen+1));
+  var field=new Uint8Array(target), i, k;
+  field.set(payload.subarray(0,Math.min(payload.length,target-1)),0);
+  var pad=chanSafePadBytes(lay.encoding);
+  i=Math.min(payload.length,target-1);
+  while(i+pad.length<=target-1){ for(k=0;k<pad.length;k++) field[i++]=pad[k]; }
+  while(i<target-1) field[i++]=0x20;
+  field[target-1]=0x00;
+  var trial=new Uint8Array(bytes);
+  for(k=0;k<target;k++) trial[a.start+k]=field[k];
+  /* التحقق: القارئ لازم يقرا الاسم زي ما اتكتب من نفس المكان */
+  var got=chanSafeDec(trial.subarray(a.start, a.start+target), lay.encoding);
+  var want=chanSafeDec(payload, lay.encoding);
+  if(chanSafeStrip(got)!==chanSafeStrip(want)){
+    return {ok:false, err:'الكتابة مش آمنة على السجل ده: القارئ بيقرا «'+got+'» مش «'+want+'»'};
+  }
+  /* تحقق تاني: قارئ الملف نفسه (اللي بيستنتج مكان الاسم من المحتوى) لازم
+     يختار نفس المكان بعد الكتابة — لو اختار مكان تاني، السجل ده مش مستقر
+     ومفيش كتابة عليه. */
+  var so=chanSafeNameOffScore(trial, a.rec, lay.cs, (lay.kindOffset===undefined?1:lay.kindOffset), lay.encoding);
+  if(a.rec+so!==a.start){
+    return {ok:false, err:'السجل ده مش مستقر: القارئ ممكن يقرا الاسم من +'+so+' مش من +'+a.off+' — مفيش كتابة عليه'};
+  }
+  return {ok:true, out:trial, start:a.start, len:target, enc:lay.encoding,
+          cur:a.cur, name:want, changed:(function(){ var d=0; for(var q=0;q<target;q++){ if(bytes[a.start+q]!==field[q]) d++; } return d; })()};
+}
+/* خطة التعديل: نسخة جديدة + سطر لكل قناة (اتظبطت ولا اترفضت وليه) */
+function chanSafePlan(bytes, lay, edits){
+  var rows=[], out=new Uint8Array(bytes), refused=0;
+  var keys=Object.keys(edits||{}).map(Number).sort(function(a,b){return a-b;});
+  for(var i=0;i<keys.length;i++){
+    var idx=keys[i], name=String(edits[idx]);
+    var a=chanSafeArea(bytes, lay, idx);
+    var prev=a?a.cur:'';
+    if(!name.trim()){ rows.push({idx:idx,ok:false,err:'الاسم فاضي',prev:prev,name:name}); refused++; continue; }
+    var r=chanSafeWriteOne(out, lay, idx, name);
+    if(!r.ok){ rows.push({idx:idx,ok:false,err:r.err,prev:prev,name:name}); refused++; continue; }
+    out=r.out;
+    rows.push({idx:idx,ok:true,start:r.start,len:r.len,enc:r.enc,prev:prev,
+               name:r.name,edited:name,readBack:chanSafeDec(out.subarray(r.start,r.start+r.len),r.enc),
+               changed:r.changed,truncated:(chanSafeStrip(r.name)!==chanSafeStrip(name))});
+  }
+  var chk=chanSafeFinalCheck(bytes, out, lay, rows);
+  return {ok:(refused===0&&chk.ok), out:out, rows:rows, refused:refused, check:chk};
+}
+/* تحقق نهائي على الملف كله: الحجم، الترويسة، وكل بايت اتغيّر لازم يكون
+   جوه مساحة اسم اتعدلت — مفيش أي بايت تاني بيتلمس */
+function chanSafeFinalCheck(orig, out, lay, rows){
+  var res={ok:true, sizeSame:(orig.length===out.length), outside:0, outsideAt:-1,
+           headerSame:true, readBackAll:true, edited:0};
+  if(!res.sizeSame) return {ok:false, res:res, err:'حجم الملف اتغيّر'};
+  var allowed={}, i, k;
+  for(i=0;i<rows.length;i++){
+    if(!rows[i].ok) continue;
+    var a=chanSafeArea(orig, lay, rows[i].idx);
+    if(!a) continue;
+    for(k=0;k<rows[i].len;k++) allowed[a.start+k]=1;
+    if(chanSafeStrip(chanSafeDec(out.subarray(a.start,a.start+rows[i].len), lay.encoding))!==chanSafeStrip(rows[i].name))
+      res.readBackAll=false;
+  }
+  for(k=0;k<orig.length;k++){
+    if(orig[k]===out[k]) continue;
+    if(!allowed[k]){ res.outside++; if(res.outsideAt<0) res.outsideAt=k; }
+  }
+  for(k=0;k<lay.start;k++){ if(orig[k]!==out[k]){ res.headerSame=false; break; } }
+  res.edited=rows.filter(function(r){return r.ok;}).length;
+  if(res.outside>0) return {ok:false, res:res, err:'فيه بايت اتغيّر خارج مساحة الاسم عند 0x'+res.outsideAt.toString(16).toUpperCase()};
+  if(!res.headerSame) return {ok:false, res:res, err:'فيه بايت اتغيّر قبل جدول القنوات'};
+  if(!res.readBackAll) return {ok:false, res:res, err:'القارئ مش بيقرا الأسماء الجديدة زي ما اتكتبت'};
+  return {ok:true, res:res};
+}
+/* بنية الكتابة من قارئ الويب — الترميز بيتحدد بنفس طريقة المحرك
+   (نمط بايتات UTF-8 العربية في أول 40 سجل) */
+function chanSafeLayout(b, p){
+  if(!p||!p.ok) return null;
+  var sample=Math.min(p.n,40), good=0, i, j;
+  for(i=0;i<sample;i++){
+    var base=p.chStart+i*p.chSize+2, pairs=0;
+    for(j=0;j<43;j++){
+      var c=b[base+j], d=b[base+j+1];
+      if((c===0xD8||c===0xD9||c===0xDA)&&d>=0x80&&d<=0xBF) pairs++;
+    }
+    if(pairs>=3) good++;
+  }
+  var enc=(sample&&good>=sample*0.8)?'utf-8':'iso-8859-6';
+  return {start:p.chStart, cs:p.chSize, n:p.n,
+          kindOffset:(p.kindOff===undefined?1:p.kindOff), encoding:enc};
+}
