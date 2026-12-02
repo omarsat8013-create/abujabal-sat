@@ -837,6 +837,29 @@ function chanTypeName(cs){
   return m[cs]||('سجل '+cs+' بايت');
 }
 function chanCount(){ var p=chanDb15(); return p?{tv:p.tv,radio:p.radio,tps:p.tps,sats:p.sats,chSize:p.chSize}:null; }
+/* كشف جدول القنوات في العائلات اللي مش db15S (زي HS 1032 وTruman وAstra Ace):
+   بنقسّم الأسماء المقروءة لمقاطع متصلة (أي قفزة أكبر من 600 بايت بتبدأ مقطع
+   جديد)، والمقطع الكبير المنتظم — 100 اسم أو أكتر وأغلب المسافات فيه على
+   مقاس سجل واحد — هو جدول القنوات. الجداول الإدارية (أقمار وترددات
+   وتصنيفات) مقاطع صغيرة فبتتستبعد، حتى لو أسماء القنوات كلها إنجليزي
+   والفصل بالعربي مش نافع. */
+function chanSegList(runs){
+  if(!runs||runs.length<100) return null;
+  var SEG=600, segs=[], cur=[runs[0]], k, g;
+  for(k=1;k<runs.length;k++){
+    if(runs[k].o-runs[k-1].o>SEG){ segs.push(cur); cur=[runs[k]]; } else cur.push(runs[k]);
+  }
+  segs.push(cur);
+  var out=[];
+  for(var s=0;s<segs.length;s++){
+    var seg=segs[s];
+    if(seg.length<100) continue;
+    var gaps={}, best=0;
+    for(k=1;k<seg.length;k++){ g=seg[k].o-seg[k-1].o; if(g>=16&&g<=400){ gaps[g]=(gaps[g]||0)+1; if(gaps[g]>best) best=gaps[g]; } }
+    if(best>=(seg.length-1)*0.35) out=out.concat(seg);
+  }
+  return out.length>=100?out:null;
+}
 
 /* ============================================================
    تعديل آمن لأسماء القنوات (التخطيطات الجديدة)

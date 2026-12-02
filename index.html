@@ -2710,6 +2710,13 @@ function binEditor(){
   const dbCnt=(typeof chanCount==='function')?chanCount():null;
   const useTable=(dbStart>0);
   if(useTable){ const only=runs.filter(r=>r.o>=dbStart); if(only.length>=10) chanRunsList=only; }
+  /* لو البنية المباشرة ما اتقرأتش (مش db15S): بنكشف جدول القنوات من انتظام
+     مواضع الأسماء — بيشتغل حتى لو القنوات إنجليزي والفصل بالعربي واقع */
+  let useSeg=false;
+  if(!useTable && typeof chanSegList==='function'){
+    const seg=chanSegList(runs);
+    if(seg){ chanRunsList=seg; useSeg=true; }
+  }
   const q=binNorm(binQ);
   let shown=((binKind==='all')?runs:chanRunsList).filter(r=>!q||binNorm(r.t).indexOf(q)>=0);
   if(binKind==='ar') shown=shown.filter(r=>isAr(r.t));
@@ -2745,10 +2752,12 @@ function binEditor(){
     }
   }
   chPart+='<div class="card" id="chListCard"><h2>قائمة القنوات في الملف<span class="sub">'+
-      (leadTables?(chanRunsList.length+' اسم قناة (منهم '+chanRunsList.filter(r=>isAr(r.t)).length+' عربي) — و'+tableRuns.length+' اسم في جداول الأقمار/الترددات/الدول مش قنوات')
+      (useSeg?(chanRunsList.length+' قناة بترتيب الملف — اتقرت من جدول القنوات المنتظم جوه الملف')
+        :leadTables?(chanRunsList.length+' اسم قناة (منهم '+chanRunsList.filter(r=>isAr(r.t)).length+' عربي) — و'+tableRuns.length+' اسم في جداول الأقمار/الترددات/الدول مش قنوات')
         :(runs.length+' اسم مقروء (منهم '+nAr+' عربي و'+nEn+' إنجليزي)'))+
-      ' — بترتيب الملف، اضغط أي اسم تعدّله</span></h2>'+
-    (leadTables?'<div class="callout note"><b>الملف ده بيبدأ بجداول مش قنوات</b>أول '+tableRuns.length+' اسم في الملف هما أسماء دول/أقمار/ترددات (زي Germany و Spain و Nilesat). البرنامج بيعرض القنوات بس من غير الجداول دي. عايز تشوفها؟ اضغط «كل الأسماء».</div>':'')+
+      ' — اضغط أي اسم تعدّله</span></h2>'+
+    (useSeg?'<div class="callout note"><b>البرنامج لقى جدول القنوات بنفسه</b>الملف ده مش من عيلة db15S اللي البرنامج بيفككها بالكامل، لكنه لقى جدول القنوات من انتظام الأسماء وبيعرضه هنا. أسماء الأقمار والتصنيفات مش معروضة في القايمة دي — عايز تشوفها؟ اضغط «كل الأسماء».</div>':'')+
+    ((!useSeg&&leadTables)?'<div class="callout note"><b>الملف ده بيبدأ بجداول مش قنوات</b>أول '+tableRuns.length+' اسم في الملف هما أسماء دول/أقمار/ترددات (زي Germany و Spain و Nilesat). البرنامج بيعرض القنوات بس من غير الجداول دي. عايز تشوفها؟ اضغط «كل الأسماء».</div>':'')+
     '<div class="binsearch"><input type="text" id="binQ" placeholder="ابحث باسم القناة (عربي أو إنجليزي)" value="'+esc(binQ)+'"></div>'+
     '<div class="choices" id="binKind" style="margin:0 0 10px">'+
       [['ch','قنوات الملف'],['all','كل الأسماء'],['ar','عربي'],['en','إنجليزي']].map(k=>'<button type="button" data-kind="'+k[0]+'" class="'+(binKind===k[0]?'on':'')+'">'+k[1]+'</button>').join('')+
@@ -3246,6 +3255,6 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="chans.js?v=13"></script>
+<script src="chans.js?v=14"></script>
 </body>
 </html>
