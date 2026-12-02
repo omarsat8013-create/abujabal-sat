@@ -622,6 +622,46 @@ function chanFreqOf(b,o,len){
   }
   return best;
 }
+/* محاذاة أسماء القنوات: بعض ملفات Combo بايت النوع فيها صفر، فالبحث بيقدر
+   يبدأ الجدول متأخر شوية. بنستنتج البداية من مسافات الأسماء نفسها (زي ما
+   المحرك بيعمل) ونصلّح البداية لو المحاذاة أقوى. */
+function chanNameRuns(b){
+  var runs=[], i=0, n=b.length;
+  function textish(c){ return (c>=0x20&&c<=0x7e)||(c>=0xc1&&c<=0xda)||(c>=0xe0&&c<=0xfa); }
+  function arabic(c){ return (c>=0xc1&&c<=0xda)||(c>=0xe0&&c<=0xfa)||c===0xd8||c===0xd9||c===0xda; }
+  while(i<n-6){
+    var j=i, chars=0, ar=false;
+    while(j<n && textish(b[j])){ if(arabic(b[j])) ar=true; chars++; j++; }
+    if(chars>=6 && ar){ runs.push(i); i=j; } else i++;
+  }
+  return runs;
+}
+function chanNameAlign(b, best){
+  var near=(best && best.st!==undefined)?best.st:null;
+  var runs=chanNameRuns(b);
+  if(runs.length<50) return null;
+  var gaps={}, k;
+  for(k=0;k<runs.length-1;k++){ var g=runs[k+1]-runs[k]; gaps[g]=(gaps[g]||0)+1; }
+  var bestGap=null, bestCnt=0;
+  for(var key in gaps){ if(gaps[key]>bestCnt && +key>=40 && +key<=240){ bestCnt=gaps[key]; bestGap=+key; } }
+  if(!bestGap || bestCnt<40) return null;
+  var delta=(bin.enc==='utf-8')?2:3;
+  var starts={}, bestStart=null, bestScore=0;
+  for(k=0;k<runs.length;k++){
+    var st=runs[k]-delta;
+    if(st<24) continue;
+    /* بنصلّح بس قريب من المكان اللي البحث وصله — مش بنقفز لمنطقة تانية خالص */
+    if(near!==null && Math.abs(st-near)>2*best.cs) continue;
+    if(!(st in starts)){
+      var aligned=0;
+      for(var q=0;q<runs.length;q++){ if((runs[q]-delta-st)%bestGap===0) aligned++; }
+      starts[st]=aligned;
+      if(aligned>bestScore){ bestScore=aligned; bestStart=st; }
+    }
+  }
+  if(bestStart===null) return null;
+  return {start:bestStart, score:bestScore/runs.length, gap:bestGap};
+}
 function chanIsSipsata(b){
   /* "0\0IS" + طول الجسم u32 @4 + توقيع "SIPSATA\0" @14 */
   if(b.length<64) return false;
@@ -686,6 +726,10 @@ function chanDb15(){
         }
       }
       if(best){
+        /* تصحيح البداية بمحاذاة الأسماء: بيصلّح ملفات Combo اللي بايت نوعها صفر
+           (كانت بتقرا الاسم مقصوص من أوله بحرفين). */
+        var al=chanNameAlign(b,best);
+        if(al && al.gap===best.cs && al.score>=0.8) best.st=al.start;
         out={tps:tps,tv:tv,radio:radio,sats:sats,n:n,hdr:hdr,satStart:hdr,satSize:best.ss,
              tpStart:hdr+sats*best.ss,tpSize:best.ts,chStart:best.st,chSize:best.cs,
              score:best.sc,kindOff:best.ko,tpScore:bestTp.score,ok:true};
