@@ -3160,13 +3160,19 @@ var AJS_UPDATING=false;
    الصفحة تنضّف الكاش والـservice worker وتعيد التحميل، فلو رقم نسخة السيرفر اتأخر عن رقم
    الصفحة (زي 3.5.2: version.js فضل v57 والصفحة بقت v58) البرنامج يفضل يحدّث نفسه في حلقة. */
 function ajsBuildNum(b){ var m=String(b||'').match(/[0-9]+/); return m?parseInt(m[0],10):0; }
-function ajsTries(){
-  try{ var s=sessionStorage.getItem('ajs_upd_tries'); if(s!==null) return parseInt(s,10)||0; }catch(e){}
-  var m=document.cookie.match(/(?:^|;\s*)ajs_upd_tries=(\d+)/); return m?(parseInt(m[1],10)||0):0;
+function ajsTries(build){
+  var raw=null;
+  try{ raw=sessionStorage.getItem('ajs_upd_tries'); }catch(e){}
+  if(!raw){ var m=document.cookie.match(/(?:^|;\s*)ajs_upd_tries=([^;]+)/); raw=m?decodeURIComponent(m[1]):null; }
+  if(!raw) return 0;
+  var i=String(raw).indexOf(':');
+  if(i<0 || raw.slice(0,i)!==String(build)) return 0;  // نسخة تانية = العدّاد بيبدأ من جديد
+  return parseInt(raw.slice(i+1),10)||0;
 }
-function ajsSetTries(n){
-  try{ sessionStorage.setItem('ajs_upd_tries',String(n)); }catch(e){}
-  try{ document.cookie='ajs_upd_tries='+n+';path=/;max-age=600'; }catch(e){}
+function ajsSetTries(build,n){
+  var v=String(build)+':'+n;
+  try{ sessionStorage.setItem('ajs_upd_tries',v); }catch(e){}
+  try{ document.cookie='ajs_upd_tries='+encodeURIComponent(v)+';path=/;max-age=600'; }catch(e){}
 }
 function ajsMarkChip(txt){ try{ var c=document.getElementById('updchip'); if(c && txt) c.textContent=txt; }catch(e){} }
 function ajsLoadRemoteVersion(done){
@@ -3185,11 +3191,11 @@ function ajsApply(v, force){
   var local=ajsBuildNum(AJS_BUILD), remote=ajsBuildNum(v.build);
   if(!force && remote<=local) return false;
   if(!force){
-    var t=ajsTries();
+    var t=ajsTries(v.build);
     if(t>=2){ ajsMarkChip('فيه '+v.ver+' · اضغط للتحديث'); return false; }
-    ajsSetTries(t+1);
+    ajsSetTries(v.build, t+1);
   } else {
-    ajsSetTries(1);
+    ajsSetTries(v.build, 1);
   }
   AJS_UPDATING=true;
   ajsPurge();
@@ -3202,7 +3208,7 @@ function ajsCheckUpdate(manual){
     if(!v){ if(manual) toast('مش قادر أوصل للسيرفر، اتأكد من النت وجرب تاني'); return; }
     var local=ajsBuildNum(AJS_BUILD), remote=ajsBuildNum(v.build);
     if(remote<=local){
-      ajsSetTries(0); ajsMarkChip('⟳ تحديث');
+      ajsSetTries(v.build, 0); ajsMarkChip('⟳ تحديث');
       if(remote<local){ try{ console.warn('[update] server build',v.build,'is behind local',AJS_BUILD); }catch(e){} }
       if(manual) toast('أنت على أحدث نسخة: '+APP_VER+' · '+APP_BUILD);
       return;
