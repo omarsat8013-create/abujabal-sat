@@ -68,3 +68,24 @@ def encode(text: str, length: int, encoding: str = "iso-8859-6", pad: str = "nul
         return bytes(out) + b"\x00" * (length - len(out))
     raw = text.encode("utf-8")[:length]
     return raw + b"\x00" * (length - len(raw))
+
+def encode_utf8(text: str, length: int, pad: str = "tatweel") -> bytes:
+    """UTF-8 في خانة بطول ثابت من غير ما يقطع حرف في النص.
+
+    أسماء RedLine بتتخزن UTF-8 في 43 بايت وبعدها بايت صفر، والريسيفر نفسه
+    بيقطع على البايت (شفنا أسماء بتنتهي بنص حرف). إحنا بنقطع على حدود الحرف
+    وبعدين نحشو تطويل (D9 80) وباقي الخانة مسافات — نفس شكل الأسماء الأصلية.
+    """
+    out = bytearray()
+    for ch in text:
+        raw = ch.encode("utf-8")
+        if len(out) + len(raw) > length:
+            break
+        out += raw
+    if pad == "tatweel":
+        tat = "\u0640".encode("utf-8")
+        while len(out) + len(tat) <= length:
+            out += tat
+    while len(out) < length:
+        out += b" "
+    return bytes(out)

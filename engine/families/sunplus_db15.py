@@ -356,13 +356,102 @@ class SunPlusDB15(FamilyPlugin):
             warn.append("الترددات ما اتقرتش: جدول الترددات ما اتطابقش في الملف ده.")
         return warn
 
-    def write_names(self, data: bytes, edits: Dict[int, str]) -> bytes:
+    ISO_NAME_LEN = 41        # تخطيطات ISO-8859-6: 41 بايت من مكان الاسم
+    UTF8_NAME_LEN = 43       # RedLine: 43 بايت من مكان الاسم
+    ISO_NAME_AREA_END = 44   # نهاية منطقة الاسم في السجل (غير شاملة) — ISO
+    UTF8_NAME_AREA_END = 45  # نهاية منطقة الاسم في السجل (غير شاملة) — RedLine
+
+    def name_field(self, layout: Optional[Dict] = None, name_off: int = 3) -> Tuple[int, str]:
+        """(طول خانة الاسم، الترميز) للتخطيط ده من مكان الاسم الفعلي.
+
+        الأرقام مش تخمين: في ISO أطول خانة 41 بايت (زي ما المحرك بيكتب من
+        الأول)، وفي RedLine 43 بايت وبعدها بايت صفر عند +45 وبعده حقول تانية.
+        بعض السجلات الاسم فيها بيبدأ عند +2 (أسماء لاتينية أو من غير علامة
+        0x02)، فبناخد الطول من نهاية المنطقة مش من رقم ثابت — عشان ما نكتبش
+        فوق الحقول اللي بعد الاسم.
+        """
+        if not layout:
+            return self.ISO_NAME_LEN, "iso-8859-6"
+        enc = layout.get("encoding", "iso-8859-6")
+        if enc == "utf-8":
+            return min(self.UTF8_NAME_LEN, self.UTF8_NAME_AREA_END - name_off), enc
+        if enc == "iso-8859-6":
+            return min(self.ISO_NAME_LEN, self.ISO_NAME_AREA_END - name_off), enc
+        raise ValueError("الكتابة مش مدعومة على الترميز %s — محتاجة تحليل الأول." % enc)
+
+    def write_names(self, data: bytes, edits: Dict[int, str],
+                    layout: Optional[Dict] = None) -> bytes:
+        """كتابة أسماء القنوات في خانتها بالظبط من غير تغيير حجم الملف.
+
+        من غير layout: نفس السلوك القديم (41 بايت ISO-8859-6 بحشو تطويل).
+        مع layout: بنجرّب مكان الاسم المعروف للتخطيط، ولو القارئ ما قراش الاسم
+        زي ما اتكتب بنجرّب مكان تاني من الأماكن المثبتة، ولو كله فشل بنرفض —
+        مفيش ملف بيطلع باسم مش مظبوط. البايتات اللي بعد منطقة الاسم (ومنه بايت
+        الصفر في RedLine) ما بتتلمسش.
+        """
         out = bytearray(data)
+        start = (layout or {}).get("channel_table_start")
+        cs = (layout or {}).get("channel_record")
+        n = ((layout or {}).get("header") or {}).get("n")
+        ko = (layout or {}).get("kind_offset", 1)
         for off, name in edits.items():
-            if off < 0 or off + 41 > len(out):
-                raise ValueError(f"إزاحة غير صالحة: {off}")
-            out[off:off + 41] = codec.encode(name, 41, "iso-8859-6", pad="tatweel")
+            if not layout:
+                field_len, enc = self.ISO_NAME_LEN, "iso-8859-6"
+                if off < 0 or off + field_len > len(out):
+                    raise ValueError(f"إزاحة غير صالحة: {off}")
+                out[off:off + field_len] = codec.encode(name, field_len, "iso-8859-6",
+                                                        pad="tatweel")
+                continue
+            if not isinstance(start, int) or not isinstance(cs, int):
+                raise ValueError("التخطيط ناقص (بداية الجدول أو حجم السجل) — مفيش كتابة")
+            rel = off - start
+            if rel < 0:
+                raise ValueError("إزاحة الاسم قبل جدول القنوات: %d" % off)
+            idx, name_off = divmod(rel, cs)
+            if name_off not in (1, 2, 3):
+                raise ValueError("إزاحة الاسم (%d) مش من الأماكن المعروفة (1 أو 2 أو 3)" % name_off)
+            if isinstance(n, int) and idx >= n:
+                raise ValueError("رقم القناة خارج الجدول: %d" % idx)
+            rec = start + idx * cs
+            cands = [2] if layout.get("encoding") == "utf-8" else [name_off, 2, 3]
+            last_err = None
+            for cand in dict.fromkeys(cands):
+                field_len, enc = self.name_field(layout, cand)
+                if field_len < 8 or cand + field_len > cs:
+                    continue
+                trial = bytearray(out)
+                payload = (codec.encode_utf8(name, field_len) if enc == "utf-8"
+                           else codec.encode(name, field_len, "iso-8859-6", pad="tatweel"))
+                trial[rec + cand: rec + cand + field_len] = payload
+                try:
+                    self._verify_write(bytes(trial), start, cs, idx, name, enc,
+                                       field_len, ko)
+                except ValueError as exc:
+                    last_err = exc
+                    continue
+                out = trial
+                break
+            else:
+                raise last_err or ValueError("مفيش مكان آمن للكتابة في السجل ده")
         return bytes(out)
+
+    def _verify_write(self, out: bytes, start: int, cs: int, idx: int, name: str,
+                      enc: str, field_len: int, ko: int = 1) -> None:
+        """بعد الكتابة: الاسم لازم يتقرا زي ما اتكتب من نفس مكان القارئ.
+
+        لو القراءة رجعت حاجة تانية (زي ما بيحصل لو القارئ اختار إزاحة تانية)،
+        بنرفض الكتابة كلها بدل ما نسيب ملف اسمه مش مظبوط على الرسيفر.
+        """
+        rec = start + idx * cs
+        nlen = min(cs - 4, 64) if enc == "utf-8" else self.ISO_NAME_LEN
+        noff = self._name_offset(out, rec, cs, ko, enc)
+        got = codec.decode(out[rec + noff: rec + noff + nlen], enc)
+        payload = (codec.encode_utf8(name, field_len) if enc == "utf-8"
+                   else codec.encode(name, field_len, "iso-8859-6", pad="tatweel"))
+        want = codec.decode(payload, enc)
+        if got.rstrip("\u0640 ") != want.rstrip("\u0640 "):
+            raise ValueError("الكتابة مش آمنة على السجل ده: القارئ بيقرا الاسم "
+                             "'%s' مش '%s'" % (got, want))
 
 
 class SunPlusSipsata(FamilyPlugin):
@@ -398,6 +487,15 @@ class SunPlusSipsata(FamilyPlugin):
         return (b"db15" + struct.pack("<H", 0x153) + b"\x00\x00"
                 + struct.pack("<IIII", h["tps"], h["tv"], h["radio"], h["sats"])
                 + data[self.HEADER_SIZE:])
+
+    def name_field(self, layout: Optional[Dict] = None, name_off: int = 3) -> Tuple[int, str]:
+        """نفس قواعد db15 — الإزاحات هنا في ملف SIPSATA مطلقة (+32 مش +24)."""
+        return SunPlusDB15().name_field(layout, name_off)
+
+    def write_names(self, data: bytes, edits: Dict[int, str],
+                    layout: Optional[Dict] = None) -> bytes:
+        """الكتابة على جسم GoldenMenu: نفس خانة db15، والترويسة 32 بايت ما بتتلمسش."""
+        return SunPlusDB15().write_names(data, edits, layout)
 
     def detect(self, data: bytes) -> float:
         h = self._header(data)

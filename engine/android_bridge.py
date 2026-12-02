@@ -53,4 +53,4 @@ def rename_channel(data: bytes, index: int, new_name: str) -> bytes:
         raise ValueError("رقم القناة غلط")
     ch = cl.channels[index]
     fam_obj = registry.detect(data)[0]
-    return fam_obj.write_names(data, {ch.name_offset: new_name})
+    return fam_obj.write_names(data, {ch.name_offset: new_name}, cl.layout)
