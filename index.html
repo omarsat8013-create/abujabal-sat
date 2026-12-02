@@ -770,8 +770,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.5.2';
-const APP_BUILD='v57 · 1/12/2026';
+const APP_VER='3.5.3';
+const APP_BUILD='v59 · 2/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/editor',  label:'المحرر' },
@@ -3152,9 +3152,23 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v58';
+var AJS_BUILD='v59';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
+/* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
+   من رقم نسختنا، وبحد أقصى محاولتين للنسخة الواحدة. قبل كده أي اختلاف في الرقم كان بيخلي
+   الصفحة تنضّف الكاش والـservice worker وتعيد التحميل، فلو رقم نسخة السيرفر اتأخر عن رقم
+   الصفحة (زي 3.5.2: version.js فضل v57 والصفحة بقت v58) البرنامج يفضل يحدّث نفسه في حلقة. */
+function ajsBuildNum(b){ var m=String(b||'').match(/[0-9]+/); return m?parseInt(m[0],10):0; }
+function ajsTries(){
+  try{ var s=sessionStorage.getItem('ajs_upd_tries'); if(s!==null) return parseInt(s,10)||0; }catch(e){}
+  var m=document.cookie.match(/(?:^|;\s*)ajs_upd_tries=(\d+)/); return m?(parseInt(m[1],10)||0):0;
+}
+function ajsSetTries(n){
+  try{ sessionStorage.setItem('ajs_upd_tries',String(n)); }catch(e){}
+  try{ document.cookie='ajs_upd_tries='+n+';path=/;max-age=600'; }catch(e){}
+}
+function ajsMarkChip(txt){ try{ var c=document.getElementById('updchip'); if(c && txt) c.textContent=txt; }catch(e){} }
 function ajsLoadRemoteVersion(done){
   var s=document.createElement('script');
   s.src=AJS_REMOTE+'version.js?t='+Date.now();
@@ -3166,8 +3180,17 @@ function ajsPurge(){
   try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){ navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try{ r.unregister(); }catch(e){} }); }); } }catch(e){}
   try{ if(window.caches && caches.keys){ caches.keys().then(function(ks){ ks.forEach(function(k){ try{ caches.delete(k); }catch(e){} }); }); } }catch(e){}
 }
-function ajsApply(v){
-  if(!v || !v.build || v.build===AJS_BUILD || AJS_UPDATING) return false;
+function ajsApply(v, force){
+  if(!v || !v.build || AJS_UPDATING) return false;
+  var local=ajsBuildNum(AJS_BUILD), remote=ajsBuildNum(v.build);
+  if(!force && remote<=local) return false;
+  if(!force){
+    var t=ajsTries();
+    if(t>=2){ ajsMarkChip('فيه '+v.ver+' · اضغط للتحديث'); return false; }
+    ajsSetTries(t+1);
+  } else {
+    ajsSetTries(1);
+  }
   AJS_UPDATING=true;
   ajsPurge();
   var u=AJS_REMOTE+'index.html?v='+encodeURIComponent(v.build)+(location.hash||'');
@@ -3177,9 +3200,15 @@ function ajsApply(v){
 function ajsCheckUpdate(manual){
   ajsLoadRemoteVersion(function(v){
     if(!v){ if(manual) toast('مش قادر أوصل للسيرفر، اتأكد من النت وجرب تاني'); return; }
-    if(v.build===AJS_BUILD){ if(manual) toast('أنت على أحدث نسخة: '+APP_VER+' · '+APP_BUILD); return; }
+    var local=ajsBuildNum(AJS_BUILD), remote=ajsBuildNum(v.build);
+    if(remote<=local){
+      ajsSetTries(0); ajsMarkChip('⟳ تحديث');
+      if(remote<local){ try{ console.warn('[update] server build',v.build,'is behind local',AJS_BUILD); }catch(e){} }
+      if(manual) toast('أنت على أحدث نسخة: '+APP_VER+' · '+APP_BUILD);
+      return;
+    }
     if(manual) toast('فيه نسخة أحدث ('+v.ver+' · '+v.build+')، جاري التحديث…');
-    ajsApply(v);
+    ajsApply(v, !!manual);
   });
 }
 window.__ajsCheckUpdate=ajsCheckUpdate;
