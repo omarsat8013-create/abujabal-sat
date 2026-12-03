@@ -41,7 +41,7 @@ var KIDS={
 var PGLBL={gx:'جي اكس (GX)',sunplus:'صن بلص (Sunplus)',ali:'علي (ALi)',montage:'مونتاج (Montage)',novatek:'نوفاتيك (Novatek)',hisil:'هاي سيلكون (HiSilicon)',tdx:'TDX 3329',unk:'غير محدد',daky:'داكي',vanilla:'فانيلا',other:'غير محدد'};
 var PGORD=['gx','sunplus','ali','montage','novatek','hisil','tdx','unk'];
 function rxGroups(){
-  var a=[]; try{ a=(window.__rxIdx?window.__rxIdx():[])||[]; }catch(e){ a=[]; }
+  var a=[]; try{ if(catState()==='ready') a=(window.__rxIdx?window.__rxIdx():[])||[]; }catch(e){ a=[]; }
   var cnt={}; a.forEach(function(m){ var k=m.grp||'unk'; cnt[k]=(cnt[k]||0)+1; });
   var out=[];
   PGORD.forEach(function(k){ if(cnt[k]) out.push({l:PGLBL[k]||k,grp:k,n:cnt[k]}); });
@@ -54,12 +54,19 @@ function kidsOf(g){
   return KIDS[g.k]||[];
 }
 function chip(t,g){ return '<span class="chp'+(g?' g':'')+'">'+t+'</span>'; }
+/* حالة الكتالوج: ready / loading / failed — عشان مانعرضش 0 قبل ما البيانات توصل */
+function catState(){
+  try{ if(self.AJS_CATALOG&&self.AJS_CATALOG.records&&self.AJS_CATALOG.records.length) return 'ready'; }catch(e){}
+  return window.__catFail?'failed':'loading';
+}
 function counts(){
-  var o={rx:0,codes:0,brands:0,faults:0,sats:0};
-  try{ o.rx=(window.__rxIdx?window.__rxIdx().length:0); }catch(e){}
+  var o={rx:null,codes:null,brands:null,faults:null,sats:0,cat:catState()};
+  if(o.cat==='ready'){
+    try{ o.rx=(window.__rxIdx?window.__rxIdx().length:null); }catch(e){ o.rx=null; }
+  }
   try{ var R=self.AJS_REMOTES||{codes:[]}, O=self.AJS_REMOTES_OMAR||{codes:[],brand_codes:[]}; o.codes=(R.codes||[]).length+(O.codes||[]).length; o.brands=(O.brand_codes||[]).length; }catch(e){}
-  try{ var F=(self.AJS_FAULTS&&self.AJS_FAULTS.faults)||[]; var X=self.AJS_FAULTS_OWN||[]; o.faults=F.length+X.length; }catch(e){}
+  try{ if(self.AJS_FAULTS){ var F=self.AJS_FAULTS.faults||[]; var X=self.AJS_FAULTS_OWN||[]; o.faults=F.length+X.length; } }catch(e){}
   return o;
 }
-self.AJS_UI={icons:ICONS,navIcons:NAVI,groups:GROUPS,chip:chip,counts:counts,kidsOf:kidsOf,rxGroups:rxGroups};
+self.AJS_UI={icons:ICONS,navIcons:NAVI,groups:GROUPS,chip:chip,counts:counts,catState:catState,kidsOf:kidsOf,rxGroups:rxGroups};
 })();

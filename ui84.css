@@ -219,6 +219,9 @@ html{scroll-padding-bottom:0}
 .dsitem .dsch{flex:0 0 auto;font-size:10.5px;color:#9fe9dd;background:rgba(45,212,191,.10);border:1px solid rgba(45,212,191,.22);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .dsitem.on{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.55);color:#eafffb;box-shadow:0 0 16px rgba(45,212,191,.25)}
 .dsitem.on .dsl{font-weight:700}
+/* اسم الموديل: عنوان نضيف بسطرين والعنوان الأصلي تحته */
+.rxmodel{font-size:19px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.rxorig{font-size:10.5px;color:var(--ink3);line-height:1.5;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* شجرة الدرج: كل قسم ليه سهم يفتح فروعه */
 .dsgrp{margin-bottom:2px}
 .dsrow{display:flex;align-items:center;gap:2px}

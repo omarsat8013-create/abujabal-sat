@@ -323,6 +323,7 @@ function chHay(r){ return cl(((r.models||[]).join(' '))+' '+((r.files||[]).join(
 var CHKEYS={ar:['عرب','arabic'],en:['انجل','إنجل','انجليزي','english'],isl:['اسلام','إسلام','مسلم','moslem','muslim','islam'],chr:['مسيح','christian'],nile:['نايل','nile'],mob:['متحرك','متحركة','متحركه','mobile']};
 function chPass(r,f){
   if(!f||f==='all') return true;
+  if(f==='dl') return !!(r.dl||(r.dls&&r.dls.length));
   var k=CHKEYS[f]||[], h=chHay(r);
   for(var i=0;i<k.length;i++){ if(h.indexOf(k[i])>=0) return true; }
   return false;
@@ -351,7 +352,8 @@ function chCard(r){
   var cp=(r.chip&&r.chip!=='unknown')?catClean(r.chip):'';
   var bits=[br,cp,catSize(r.size),(r.posted?('نزل '+r.posted):(r.fetched_at||''))].filter(function(x){ return x&&x!=='—'; });
   var fl=(r.files||[]), fc=r.file_count||fl.length;
-  var st=r.dl?['ok','تحميل مباشر']:(r.link==='needs_account'?['auth','يحتاج حساب على المنتدى']:(CAT_LINK[r.link||'unknown']||CAT_LINK.unknown));
+  var dlN=(r.dls&&r.dls.length)||0;
+  var st=(r.dl||dlN)?['ok','تحميل مباشر']:(r.link==='needs_account'?['auth','يحتاج حساب على المنتدى']:(CAT_LINK[r.link||'unknown']||CAT_LINK.unknown));
   var page=r.source_page||r.open_url||'';
   return '<div class="loader catcard"><div class="head"><span class="nm">'+E(nm)+'</span>'+
     '<span class="badge">'+(chIsReq(r)?'موضوع طلب · ':'')+E(String(r.format||'').toUpperCase()||'ملف')+(fc?(' · '+fc+' ملف'):'')+'</span></div>'+
@@ -359,8 +361,9 @@ function chCard(r){
     '<div class="catrow"><span class="catst '+st[0]+'">'+E(st[1])+'</span><span class="catsrc">'+E(catClean(r.source)||'مصراوي سات')+'</span></div>'+
     (fl.length?('<div class="catsha" dir="ltr">'+fl.slice(0,3).map(E).join(' · ')+(fl.length>3?(' +'+(fl.length-3)):'')+'</div>'):'')+
     '<div class="updbtns" style="margin-top:10px">'+
-      (r.dl?'<button type="button" class="btn btn-primary" data-catdl="'+E(r.id)+'">⬇ حمّل الملف</button>':'')+
-      (page?'<a class="btn sm '+(r.dl?'btn-sec':'btn-primary')+'" href="'+E(page)+'" target="_blank" rel="noopener noreferrer">افتح الموضوع على المنتدى</a>':'')+
+      (r.dl?'<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'">⬇ حمّل الملف</button>':'')+
+      (dlN?r.dls.map(function(d,i){ return '<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'" data-i="'+i+'">⬇ '+E(String(d.name||'').replace(/\s+/g,' ').slice(0,26))+'</button>'; }).join(''):'')+
+      (page?'<a class="btn sm '+((r.dl||dlN)?'btn-sec':'btn-primary')+'" href="'+E(page)+'" target="_blank" rel="noopener noreferrer">افتح الموضوع على المنتدى</a>':'')+
     '</div></div>';
 }
 function channelsBody(m){
@@ -369,10 +372,22 @@ function channelsBody(m){
   var ex=mm.exact.filter(function(r){ return chPass(r,f); });
   var sm=mm.same.filter(function(r){ return chPass(r,f); });
   var allRecs=(typeof catAll==='function')?catAll():recs;
-  var dlAll=allRecs.filter(function(r){ return r.dl; }).length;
+  var dlAll=allRecs.filter(function(r){ return r.dl||(r.dls&&r.dls.length); }).length;
   var lim=S.limit||24;
   var h='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>';
-  h+='<div class="caption">'+recs.length+' ملف قنوات من كتالوج منتدى مصراوي سات. كلها بتفتح على موضوع المنتدى وبتطلب حساب مجاني — التحميل المباشر جوه البرنامج متاح في '+dlAll+' سجل بس (سوفتات ودامبات)، مفيش ملفات قنوات للتحميل المباشر لسه.</div>';
+  var chDl=recs.filter(function(r){ return r.dl||(r.dls&&r.dls.length); }).length;
+  h+='<div class="caption">'+recs.length+' ملف قنوات من كتالوج منتدى مصراوي سات — كلها بتفتح على موضوع المنتدى وبتطلب حساب مجاني.'+
+    (chDl?(' التحميل المباشر متاح في '+chDl+' ملف قنوات.'):' مفيش ملفات قنوات للتحميل المباشر لسه.')+
+    (dlAll?' (التحميل المباشر في البرنامج كله: '+dlAll+' سجل من 308، سوفتات ودامبات.)':'')+'</div>';
+  if(chDl) h+='<button type="button" class="btn btn-sec sm" data-rx="ch" data-v="dl" style="margin-bottom:8px">اعرض اللي للتحميل المباشر ('+chDl+')</button>';
+  if(f==='dl'){
+    var dls=recs.filter(function(r){ return r.dl||(r.dls&&r.dls.length); });
+    h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للتحميل المباشر ('+dls.length+')</div>'+
+      '<div class="caption">الملفات دي محفوظة عندنا وبتتحمّل من جوه البرنامج مباشرة، من غير حساب.</div>'+
+      dls.slice(0,lim).map(chCard).join('')+'</div>';
+    if(dls.length>lim) h+='<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:10px">عرض المزيد</button>';
+    return h;
+  }
   if(ex.length){
     h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للموديل ده ('+ex.length+')</div>'+ex.slice(0,lim).map(chCard).join('')+'</div>';
   }
@@ -388,12 +403,32 @@ function channelsBody(m){
   return h;
 }
 var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
+var MDROP={'internal':1,'rls':1,'flash':1,'dump':1,'backup':1,'ملف':1,'ملفات':1,'قنوات':1,'احدث':1,'أحدث':1,'جديد':1,'جديدة':1,'بتاريخ':1,'اليوم':1,'نسخة':1,'سوفت':1,'سوفتware':1,'عربى':1,'عربي':1,'انجليزي':1,'انجليزى':1,'مسلم':1,'مسيحي':1,'مسيحى':1,'متحرك':1,'ثابت':1,'ضرورى':1,'ضروري':1};
+function modelDisplay(name){
+  var raw=String(name||'').replace(/[_\/]+/g,' ').replace(/\s+/g,' ').trim();
+  var toks=raw.split(' ').filter(function(t){
+    if(!t) return false;
+    var low=t.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g,'');
+    if(!low) return false;
+    if(/^[0-9]{6,}$/.test(low)) return false;          /* تواريخ وأرقام طويلة */
+    if(MDROP[low]) return false;
+    if(/^rls[0-9]/.test(low)) return false;
+    return true;
+  });
+  var seen={}, out=[];
+  toks.forEach(function(t){ var k=t.toLowerCase(); if(seen[k]) return; seen[k]=1; out.push(t); });
+  var short=out.slice(0,7).join(' ');
+  if(!short) short=raw;
+  return {name:short,full:raw,diff:short!==raw};
+}
 function viewModel(){
   var m=byId(S.id);
   if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
   var r=m.r, sib=idx().filter(function(x){ return x.grp===m.grp && x.ptype && x.ptype===m.ptype && x.id!==m.id; }).slice(0,4);
   var tabs=[['soft','سوفتات'],['dump','فلاشة / دامب'],['chan','ملفات قنوات'],['load','لودر'],['fix','مشاكل وحلول']];
-  var h=backBtn('رجوع','back')+'<div class="card"><h2 style="margin-bottom:6px">'+E(m.name)+'</h2>'+
+  var dn=modelDisplay(m.name);
+  var h=backBtn('رجوع','back')+'<div class="card"><h2 class="rxmodel" style="margin-bottom:2px">'+E(dn.name)+'</h2>'+
+    (dn.diff?'<div class="rxorig" dir="auto">العنوان الأصلي: '+E(dn.full)+'</div>':'')+
     '<div class="rxmeta"><span class="badge">'+E(m.brandAr)+'</span>'+'<span class="badge">'+E(PGBY[m.grp].ar)+'</span>'+(m.ptype?'<span class="badge" dir="ltr">'+E(typeLabel(m.ptype))+'</span>':'<span class="badge">النوع مش محدد</span>')+'<span class="badge">البوردة: غير مسجلة</span></div>'+
     '<div class="choices rxtabs" id="rxTabs">'+tabs.map(function(t){ return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div></div>';
   var body='';

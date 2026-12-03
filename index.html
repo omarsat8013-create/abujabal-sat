@@ -12,7 +12,7 @@ function __ajsShowErr(msg){
   d.textContent='حصل خطأ في التحميل: '+msg+' — ابعت صورة الشاشة دي لو سمحت';
   (document.body||document.documentElement).appendChild(d);
 }
-window.addEventListener('error',function(e){ var t=e.target; if(t&&t.tagName==='SCRIPT'&&/version\.js/.test(t.src||''))return; __ajsShowErr(e.message||'script error'); },true);
+window.addEventListener('error',function(e){ var t=e.target; if(t&&t.tagName==='SCRIPT'&&/version\.js|catalog\.js/.test(t.src||''))return; __ajsShowErr(e.message||'script error'); },true);
 window.addEventListener('unhandledrejection',function(e){ __ajsShowErr((e.reason&&e.reason.message)||'async error'); });
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -585,7 +585,7 @@ body.boldtable table.grid td{font-weight:700}
 .rxphoto img{max-width:150px;max-height:150px;border-radius:10px;display:block;margin:0 auto 4px}
 .rxsec{margin:12px 0 4px}.rxsech{font-size:12.5px;color:var(--teal);font-weight:700;margin:0 2px 6px;direction:ltr;text-align:right}
 </style>
-<link rel="stylesheet" href="ui84.css?v=8">
+<link rel="stylesheet" href="ui84.css?v=9">
 </head>
 <body>
 <header class="apphead">
@@ -1066,8 +1066,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.8';
-const APP_BUILD='v84 · 3/12/2026';
+const APP_VER='3.7.9';
+const APP_BUILD='v85 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -1125,7 +1125,7 @@ function renderTabs(){
   let rxs={screen:'',grp:''}; try{ rxs=window.__rxState?window.__rxState():rxs; }catch(e){}
   const kidsAll=g=>(U.kidsOf?U.kidsOf(g):[]).filter(x=>!(x.soon&&!TABS.some(t=>t.path===x.p)));
   const cur=GR.find(g=>g.p.indexOf(p)>=0||kidsAll(g).some(x=>x.p===p))||null;
-  const C=(U&&U.counts)?U.counts():{rx:0,faults:0};
+  const C=(U&&U.counts)?U.counts():{rx:null,faults:null,cat:'loading'};
   let html='';
   GR.forEach(g=>{
     if(g.soon && !TABS.some(t=>t.path===g.p[0])) return;
@@ -1133,8 +1133,8 @@ function renderTabs(){
     const isOn=(g===cur);
     const open=(dsExp[g.k]===undefined)?isOn:!!dsExp[g.k];
     let ch='';
-    if(g.k==='rx') ch=(C.rx||0)+' سجل';
-    else if(g.k==='maint') ch=(C.faults||0)+' عطل';
+    if(g.k==='rx') ch=(C.cat==='failed')?'تعذر التحميل':(C.rx===null?'…':(C.rx+' سجل'));
+    else if(g.k==='maint') ch=(C.faults===null?'…':(C.faults+' عطل'));
     html+='<div class="dsgrp"><div class="dsrow">'+
       '<a class="dsitem'+(isOn?' on':'')+'" href="#'+g.p[0]+'" data-dsgo="'+g.p[0]+'"><span class="dsic">'+dsIcon(g.k)+'</span><span class="dsl">'+g.l+'</span>'+(ch?'<span class="dsch">'+ch+'</span>':'')+'</a>'+
       (kids.length?'<button type="button" class="dscaret" data-dscaret="'+g.k+'" aria-expanded="'+(open?'true':'false')+'" aria-label="فروع '+g.l+'">'+CARET+'</button>':'')+
@@ -3662,7 +3662,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v84';
+var AJS_BUILD='v85';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3800,6 +3800,16 @@ $('#view').addEventListener('click',e=>{
   const t=e.target.closest('[data-rxopen]');
   if(t){ window.__rxPending=t.dataset.rxopen; if(location.hash==='#/rx'){ e.preventDefault(); render(); } }
 });
+/* لو الكتالوج اتأخر أو فشل: نعلّم ونعيد الرسم بدل ما نعرض صفر */
+(function catWatch(){
+  if(self.AJS_CATALOG&&self.AJS_CATALOG.records&&self.AJS_CATALOG.records.length){ setTimeout(()=>{try{render();}catch(e){}},0); return; }
+  let n=0;
+  const t=setInterval(function(){
+    n++;
+    if(self.AJS_CATALOG&&self.AJS_CATALOG.records&&self.AJS_CATALOG.records.length){ clearInterval(t); try{render();}catch(e){} }
+    else if(n>=12){ clearInterval(t); window.__catFail=true; try{render();}catch(e){} }
+  },400);
+})();
 (async function(){
   db=await openDB();
   const vc=document.getElementById('verchip');
@@ -3822,13 +3832,13 @@ $('#view').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="ui84.js?v=3"></script>
+<script src="ui84.js?v=4"></script>
 <script src="catalog.js?v=4"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=2"></script>
 <script src="remotes.js?v=5"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=19"></script>
+<script src="rx.js?v=21"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>
