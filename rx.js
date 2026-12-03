@@ -156,8 +156,9 @@ function rowCard(m){
   return '<button type="button" class="loader rxrow rxr2" data-rx="model" data-id="'+E(m.id)+'">'+
     rowIcon(m)+
     '<span class="rtxt"><span class="head"><span class="nm">'+E(modelDisplay(m.name).name)+'</span></span>'+
-    '<span class="does">'+[m.brandAr,(m.ptype?typeLabel(m.ptype):(m.chip||'')),PGBY[m.grp].ar].filter(Boolean).map(E).join(' · ')+'</span></span>'+
-    '<span class="rinfo">'+(sz?'<span class="badge" dir="ltr">'+E(sz)+'</span>':'')+(m.dl?'<span class="badge">⬇ مباشر</span>':'')+'</span></button>';
+    '<span class="does">'+[m.brandAr,(m.ptype?typeLabel(m.ptype):(m.chip||'')),PGBY[m.grp].ar].filter(Boolean).map(E).join(' · ')+'</span>'+
+    ((sz||m.dl)?'<span class="rinfo">'+(sz?'<span class="badge" dir="ltr">'+E(sz)+'</span>':'')+(m.dl?'<span class="badge">⬇ مباشر</span>':'')+'</span>':'')+
+    '</span></button>';
 }
 function list(arr,more){
   if(!arr.length) return '<div class="callout note"><b>مفيش نتيجة</b>جرّب رقم معالج (1506 · 3510 · 6605) أو اسم ماركة تانية.</div>';
@@ -225,7 +226,7 @@ function viewChips(){
         '<span class="ric" style="background:rgba(13,148,136,.10)">'+(gico()||'')+'</span>'+
         '<span class="rtxt"><span class="head"><span class="nm">'+E(g.ar)+'</span></span>'+
         (g.secs.length?'<span class="does">'+g.secs.map(function(y){ return E(y.n); }).join(' · ')+'</span>':(g.k==='unk'?'<span class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</span>':''))+
-        '</span><span class="rinfo"><span class="badge">'+n+' سجل</span></span></button>';
+        '<span class="rinfo"><span class="badge">'+n+' سجل</span></span></span></button>';
     }
   });
   if(!rows.some(function(x){ return x.n>0; })) h+=emptyModels();
@@ -405,8 +406,16 @@ function channelsBody(m){
 var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
 var MDROP={'internal':1,'rls':1,'flash':1,'dump':1,'backup':1,'ملف':1,'ملفات':1,'قنوات':1,'احدث':1,'أحدث':1,'جديد':1,'جديدة':1,'بتاريخ':1,'اليوم':1,'نسخة':1,'سوفت':1,'سوفتware':1,'عربى':1,'عربي':1,'انجليزي':1,'انجليزى':1,'مسلم':1,'مسيحي':1,'مسيحى':1,'متحرك':1,'ثابت':1,'ضرورى':1,'ضروري':1};
 function modelDisplay(name){
-  var raw=String(name||'').replace(/[_\/]+/g,' ').replace(/\s+/g,' ').trim();
-  var toks=raw.split(' ').filter(function(t){
+  var raw=String(name||'');
+  /* فك ترميز الروابط والـHTML اللي بيوصل في عناوين المنتدى */
+  raw=raw.replace(/%([0-9a-fA-F]{2})/g,function(_,h){ var c=parseInt(h,16); return (c>=32&&c<127)?String.fromCharCode(c):' '; })
+         .replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  raw=raw.replace(/[_\/]+/g,' ').replace(/\s+/g,' ').trim();
+  /* تواريخ ملزوقة بالاسم (20150918 · 20250823) تتشال حتى لو جوه توكن */
+  var base=raw.replace(/(^|[^0-9])((19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01]))(?![0-9])/g,function(_,pre){ return pre; })
+              .replace(/[ \t]*[-_.]+[ \t]*(?=[ ]|$)/g,' ').replace(/\s+/g,' ').trim();
+  if(!base) base=raw;
+  var toks=base.split(' ').filter(function(t){
     if(!t) return false;
     var low=t.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g,'');
     if(!low) return false;
