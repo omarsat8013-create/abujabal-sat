@@ -681,7 +681,8 @@ function nav(screen,extra){
 var bound=false;
 window.__rxIdx=function(){ return idx(); };
 window.__rxSearch=function(q){ S.q=String(q||''); S.screen='home'; S.limit=24; stack=[]; };
-window.__rxState=function(){ return {screen:S.screen,grp:S.grp,q:S.q}; };
+window.__rxState=function(){ return {screen:S.screen,grp:S.grp,q:S.q,sec:S.sec}; };
+window.__rxScreen=function(s,sec){ S.screen=s; S.sec=sec||''; S.q=''; stack=[]; };
 window.__rxGroup=function(k){ S.screen='grp'; S.grp=k; S.chip=''; S.q=''; S.limit=24; stack=[]; };
 window.__rxFix=function(){ S.screen='fix'; S.fq=''; stack=[]; };
 window.rxView=function(){ _idx=null; return '<div id="rxRoot"></div>'; };

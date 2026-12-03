@@ -15,6 +15,7 @@ compass:{c:'#f0b429',svg:'<svg viewBox="0 0 48 48">'+G('gi11','#fde68a','#d97706
 maint:{c:'#f97316',svg:'<svg viewBox="0 0 48 48">'+G('gi7','#fdba74','#c2410c')+'<rect x="8" y="3" width="32" height="42" rx="8" fill="url(#gi7)"/><rect x="13" y="8" width="22" height="11" rx="3" '+W+'/><path d="M16 15l3-3 3 4 3-5 3 4 3-2" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="31" r="8" fill="#fff" fill-opacity=".26"/><path d="M24 31l4.5-4.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="24" cy="31" r="2" '+W+'/></svg>'},
 dish:{c:'#10b981',svg:'<svg viewBox="0 0 48 48">'+G('gi8','#6ee7b7','#047857')+'<path d="M24 36c-9 0-16-7-16-16L22 10c0 0 8 2 14 12-3 8-6 14-12 14z" fill="url(#gi8)"/><path d="M8 20c0 9 7 16 16 16" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M26 22l12-12" stroke="#6ee7b7" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="9" r="3.6" '+W+'/><rect x="17" y="38" width="14" height="5" rx="2.5" fill="url(#gi8)"/></svg>'}
 };
+ICONS.rem=ICONS.remote;
 var NAVI={
 home:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.2V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.8z"/></svg>',
 rx:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="8" width="20" height="9" rx="3"/><rect x="5" y="11" width="7" height="3" rx="1" fill="#0a1224"/><circle cx="17" cy="12.5" r="1.4" fill="#0a1224"/><rect x="5" y="18.5" width="3" height="1.8" rx=".9"/><rect x="16" y="18.5" width="3" height="1.8" rx=".9"/></svg>',
@@ -27,16 +28,17 @@ more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2
 var GROUPS=[
  {k:'home',l:'الرئيسية',p:['/']},
  {k:'rx',l:'الرسيفرات',p:['/rx']},
+ {k:'rem',l:'بدائل الريموت',p:['/remotes']},
  {k:'soft',l:'السوفت',p:['/lab'],sub:[['/lab','مختبر السوفت'],['/editor','محرر القنوات'],['/bin','ملفات .bin'],['/updates','التحديثات'],['/convert','التحويل']]},
  {k:'lib',l:'المكتبة',p:['/library'],sub:[['/library','المكتبة'],['/files','كتالوج الملفات'],['/loaders','اللودرات']]},
  {k:'maint',l:'الصيانة',p:['/maint'],sub:[['/maint','الصيانة'],['/sim','القياسات والاختبارات']]},
- {k:'compass',l:'بوصلة الأقمار',p:['/compass'],soon:1}
+ {k:'compass',l:'بوصلة الأقمار',p:['/compass']}
 ];
 /* أبناء الأقسام في الدرج (شجرة). الرسيفرات = المعالجات بعددها */
 var KIDS={
  soft:[{l:'مختبر السوفت',p:'/lab'},{l:'محرر القنوات',p:'/editor'},{l:'ملفات .bin',p:'/bin'},{l:'التحديثات',p:'/updates'},{l:'التحويل',p:'/convert'},{l:'القياسات',p:'/sim'}],
  lib:[{l:'المكتبة',p:'/library'},{l:'كتالوج الملفات',p:'/files'},{l:'اللودرات',p:'/loaders'}],
- maint:[{l:'مساعد الأعطال',fix:1},{l:'محاكي الملتيميتر',p:'/maint'},{l:'بوصلة الأقمار',p:'/compass',soon:1}]
+ maint:[{l:'مساعد الأعطال',fix:1},{l:'محاكي الملتيميتر',p:'/maint'},{l:'بوصلة الأقمار',p:'/compass'}]
 };
 var PGLBL={gx:'جي اكس (GX)',sunplus:'صن بلص (Sunplus)',ali:'علي (ALi)',montage:'مونتاج (Montage)',novatek:'نوفاتيك (Novatek)',hisil:'هاي سيلكون (HiSilicon)',tdx:'TDX 3329',unk:'غير محدد',daky:'داكي',vanilla:'فانيلا',other:'غير محدد'};
 var PGORD=['gx','sunplus','ali','montage','novatek','hisil','tdx','unk'];
@@ -48,9 +50,12 @@ function rxGroups(){
   Object.keys(cnt).forEach(function(k){ if(PGORD.indexOf(k)<0) out.push({l:PGLBL[k]||k,grp:k,n:cnt[k]}); });
   return out;
 }
+/* أقسام الرسيفرات الثابتة تحت مجموعات المعالجات في الدرج — كلها صفحات موجودة جوه /rx */
+var RXKIDS=[{l:'الماركات',rxscr:'brands'},{l:'جاهز للتحميل',rxscr:'dl'},{l:'معرفة المعالج من ملف',rxscr:'cpu'},{l:'أدوات سريعة',rxscr:'tools'},
+ {l:'التركيبات والترددات',rxscr:'soon',rxsec:'inst'},{l:'الشفرات والكامات',rxscr:'soon',rxsec:'cam'},{l:'الإنيجما2',rxscr:'soon',rxsec:'en2'},{l:'الأندرويد',rxscr:'soon',rxsec:'and'},{l:'المهندسين العرب',rxscr:'soon',rxsec:'arb'}];
 function kidsOf(g){
   if(!g) return [];
-  if(g.k==='rx') return rxGroups();
+  if(g.k==='rx') return rxGroups().concat(RXKIDS);
   return KIDS[g.k]||[];
 }
 function chip(t,g){ return '<span class="chp'+(g?' g':'')+'">'+t+'</span>'; }

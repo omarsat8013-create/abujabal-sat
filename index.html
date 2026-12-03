@@ -1073,8 +1073,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.12';
-const APP_BUILD='v88 · 3/12/2026';
+const APP_VER='3.7.13';
+const APP_BUILD='v89 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -1087,6 +1087,8 @@ const TABS=[
   { path:'/updates', label:'التحديثات' },
   { path:'/files',   label:'كتالوج الملفات' },
   { path:'/convert', label:'التحويل' },
+  { path:'/remotes', label:'بدائل الريموت' },
+  { path:'/compass', label:'بوصلة الأقمار' },
   { path:'/about',   label:'حول البرنامج' },
 ];
 function currentPath(){
@@ -1114,12 +1116,13 @@ const dsExp={};                       /* الأفرع المفتوحة في ال
 function kidActive(k,st,p){
   if(k.grp) return p==='/rx'&&!!(st&&st.screen==='grp'&&st.grp===k.grp);
   if(k.fix) return p==='/rx'&&!!(st&&(st.screen==='fix'||st.screen==='fault'));
+  if(k.rxscr) return p==='/rx'&&!!(st&&st.screen===k.rxscr&&(!k.rxsec||st.sec===k.rxsec));
   return p===k.p;
 }
 function kidHtml(k,st,p){
   const on=kidActive(k,st,p);
-  const attrs=k.grp?(' data-dsgrp="'+k.grp+'"'):(k.fix?' data-dsfix="1"':(' data-dsgo="'+k.p+'"'));
-  const href=(k.grp||k.fix)?'#/rx':('#'+k.p);
+  const attrs=k.grp?(' data-dsgrp="'+k.grp+'"'):(k.fix?' data-dsfix="1"':(k.rxscr?(' data-dsrx="'+k.rxscr+'"'+(k.rxsec?(' data-dssec="'+k.rxsec+'"'):'')):(' data-dsgo="'+k.p+'"')));
+  const href=(k.grp||k.fix||k.rxscr)?'#/rx':('#'+k.p);
   return '<a class="dskid'+(on?' on':'')+'" href="'+href+'"'+attrs+'><span class="dsdot"></span><span class="dsl">'+k.l+'</span>'+
     ((k.n>0)?'<span class="dscnt">'+k.n+'</span>':'')+'</a>';
 }
@@ -2734,6 +2737,7 @@ function closeDiagramZoom(){
 window.addEventListener('keydown',function(e){ if(e.key==='Escape') closeDiagramZoom(); });
 function render(){
   renderTabs();
+  if(window.AJS_COMPASS&&AJS_COMPASS.destroy){ try{ AJS_COMPASS.destroy(); }catch(e){} }
   const p=currentPath();
   const view=$('#view');
   if(p==='/rx'){ if(typeof rxView==='function'){ view.innerHTML='<div class="narrow">'+rxView()+'</div>'; rxBind(); } else { view.innerHTML='<div class="narrow"><div class="callout note"><b>بيتحمّل…</b></div></div>'; } }
@@ -2748,6 +2752,8 @@ function render(){
   else if(p==='/lab'){ view.innerHTML=viewLab(); bindLab(); }
   else if(p==='/editor'){ view.innerHTML=viewEditor(); bindEditor(); }
   else if(p==='/bin'){ view.innerHTML='<div class="narrow">'+binView()+'</div>'; bindBin(); }
+  else if(p==='/remotes'){ if(typeof rxView==='function'){ window.__rxPending='rem'; view.innerHTML='<div class="narrow">'+rxView()+'</div>'; rxBind(); } }
+  else if(p==='/compass'){ view.innerHTML='<div class="wide" id="compassHost"></div>'; if(window.AJS_COMPASS){ AJS_COMPASS.render(document.getElementById('compassHost')); } else { view.innerHTML='<div class="narrow"><div class="callout note"><b>البوصلة مش متوفرة في النسخة دي</b>حدّث البرنامج وهتظهر.</div></div>'; } }
   else { view.innerHTML=viewHome(); bindHome(); }
   enhanceDiagrams();
 }
@@ -3669,7 +3675,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v88';
+var AJS_BUILD='v89';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3799,6 +3805,8 @@ if(dsheet) dsheet.addEventListener('click',e=>{
   if(gp){ e.preventDefault(); const k=gp.getAttribute('data-dsgrp'); if(window.__rxGroup) window.__rxGroup(k); dsGo('/rx'); return; }
   const fx=e.target.closest('[data-dsfix]');
   if(fx){ e.preventDefault(); if(window.__rxFix) window.__rxFix(); dsGo('/rx'); return; }
+  const rxd=e.target.closest('[data-dsrx]');
+  if(rxd){ e.preventDefault(); if(window.__rxScreen) window.__rxScreen(rxd.getAttribute('data-dsrx'),rxd.getAttribute('data-dssec')||''); dsGo('/rx'); return; }
   const a=e.target.closest('[data-dsgo]'); if(!a) return;
   e.preventDefault();
   dsGo(a.getAttribute('data-dsgo'));
@@ -3839,13 +3847,14 @@ $('#view').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="ui84.js?v=4"></script>
+<script src="ui84.js?v=5"></script>
 <script src="catalog.js?v=4"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=2"></script>
 <script src="remotes.js?v=5"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=24"></script>
+<script src="rx.js?v=25"></script>
+<script src="compass.js?v=1"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>
