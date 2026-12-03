@@ -28,7 +28,7 @@ function flashGuess(n){
 }
 function nearly(u8,v){ var c=0,i; for(i=0;i<u8.length;i+=Math.max(1,(u8.length/4096)|0)) if(u8[i]===v) c++; return c/ Math.ceil(u8.length/Math.max(1,(u8.length/4096)|0)); }
 function detect(u8){
-  var r={family:null,famAr:'مش متأكد',chip:'',conf:'مش متأكد',confKey:'none',evidence:[],notes:[],flash:flashGuess(u8.length)};
+  var r={type:'',typeSrc:'',family:null,famAr:'مش متأكد',chip:'',conf:'مش متأكد',confKey:'none',evidence:[],notes:[],flash:flashGuess(u8.length)};
   if(u8.length<4096){ r.notes.push('الملف صغير جدًا ومش سوفت أو دامب كامل.'); return r; }
   if(nearly(u8,0xFF)>0.995||nearly(u8,0)>0.995){ r.notes.push('الملف فاضي (كله FF أو صفر).'); return r; }
   if(u8[0]===0x50&&u8[1]===0x4B&&u8[2]===3&&u8[3]===4){ r.notes.push('الملف مضغوط (ZIP). فك الضغط واختار الملف اللي جوه.'); return r; }
@@ -42,13 +42,15 @@ function detect(u8){
     r.evidence.push('بوت لودر MIPS بتاع صن بلص عند البايت '+sp+'، ونصوص البوت (zeroBoot / SPI SCS flow).');
     var runs=asciiRuns(u8,0,0x40000,8).filter(function(s){ return /zeroBoot/.test(s); });
     if(runs.length) r.evidence.push('نص البوت: «'+runs[0].slice(0,40)+'»');
-    var m=runs.length&&/for\s+(\d{4}\w?)/.exec(runs[0]);
-    if(m){ r.chip='1506/1507 — البوت مكتوب له '+m[1]; }
-    else r.chip='عائلة 1506 / 1507 / 2507';
+    r.chip='عائلة 1506 / 1507 / 2507';
+    var ost=findAscii(u8,'OSTINFO',0,64), tp='', src='';
     if(sp>0) r.notes.push('الملف ليه غلاف '+sp+' بايت قبل بداية الفلاشة (غلاف من أداة).');
-    var ost=findAscii(u8,'OSTINFO',0,64);
-    if(ost>=0){ var nm=asciiRuns(u8,0,64,6).filter(function(s){return /OST\d{4}/.test(s);})[0]; if(nm){ var mm=/OST(\d{4}\w?)/.exec(nm); r.chip='1506/1507 — الغلاف مسجل '+mm[1]; r.evidence.push('غلاف OSTINFO اسمه '+nm.replace(/^.*?(OST\d{4}\w?).*$/,'$1')); } }
-    r.notes.push('الطراز بالظبط (1506C/G/T/LV/…) بيتحدد من البوردة والرقاقة نفسها، مش من بنية الملف. اتأكد منهم قبل الفلاش.');
+    if(ost>=0){ var nm=asciiRuns(u8,0,64,6).filter(function(s){return /OST\d{4}/.test(s);})[0]; if(nm){ tp=/OST(\d{4}[A-Z]{0,2})/.exec(nm)[1]; src='مكتوب في غلاف OSTINFO'; } }
+    if(!tp){ var all=asciiRuns(u8,0,Math.min(u8.length,0x1000000),6); for(i=0;i<all.length&&!tp;i++){ var ms=/sphe(1[05]\d{2}[a-z]{0,2})/i.exec(all[i]); if(ms){ tp=ms[1].toUpperCase(); src='مكتوب كنص (SPHE) جوه الملف'; } } }
+    if(tp){ r.type=tp; r.typeSrc=src; r.evidence.push('النوع الدقيق '+tp+' '+src+'.'); }
+    var bf=runs.length&&/for\s+(\d{4}\w?)/.exec(runs[0]);
+    if(bf) r.notes.push('نص البوت مكتوب لـ '+bf[1]+'؛ ده كود البوت ممكن يكون مشترك بين أنواع، مش دليل على نوع جهازك.');
+    if(!r.type) r.notes.push('النوع الدقيق (1506TV / HV / G / C / F / LV…) مش مكتوب في الملف ده، فمش هخمّن. بيتحدد من البوردة وكتابة الرقاقة. اتأكد قبل الفلاش.');
     return r;
   }
   /* --- ALi: NCRC + bootloader --- */
@@ -61,7 +63,7 @@ function detect(u8){
     var first=((u8[0]<<24)|(u8[1]<<16)|(u8[2]<<8)|u8[3])>>>0;
     if(first===0x23010010){ r.conf='متأكد'; r.confKey='sure'; r.evidence.push('بوت لودر ALi (NCRCbootloader) عند 0x0C وهيدر 23 01 00 10.'); }
     else { r.conf='غالبًا'; r.confKey='likely'; r.evidence.push('بوت لودر بصيغة ALi (NCRCbootloader) بس الهيدر ('+first.toString(16).toUpperCase().padStart(8,'0')+') مش اللي اتجرب عليه.'); r.notes.push('نفس بنية البوت اللي في أجهزة ALi. لو الاسم بيقول مونتاج أو شريحة تانية، راجع الشريحة على البوردة.'); }
-    if(m3k.length){ r.chip=m3k.join(' / '); r.evidence.push('اسم الشريحة جوه الملف: '+m3k.join(', ')); if(m3k.length>1) r.notes.push('لقيت أكتر من اسم شريحة في نصوص الملف؛ على الأرجح واحد منهم بس هو شريحتك.'); }
+    if(m3k.length){ r.type=m3k.join(' / '); r.typeSrc='اسم الشريحة مكتوب في الملف'; r.chip=m3k.join(' / '); r.evidence.push('اسم الشريحة جوه الملف: '+m3k.join(', ')); if(m3k.length>1) r.notes.push('لقيت أكتر من اسم شريحة في نصوص الملف؛ على الأرجح واحد منهم بس هو شريحتك.'); }
     else { r.chip='M3xxx (الرقم مش مكتوب في الملف)'; r.notes.push('رقم الشريحة (3510/3601/3602…) مش مكتوب في الملف ده. اقرأه من الرقاقة.'); }
     return r;
   }

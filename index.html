@@ -12,7 +12,7 @@ function __ajsShowErr(msg){
   d.textContent='حصل خطأ في التحميل: '+msg+' — ابعت صورة الشاشة دي لو سمحت';
   (document.body||document.documentElement).appendChild(d);
 }
-window.addEventListener('error',function(e){ __ajsShowErr(e.message||'script error'); },true);
+window.addEventListener('error',function(e){ var t=e.target; if(t&&t.tagName==='SCRIPT'&&/version\.js/.test(t.src||''))return; __ajsShowErr(e.message||'script error'); },true);
 window.addEventListener('unhandledrejection',function(e){ __ajsShowErr((e.reason&&e.reason.message)||'async error'); });
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -556,6 +556,7 @@ body.boldtable table.grid td{font-weight:700}
 .rxb b{color:var(--gold);font-size:14px;overflow-wrap:anywhere}.rxb i{font-style:normal;font-size:11.5px;color:var(--mut)}
 .rxmeta,.rxsecs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .rxtabs{flex-wrap:wrap}
+.rxsec{margin:12px 0 4px}.rxsech{font-size:12.5px;color:var(--teal);font-weight:700;margin:0 2px 6px;direction:ltr;text-align:right}
 </style>
 </head>
 <body>
@@ -1023,8 +1024,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.6.8';
-const APP_BUILD='v74 · 3/12/2026';
+const APP_VER='3.6.9';
+const APP_BUILD='v75 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3670,8 +3671,8 @@ $('#tabs').addEventListener('click',e=>{
 })();
 </script>
 <script src="catalog.js?v=1"></script>
-<script src="cpu.js?v=1"></script>
-<script src="rx.js?v=2"></script>
+<script src="cpu.js?v=2"></script>
+<script src="rx.js?v=3"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>

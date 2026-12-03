@@ -33,7 +33,64 @@ var BR=[ /* [regex, EN, AR] — بالترتيب: الأخص الأول */
   [/neosat/i,'Neosat','نيو سات']
 ];
 var FAMN={sunplus:'صن بلص',daky:'داكي',montage:'مونتاج',vanilla:'فانيلا',ali:'علي',gx:'جي اكس',other:'غير محدد'};
-var S={screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24};
+var S={grp:'',screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24};
+/* تقسيم المعالجات بترتيب مصراوي سات (قسم «الريسيفرات» في المنتدى: جي اكس ← صن بلص ← علي ← مونتاج ← نوفاتيك ← هاي سيلكون ← TDX).
+   مصراوي بيقسّم الأنواع من تحت: «Sunplus 1506 HD» و«1507 HD» و«1512 HD» والكومبو والأجهزة الجديدة (2517D / 2517 / 2507 / 2569)،
+   ونوع المعالج بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في موسوعة الريسيفرات على صفحة كل جهاز. */
+var PG=[
+ {k:'gx',ar:'جي اكس (GX)',secs:[{n:'GX 6605 / 6605S HD',t:['GX 6605','GX 6605S']},{n:'GX 6607 H2 / 6621 / 6605H HD',t:['GX 6605H','GX 6607H2','GX 6621']}]},
+ {k:'sunplus',ar:'صن بلص (Sunplus)',secs:[{n:'Sunplus 1506 HD',t:['1506TV','1506HV','1506G','1506C','1506F','1506T','1506LV','1506E','1506']},{n:'Sunplus 1507 HD',t:['1507A','1507G','1507']},{n:'Sunplus 1512 HD',t:['1512']},{n:'الكومبو (Combo)',t:['Combo']},{n:'الأجهزة الجديدة (2517D / 2517 / 2507 / 2569)',t:['2517D','2517','2507L','2507','2569']}]},
+ {k:'ali',ar:'علي (ALi)',secs:[{n:'ALI HD',t:['ALI3510A','ALI3510C','ALI3510','ALI3511','ALI3601','ALI3602','ALI3606','ALI3612','ALI3503','ALI']}]},
+ {k:'montage',ar:'مونتاج (Montage)',secs:[]},
+ {k:'novatek',ar:'نوفاتيك (Novatek)',secs:[]},
+ {k:'hisil',ar:'هاي سيلكون (HiSilicon)',secs:[]},
+ {k:'tdx',ar:'TDX 3329',secs:[]},
+ {k:'unk',ar:'غير محدد',secs:[]}
+];
+var PGBY={}; PG.forEach(function(g){ PGBY[g.k]=g; });
+var TYPE_OVERRIDE={ /* تصحيحات موثقة: الدليل في ملاحظة كل سطر */
+  '50f90f68de681a63':'ALI3510C',   /* NEOSAT SX8888: الاسم ALI 3510C وفحص البوت لودر طلع ALi (الكتالوج كان مسجله صن بلص) */
+  '69a0117c55776608':null           /* TRACK STAR 7000 M3105D: الكتالوج montage بس بنية البوت ALi-style → غير محدد */
+};
+function typeLabel(t){
+  if(t==='1506') return '1506 (النوع مش محدد)';
+  if(t==='ALI') return 'ALI (الرقم مش محدد)';
+  if(t==='GX') return 'GX (النوع مش محدد)';
+  return t;
+}
+function uniq(a){ var o=[]; a.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
+function procOf(r){
+  if(Object.prototype.hasOwnProperty.call(TYPE_OVERRIDE,r.id)){ var o=TYPE_OVERRIDE[r.id]; return o?classify(o):{g:'unk',t:''}; }
+  var txt=cl((r.models||[]).join(' ')+' '+(r.chip&&r.chip!=='unknown'?r.chip:'')).replace(/%[0-9A-Fa-f]{2}/g,' '), m, c;
+  /* صن بلص: لو الاسم فيه أكتر من نوع مختلف، مفيش تخمين → النوع العام */
+  c=uniq((txt.match(/(?:^|[^0-9])150[67]\s?[-_ ]?(?:TV|HV|LV|G|C|F|T|E|A)(?![A-Za-z])/gi)||[]).map(function(x){ return x.replace(/^\D+/,'').replace(/[^0-9A-Za-z]/g,'').toUpperCase(); }));
+  if(c.length===1) return classify(c[0]);
+  if(c.length>1) return classify('1506');
+  c=uniq((txt.match(/(?:^|[^0-9])(?:2517D|2517|2507L|2507|2569)/gi)||[]).map(function(x){ return x.replace(/^\D+/,'').toUpperCase(); }));
+  if(c.length===1) return classify(c[0]);
+  if(/(?:^|[^0-9])1512/.test(txt)) return classify('1512');
+  if(/(?:^|[^0-9])1507/.test(txt)) return classify('1507');
+  if(/(?:^|[^0-9])1506/.test(txt)) return classify('1506');
+  c=uniq((txt.match(/ALI\s?-?(?:3510[A-C]?|3511|360[126]S?|3612|3503)/gi)||[]).map(function(x){ return 'ALI'+x.replace(/[^0-9A-Z]/gi,'').replace(/^ALI/i,'').toUpperCase().replace(/S$/,''); }));
+  if(c.length===1) return classify(c[0]);
+  if(r.family==='ali'){
+    c=uniq((txt.match(/(?:^|[^0-9])(?:3510[A-C]?|3511|360[126]|3612|3503)(?![0-9])/g)||[]).map(function(x){ return 'ALI'+x.replace(/^[^0-9]/,''); }));
+    return classify(c.length===1?c[0]:'ALI');
+  }
+  if(c.length>1) return classify('ALI');
+  m=/GX\s?-?(6605S|6605H|6605|6607H2|6621)/i.exec(txt);
+  if(m) return classify('GX '+m[1].toUpperCase());
+  if(r.family==='gx') return classify('GX');
+  return {g:'unk',t:''};
+}
+function classify(t){
+  var i,j;
+  for(i=0;i<PG.length;i++) for(j=0;j<PG[i].secs.length;j++) if(PG[i].secs[j].t.indexOf(t)>=0) return {g:PG[i].k,t:t};
+  if(/^GX/.test(t)) return {g:'gx',t:t};
+  if(/^ALI/.test(t)) return {g:'ali',t:t};
+  if(/^(15|25)/.test(t)) return {g:'sunplus',t:t};
+  return {g:'unk',t:''};
+}
 var _idx=null;
 function cl(s){ return (typeof catClean==='function')?catClean(s):String(s==null?'':s).replace(/[_+]+/g,' ').replace(/\s+/g,' ').trim(); }
 function E(s){ return (typeof esc==='function')?esc(s):String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -51,9 +108,9 @@ function isDump(r){ return r.kind==='dump'||r.kind==='firmware-or-dump'; }
 function build(){
   var all=recs(), out=[], i;
   for(i=0;i<all.length;i++){
-    var r=all[i], b=brandOf(r), t=title(r);
+    var r=all[i], b=brandOf(r), t=title(r), pc=procOf(r);
     out.push({r:r,id:r.id,name:t,brand:b.k,brandAr:b.ar,chip:(r.chip&&r.chip!=='unknown')?r.chip:'',fam:r.family||'other',
-      dl:!!r.dl,date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+(r.models||[]).join(' ')).toLowerCase()});
+      grp:pc.g,ptype:pc.t,dl:!!r.dl,date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+pc.t+' '+PGBY[pc.g].ar+' '+(r.models||[]).join(' ')).toLowerCase()});
   }
   _idx=out; return out;
 }
@@ -72,7 +129,7 @@ function rowCard(m){
   var r=m.r;
   return '<button type="button" class="loader rxrow" data-rx="model" data-id="'+E(m.id)+'">'+
     '<div class="head"><span class="nm">'+E(m.name)+'</span>'+(m.dl?'<span class="badge">⬇ تحميل مباشر</span>':'')+'</div>'+
-    '<div class="does">'+[m.brandAr,m.chip,FAMN[m.fam]||'',catSize(r.size)].filter(Boolean).map(E).join(' · ')+'</div></button>';
+    '<div class="does">'+[m.brandAr,(m.ptype?typeLabel(m.ptype):(m.chip||'')),PGBY[m.grp].ar,catSize(r.size)].filter(Boolean).map(E).join(' · ')+'</div></button>';
 }
 function list(arr,more){
   if(!arr.length) return '<div class="callout note"><b>مفيش نتيجة</b>جرّب رقم معالج (1506 · 3510 · 6605) أو اسم ماركة تانية.</div>';
@@ -115,15 +172,38 @@ function viewBrand(){
   var nm=arr.length?arr[0].brandAr:S.brand;
   return backBtn('الماركات','brands')+'<div class="card"><h2>'+E(nm)+'<span class="sub">'+arr.length+' سجل</span></h2>'+list(arr)+'</div>';
 }
+function gcount(g){ return idx().filter(function(m){ return m.grp===g; }).length; }
 function viewChips(){
-  var c=counts('chip'), keys=sortedKeys(c), un=idx().filter(function(m){return !m.chip;}).length;
-  return backBtn('الرسيفرات','home')+'<div class="card"><h2>المعالجات<span class="sub">'+keys.length+' معالج معروف</span></h2><div class="rxgrid">'+
-    keys.map(function(k){ return '<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(k)+'"><b dir="ltr">'+E(k)+'</b><i>'+c[k]+' سجل</i></button>'; }).join('')+
-    (un?'<button type="button" class="btn btn-ghost rxb" data-rx="chip" data-v="__none"><b>مش معروف</b><i>'+un+' سجل</i></button>':'')+'</div></div>';
+  var h=backBtn('الرسيفرات','home')+'<div class="card"><h2>المعالجات<span class="sub">بترتيب أقسام مصراوي سات</span></h2>';
+  PG.forEach(function(g){
+    var n=gcount(g.k);
+    h+='<button type="button" class="loader rxrow" data-rx="grp" data-v="'+g.k+'"><div class="head"><span class="nm">'+E(g.ar)+'</span><span class="badge">'+(n?n+' سجل':'لسه فاضي')+'</span></div>'+
+      (g.secs.length?'<div class="does">'+g.secs.map(function(x){ return E(x.n); }).join(' · ')+'</div>':(g.k==='unk'?'<div class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</div>':''))+'</button>';
+  });
+  return h+'<div class="caption">التقسيم من منتدى مصراوي سات (الريسيفرات ← المعالج). النوع بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في صفحة كل جهاز.</div></div>';
+}
+function viewGroup(){
+  var g=PGBY[S.grp]||PGBY.unk, all=idx().filter(function(m){ return m.grp===g.k; });
+  var h=backBtn('المعالجات','chips')+'<div class="card"><h2>'+E(g.ar)+'<span class="sub">'+all.length+' سجل</span></h2>';
+  if(!g.secs.length) return h+(all.length?list(all):empty('مفيش موديلات متسجلة في القسم ده لسه.'))+'</div>';
+  var seen={};
+  g.secs.forEach(function(sec){
+    h+='<div class="rxsec"><div class="rxsech">'+E(sec.n)+'</div><div class="rxgrid">';
+    sec.t.forEach(function(t){
+      var n=all.filter(function(m){ return m.ptype===t; }).length; seen[t]=1;
+      h+='<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="chip" data-v="'+E(g.k+'|'+t)+'"><b dir="ltr">'+E(typeLabel(t))+'</b><i>'+(n?n+' سجل':'فاضي')+'</i></button>';
+    });
+    h+='</div></div>';
+  });
+  var other=uniq(all.map(function(m){ return m.ptype; }).filter(function(t){ return t&&!seen[t]; }));
+  if(other.length) h+='<div class="rxsec"><div class="rxsech">أنواع تانية</div><div class="rxgrid">'+other.map(function(t){ var n=all.filter(function(m){return m.ptype===t;}).length; return '<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(g.k+'|'+t)+'"><b dir="ltr">'+E(t)+'</b><i>'+n+' سجل</i></button>'; }).join('')+'</div></div>';
+  return h+'<button type="button" class="btn btn-sec sm" data-rx="chip" data-v="'+E(g.k+'|*')+'" style="margin-top:10px">كل موديلات '+E(g.ar)+' ('+all.length+')</button></div>';
 }
 function viewChip(){
-  var arr=idx().filter(function(m){ return S.chip==='__none'?!m.chip:m.chip===S.chip; });
-  return backBtn('المعالجات','chips')+'<div class="card"><h2>'+(S.chip==='__none'?'معالج مش معروف':E(S.chip))+'<span class="sub">'+arr.length+' سجل</span></h2>'+list(arr)+'</div>';
+  var p=String(S.chip).split('|'), g=PGBY[p[0]]||PGBY.unk, t=p[1]||'*';
+  var arr=idx().filter(function(m){ return m.grp===g.k && (t==='*'||m.ptype===t); });
+  return backBtn(g.ar,'grpback')+'<div class="card"><h2>'+E(g.ar)+(t!=='*'?' — <span dir="ltr">'+E(typeLabel(t))+'</span>':'')+'<span class="sub">'+arr.length+' سجل</span></h2>'+
+    (arr.length?list(arr):empty('مفيش موديلات متسجلة للنوع ده لسه. الأنواع الفاضية بتتملي مع إضافة ملفات جديدة.'))+'</div>';
 }
 function viewDl(){
   var arr=idx().filter(function(m){return m.dl;});
@@ -146,6 +226,7 @@ function cpuShow(file){
     var u8=new Uint8Array(fr.result), r=self.rxDetect(u8);
     var cls=r.confKey==='sure'?'ok':(r.confKey==='likely'?'auth':'unk');
     var h='<div class="loader catcard"><div class="head"><span class="nm">'+E(r.famAr)+'</span><span class="catst '+cls+'">'+E(r.conf)+'</span></div>'+
+      (r.type?'<div class="does" dir="auto"><b>النوع الدقيق: '+E(r.type)+'</b> <span class="badge">'+E(r.typeSrc)+'</span></div>':(r.family?'<div class="does">النوع الدقيق: <b>مش مكتوب في الملف</b> (مش هخمّن)</div>':''))+
       (r.chip?'<div class="does" dir="auto">الشريحة: '+E(r.chip)+'</div>':'')+
       '<div class="does">الملف: '+E(file.name)+' · '+E(catSize(file.size))+'</div>'+
       '<div class="does">'+E(r.flash.text)+'</div>'+
@@ -168,11 +249,10 @@ var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إ
 function viewModel(){
   var m=byId(S.id);
   if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
-  var r=m.r, sib=idx().filter(function(x){ return x.brand===m.brand && x.chip && x.chip===m.chip && x.id!==m.id; }).slice(0,4);
+  var r=m.r, sib=idx().filter(function(x){ return x.grp===m.grp && x.ptype && x.ptype===m.ptype && x.id!==m.id; }).slice(0,4);
   var tabs=[['soft','سوفتات'],['dump','فلاشة / دامب'],['chan','ملفات قنوات'],['load','لودر'],['fix','مشاكل وحلول']];
   var h=backBtn('رجوع','back')+'<div class="card"><h2 style="margin-bottom:6px">'+E(m.name)+'</h2>'+
-    '<div class="rxmeta"><span class="badge">'+E(m.brandAr)+'</span>'+(m.chip?'<span class="badge" dir="ltr">'+E(m.chip)+'</span>':'<span class="badge">المعالج مش معروف</span>')+
-    '<span class="badge">'+E(FAMN[m.fam]||'غير محدد')+'</span><span class="badge">البوردة: غير مسجلة</span></div>'+
+    '<div class="rxmeta"><span class="badge">'+E(m.brandAr)+'</span>'+'<span class="badge">'+E(PGBY[m.grp].ar)+'</span>'+(m.ptype?'<span class="badge" dir="ltr">'+E(typeLabel(m.ptype))+'</span>':'<span class="badge">النوع مش محدد</span>')+'<span class="badge">البوردة: غير مسجلة</span></div>'+
     '<div class="choices rxtabs" id="rxTabs">'+tabs.map(function(t){ return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div></div>';
   var body='';
   if(S.tab==='soft'){
@@ -201,6 +281,7 @@ function body(){
   if(s==='brand') return viewBrand();
   if(s==='chips') return viewChips();
   if(s==='chip') return viewChip();
+  if(s==='grp') return viewGroup();
   if(s==='dl') return viewDl();
   if(s==='tools') return viewTools();
   if(s==='cpu') return viewCpu();
@@ -214,12 +295,13 @@ function paint(keepScroll){
   if(!keepScroll){ try{ window.scrollTo(0,0); }catch(e){} }
 }
 function nav(screen,extra){
-  stack.push({screen:S.screen,brand:S.brand,chip:S.chip,id:S.id,tab:S.tab,q:S.q});
+  stack.push({grp:S.grp,screen:S.screen,brand:S.brand,chip:S.chip,id:S.id,tab:S.tab,q:S.q});
   if(stack.length>20) stack.shift();
   S.screen=screen; S.limit=24; for(var k in extra) S[k]=extra[k];
   paint();
 }
 var bound=false;
+window.__rxIdx=function(){ return idx(); };
 window.rxView=function(){ _idx=null; return '<div id="rxRoot"></div>'; };
 window.rxBind=function(){
   paint(true);
@@ -244,6 +326,8 @@ window.rxBind=function(){
     else if(a==='brand') nav('brand',{brand:v});
     else if(a==='chips') nav('chips',{});
     else if(a==='chip') nav('chip',{chip:v});
+    else if(a==='grp') nav('grp',{grp:v});
+    else if(a==='grpback') nav('grp',{grp:String(S.chip).split('|')[0]});
     else if(a==='dlonly') nav('dl',{});
     else if(a==='tools') nav('tools',{});
     else if(a==='cpu') nav('cpu',{});
