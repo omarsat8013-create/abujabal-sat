@@ -331,7 +331,7 @@ body.boldtable table.grid td{font-weight:700}
     white-space:normal;text-align:center;border-bottom:0;border-radius:9px;
     border:1px solid transparent;flex-shrink:0}
   .tabs button.on{background:#123a4a;border-color:var(--teal2);color:#fff;border-top-color:var(--teal2);font-weight:700}
-  .wrap{padding-bottom:132px}
+  .wrap{padding-bottom:172px}
 }
 
 
@@ -743,11 +743,12 @@ function viewFiles(){
   const all=catAll();
   const d=catData()||{};
   const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account').length;
+  const dlc=all.filter(r=>r.dl).length;
   const head='<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
-    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الكتالوج ده لينكات لمصادرها بس — إحنا مش مستضيفين أي ملف عندنا، '+
-    'والملف بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
+    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الملفات اللي عليها زر «حمّل الملف» محفوظة عندنا على أرشيف الإنترنت '+
+    '(نسخة منقولة من مصادرها العامة)، والباقي بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
     '<div class="card"><h2>ملفات الرسيفرات<span class="sub">'+
-      (all.length?(all.length+' ملف من مصادرها — '+alive+' لينك شغال و'+acc+' محتاج حساب'):'الكتالوج لسه ما اتحمّلش')+
+      (all.length?(all.length+' ملف من مصادرها — '+alive+' لينك شغال و'+acc+' محتاج حساب'+(dlc?(' · '+dlc+' للتحميل المباشر'):'')):'الكتالوج لسه ما اتحمّلش')+
       (d.generated?(' — تحديث '+esc(d.generated)):'')+'</span></h2>'+
     '<div class="binsearch"><input type="text" id="catQ" placeholder="اكتب الموديل أو المعالج (مثال: 1506 أو GX6605S أو Tiger)" value="'+esc(catQ)+'" aria-label="بحث في ملفات الرسيفرات"></div>'+
     '<div class="choices" id="catFam">'+CAT_FAMS.map(f=>'<button type="button" data-catfam="'+f[0]+'" class="'+(catFam===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
