@@ -116,7 +116,7 @@ function fempty(k){
   if(k==='dump') return 'مفيش دامب فلاشة مسجل للنوع ده لسه.';
   return 'لسه مفيش ملفات هنا.';
 }
-function fgrid(arr){ return '<div class="rxgrid">'+FT.map(function(f){ var n=fcount(arr,f[0]); return '<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="fk" data-v="'+f[0]+'"><b>'+E(f[1])+'</b><i>'+(n?n+' ملف':'فاضي')+'</i></button>'; }).join('')+'</div>'; }
+function fgrid(arr){ return '<div class="rxgrid">'+FT.map(function(f){ var n=fcount(arr,f[0]); return '<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="fk" data-v="'+f[0]+'"><b>'+E(f[1])+'</b><i>'+n+' ملف</i></button>'; }).join('')+'</div>'; }
 function fbody(arr){
   var k=S.fk||'soft';
   if(k==='fix') return '<div class="rxsec"><div class="rxsech">أعطال وصيانة</div><div class="caption">أعطال الأجهزة الشائعة كلها في قسم «الصيانة والأعطال».</div><button type="button" class="btn btn-sec sm" data-rx="fix">افتح الأعطال</button></div>';
@@ -161,7 +161,7 @@ function searchBox(){
 function viewHome(){
   var a=idx(), dlc=a.filter(function(m){return m.dl;}).length;
   var vb=''; try{ var bv=(typeof AJS_BUILD!=='undefined'?AJS_BUILD:''); var vv=(typeof APP_VER!=='undefined'?APP_VER:''); if(bv||vv) vb='<span class="verbadge" dir="ltr">'+E(bv+(vv?' · '+vv:''))+'</span>'; }catch(e){}
-  var h='<div class="card"><h2>الرسيفرات'+vb+'<span class="sub">'+a.length+' سجل · '+dlc+' للتحميل المباشر جوه البرنامج</span></h2>'+searchBox()+
+  var h='<div class="card"><h2>الرسيفرات'+vb+'<span class="sub">'+a.length+' سجل · '+dlc+' للتحميل المباشر جوه البرنامج</span></h2>'
     '<div class="rxstart">'+
     '<button type="button" class="btn btn-primary rxbig" data-rx="chips"><b>تصفح بالمعالج</b><i>ابدأ من <span dir="ltr">GX / Sunplus / ALI</span> — التقسيم الرسمي</i></button>'+
     '<button type="button" class="btn btn-ghost rxbig" data-rx="brands"><b>تصفح بالماركة</b><i>ابدأ من اسم الجهاز <span dir="ltr">(Tiger · Truman · Qmax …)</span></i></button></div>'+
@@ -175,7 +175,7 @@ function viewHome(){
     return h;
   }
   h+='<div class="card"><h2>أقسام الرسيفرات<span class="sub">كل قسم بيفتح لوحده</span></h2><div class="rxgrid">'+
-    [['fix','الصيانة والأعطال','أعراض الأعطال وخطوات الحل'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد'],['arb','المهندسين العرب','تحت الإضافة']]
+    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد'],['arb','المهندسين العرب','تحت الإضافة']]
     .map(function(x){ return '<button type="button" class="btn btn-sec rxb" data-rx="sec" data-v="'+x[0]+'"><b>'+E(x[1])+'</b><i>'+E(x[2])+'</i></button>'; }).join('')+'</div></div>';
   var recent=a.slice().sort(function(x,y){ return String(y.date).localeCompare(String(x.date))||(y.dl-x.dl); });
   h+='<div class="card"><h2>الأحدث<span class="sub">آخر ما اتضاف للكتالوج (التحميل المباشر الأول)</span></h2>'+list(recent.slice(0,8))+'</div>';
@@ -187,34 +187,44 @@ function viewHome(){
 function viewBrands(){
   var c=counts('brand'), keys=sortedKeys(c), ar={};
   idx().forEach(function(m){ ar[m.brand]=m.brandAr; });
-  return backBtn('الرسيفرات','home')+'<div class="card"><h2>الماركات<span class="sub">'+keys.length+' ماركة</span></h2><div class="rxgrid">'+
+  return '<div class="card"><h2>الماركات<span class="sub">'+keys.length+' ماركة</span></h2><div class="rxgrid">'+
     keys.map(function(k){ return '<button type="button" class="btn btn-sec rxb" data-rx="brand" data-v="'+E(k)+'"><b>'+E(ar[k]||k)+'</b><i>'+c[k]+' سجل</i></button>'; }).join('')+'</div></div>';
 }
 function viewBrand(){
   var arr=idx().filter(function(m){ return m.brand===S.brand; });
   var nm=arr.length?arr[0].brandAr:S.brand;
-  return backBtn('الماركات','brands')+'<div class="card"><h2>'+E(nm)+'<span class="sub">'+arr.length+' سجل</span></h2>'+fgrid(arr)+fbody(arr)+'</div>';
+  return '<div class="card"><h2>'+E(nm)+'<span class="sub">'+arr.length+' سجل</span></h2>'+fgrid(arr)+fbody(arr)+'</div>';
 }
 function gcount(g){ return idx().filter(function(m){ return m.grp===g; }).length; }
 function viewChips(){
-  var h=backBtn('الرسيفرات','home')+'<div class="card"><h2>المعالجات<span class="sub">بترتيب أقسام مصراوي سات</span></h2>'+searchBox();
-  PG.forEach(function(g){
-    var n=gcount(g.k);
-    h+='<button type="button" class="loader rxrow" data-rx="grp" data-v="'+g.k+'"><div class="head"><span class="nm">'+E(g.ar)+'</span><span class="badge">'+(n?n+' سجل':'لسه فاضي')+'</span></div>'+
-      (g.secs.length?'<div class="does">'+g.secs.map(function(x){ return E(x.n); }).join(' · ')+'</div>':(g.k==='unk'?'<div class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</div>':''))+'</button>';
+  var h='<div class="card"><h2>المعالجات<span class="sub">عدد السجلات جنب اسم كل مجموعة · اللي لسه فاضية متلمّة تحت</span></h2>';
+  var rows=PG.map(function(g,i){ return {g:g,n:gcount(g.k),i:i}; });
+  rows.sort(function(a,b){ return ((b.n>0)?1:0)-((a.n>0)?1:0) || a.i-b.i; });
+  var emp=[];
+  rows.forEach(function(x){
+    var g=x.g, n=x.n;
+    if(n>0){
+      h+='<button type="button" class="loader rxrow" data-rx="grp" data-v="'+g.k+'"><div class="head"><span class="nm">'+E(g.ar)+'</span><span class="badge">'+n+' سجل</span></div>'+
+        (g.secs.length?'<div class="does">'+g.secs.map(function(y){ return E(y.n); }).join(' · ')+'</div>':(g.k==='unk'?'<div class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</div>':''))+'</button>';
+    } else {
+      emp.push('<button type="button" class="rxempty" data-rx="grp" data-v="'+g.k+'"><span class="nm">'+E(g.ar)+'</span><span class="cnt">0</span></button>');
+    }
   });
+  if(emp.length) h+='<div class="rxsec"><div class="rxsech">مجموعات فاضية لسه — بتتملي مع إضافة ملفات</div><div class="rxempgrid">'+emp.join('')+'</div></div>';
   return h+'<div class="caption">التقسيم من منتدى مصراوي سات (الريسيفرات ← المعالج). النوع بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في صفحة كل جهاز.</div></div>';
 }
 function viewGroup(){
   var g=PGBY[S.grp]||PGBY.unk, all=idx().filter(function(m){ return m.grp===g.k; });
-  var h=backBtn('المعالجات','chips')+'<div class="card"><h2>'+E(g.ar)+'<span class="sub">'+all.length+' سجل</span></h2>';
+  var h='<div class="card"><h2>'+E(g.ar)+'<span class="sub">'+all.length+' سجل</span></h2>';
   if(!g.secs.length) return h+(all.length?list(all):empty('مفيش موديلات متسجلة في القسم ده لسه.'))+'</div>';
   var seen={};
   g.secs.forEach(function(sec){
+    var ts=sec.t.map(function(t,i){ return {t:t,i:i,n:all.filter(function(m){ return m.ptype===t; }).length}; });
+    ts.forEach(function(x){ seen[x.t]=1; });
+    ts.sort(function(a,b){ return ((b.n>0)?1:0)-((a.n>0)?1:0) || a.i-b.i; });
     h+='<div class="rxsec"><div class="rxsech">'+E(sec.n)+'</div><div class="rxgrid">';
-    sec.t.forEach(function(t){
-      var n=all.filter(function(m){ return m.ptype===t; }).length; seen[t]=1;
-      h+='<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="chip" data-v="'+E(g.k+'|'+t)+'"><b dir="ltr">'+E(typeLabel(t))+'</b><i>'+(n?n+' سجل':'فاضي')+'</i></button>';
+    ts.forEach(function(x){
+      h+='<button type="button" class="btn '+(x.n?'btn-sec':'btn-ghost')+' rxb" data-rx="chip" data-v="'+E(g.k+'|'+x.t)+'"><b dir="ltr">'+E(typeLabel(x.t))+'</b><i>'+(x.n?x.n+' سجل':'0')+'</i></button>';
     });
     h+='</div></div>';
   });
@@ -225,16 +235,16 @@ function viewGroup(){
 function viewChip(){
   var p=String(S.chip).split('|'), g=PGBY[p[0]]||PGBY.unk, t=p[1]||'*';
   var arr=idx().filter(function(m){ return m.grp===g.k && (t==='*'||m.ptype===t); });
-  var h=backBtn(g.ar,'grpback')+'<div class="card"><h2>'+E(g.ar)+(t!=='*'?' — <span dir="ltr">'+E(typeLabel(t))+'</span>':'')+'<span class="sub">'+arr.length+' سجل</span></h2>';
+  var h='<div class="card"><h2>'+E(g.ar)+(t!=='*'?' — <span dir="ltr">'+E(typeLabel(t))+'</span>':'')+'<span class="sub">'+arr.length+' سجل</span></h2>';
   if(!arr.length) return h+empty('مفيش موديلات متسجلة للنوع ده لسه. الأنواع الفاضية بتتملي مع إضافة ملفات جديدة.')+'</div>';
   return h+fgrid(arr)+fbody(arr)+'</div>';
 }
 function viewDl(){
   var arr=idx().filter(function(m){return m.dl;});
-  return backBtn('الرسيفرات','home')+'<div class="card"><h2>جاهز للتحميل المباشر<span class="sub">'+arr.length+' ملف · بصمة sha256 بتتراجع قبل الحفظ</span></h2>'+list(arr)+'</div>';
+  return '<div class="card"><h2>جاهز للتحميل المباشر<span class="sub">'+arr.length+' ملف · بصمة sha256 بتتراجع قبل الحفظ</span></h2>'+list(arr)+'</div>';
 }
 function viewCpu(){
-  return backBtn('الرسيفرات','home')+'<div class="card"><h2>معرفة المعالج من الملف<span class="sub">بيشتغل على جهازك بس، الملف مابيتبعتش لأي سيرفر</span></h2>'+
+  return '<div class="card"><h2>معرفة المعالج من الملف<span class="sub">بيشتغل على جهازك بس، الملف مابيتبعتش لأي سيرفر</span></h2>'+
     '<label class="drop"><input type="file" id="rxCpuFile" class="hidden-input" aria-label="اختار ملف سوفت أو دامب فلاشة"><span class="t">اختار ملف السوفت أو الدامب</span>'+
     '<span class="s">ملف كامل (.bin أو dump) لحد 32 ميجا. لو مضغوط (zip/rar) فك الضغط الأول</span></label>'+
     '<div id="rxCpuOut"></div></div>'+
@@ -265,7 +275,7 @@ function viewTools(){
   var T=[['@cpu','معرفة المعالج','اختار سوفت أو دامب من جهازك واعرف المعالج'],['/lab','مختبر السوفت','افتح سوفت واعرف المعالج والأقسام'],['/editor','محرر القنوات','ترتيب وتعريب وتعديل ملف القنوات'],
     ['/convert','التحويل','تحويل ملف قنوات بين المعالجات'],['/files','ملفات الرسيفرات','الكتالوج الكامل بالبحث والعائلات'],
     ['/loaders','اللودرات','لودرات وطريقة استخدامها'],['/maint','الصيانة','دوائر وأعطال وشرح الأجزاء']];
-  return backBtn('الرسيفرات','home')+'<div class="card"><h2>أدوات سريعة</h2>'+T.map(function(t){
+  return '<div class="card"><h2>أدوات سريعة</h2>'+T.map(function(t){
     return '<button type="button" class="loader rxrow" data-rx="'+(t[0]==='@cpu'?'cpu':'go')+'" data-v="'+t[0]+'"><div class="head"><span class="nm">'+t[1]+'</span></div><div class="does">'+t[2]+'</div></button>';
   }).join('')+'</div>';
 }
@@ -305,7 +315,7 @@ function faultById(id){ var F=faults(); for(var i=0;i<F.length;i++) if(F[i].id==
 function viewFix(){
   var F=faults(), q=cl(S.fq||'').toLowerCase().trim();
   var res=q?F.filter(function(f){ return faultHay(f).indexOf(q)>=0; }):F;
-  var h=backBtn('الرسيفرات','home')+'<div class="card"><h2>الصيانة والأعطال<span class="sub">'+F.length+' عطل مسجل · تشخيص أوفلاين</span></h2>'+
+  var h='<div class="card"><h2>الصيانة والأعطال<span class="sub">'+F.length+' عطل مسجل · تشخيص أوفلاين</span></h2>'+
     '<div class="binsearch"><input type="text" id="rxFixQ" placeholder="اكتب العرض بالعامية (واقف على اللوجو · مفيش إشارة · ريستارت)" value="'+E(S.fq||'')+'" aria-label="بحث في الأعطال"></div>';
   if(!res.length) return h+empty('مفيش عطل مطابق للكلمة دي. جرّب كلمة من العرض اللي قدامك على الشاشة.')+'</div>';
   h+=res.map(function(f){
@@ -316,8 +326,8 @@ function viewFix(){
 }
 function viewFault(){
   var f=faultById(S.id);
-  if(!f) return backBtn('الأعطال','fix')+'<div class="callout warn"><b>العطل مش موجود</b>ارجع لقايمة الأعطال.</div>';
-  var h=backBtn('الأعطال','fix')+'<div class="card"><h2>'+E(f.sym)+'</h2>'+(f.cat?'<div class="rxmeta"><span class="badge">'+E(f.cat)+'</span></div>':'');
+  if(!f) return '<div class="callout warn"><b>العطل مش موجود</b>ارجع لقايمة الأعطال.</div>';
+  var h='<div class="card"><h2>'+E(f.sym)+'</h2>'+(f.cat?'<div class="rxmeta"><span class="badge">'+E(f.cat)+'</span></div>':'');
   h+='<div class="rxsec"><div class="rxsech">الأسباب المحتملة (بالاحتمالية)</div><ol class="rxol">'+(f.causes||[]).map(function(c){ return '<li>'+E(c.n)+'</li>'; }).join('')+'</ol></div>';
   h+='<div class="rxsec"><div class="rxsech">خطوات الحل</div>';
   (f.steps||[]).forEach(function(st,i){
@@ -332,14 +342,40 @@ function viewFault(){
   if(srcs.length) h+='<div class="rxsec"><div class="rxsech">المصدر الموثق</div>'+srcs.map(function(x){ return '<div class="does"><b>'+E(x.f)+'</b> — <a href="'+E(x.u)+'" target="_blank" rel="noopener">'+E(x.t)+'</a></div>'; }).join('')+'<div class="caption">كل عطل هنا متفكك من موضوع صيانة حقيقي — مفيش تأليف.</div></div>';
   return h+'</div>';
 }
+var SECN={inst:['التركيبات والترددات','تركيب الأطباق والدايزك والموتور والترددات — القسم جاي في الشجرة وملفاته لسه بتتجمع.'],
+  cam:['الشفرات والكامات','سوفت كام والكامات والكروت — القسم جاي وملفاته لسه بتتجمع.'],
+  en2:['الإنيجما2','اسكينات وباك اب وبلاجين للإنيجما2 — القسم جاي وملفاته لسه بتتجمع.'],
+  and:['الأندرويد','بوكسات وأجهزة أندرويد وتطبيقاتها — القسم جاي وملفاته لسه بتتجمع.'],
+  arb:['المهندسين العرب','القسم تحت الإضافة — موقع منتدى المهندسين العرب محظور دلوقتي والقسم معلّق لحد ما يتفتح.']};
 function viewSoon(){
-  var M={inst:['التركيبات والترددات','تركيب الأطباق والدايزك والموتور والترددات — القسم جاي في الشجرة وملفاته لسه بتتجمع.'],
-    cam:['الشفرات والكامات','سوفت كام والكامات والكروت — القسم جاي وملفاته لسه بتتجمع.'],
-    en2:['الإنيجما2','اسكينات وباك اب وبلاجين للإنيجما2 — القسم جاي وملفاته لسه بتتجمع.'],
-    and:['الأندرويد','بوكسات وأجهزة أندرويد وتطبيقاتها — القسم جاي وملفاته لسه بتتجمع.'],
-    arb:['المهندسين العرب','القسم تحت الإضافة — موقع منتدى المهندسين العرب محظور دلوقتي والقسم معلّق لحد ما يتفتح.']};
-  var x=M[S.sec]||['قسم','تحت الإضافة'];
-  return backBtn('الرسيفرات','home')+'<div class="card"><h2>'+E(x[0])+'<span class="sub">تحت الإضافة</span></h2>'+empty(E(x[1]))+'</div>';
+  var x=SECN[S.sec]||['قسم','تحت الإضافة'];
+  return '<div class="card"><h2>'+E(x[0])+'<span class="sub">تحت الإضافة</span></h2>'+empty(E(x[1]))+'</div>';
+}
+function crumbs(){
+  var c=[['الرسيفرات','home','']], s=S.screen;
+  if(s==='home'){ /* الجذر بس */ }
+  else if(s==='brands') c.push(['الماركات','','']);
+  else if(s==='brand'){ c.push(['الماركات','brands','']); var a0=idx().filter(function(m){return m.brand===S.brand;}); c.push([a0.length?a0[0].brandAr:S.brand,'','']); }
+  else if(s==='chips') c.push(['المعالجات','','']);
+  else if(s==='grp'){ var g=PGBY[S.grp]||PGBY.unk; c.push(['المعالجات','chips','']); c.push([g.ar,'','']); }
+  else if(s==='chip'){ var p=String(S.chip).split('|'), g2=PGBY[p[0]]||PGBY.unk, t=p[1]||'*'; c.push(['المعالجات','chips','']); c.push([g2.ar,'grp',g2.k]); c.push([t!=='*'?typeLabel(t):'كل الموديلات','','']); }
+  else if(s==='model'){ var m=byId(S.id); if(m){ c.push(['المعالجات','chips','']); c.push([PGBY[m.grp].ar,'grp',m.grp]); if(m.ptype) c.push([typeLabel(m.ptype),'chip',m.grp+'|'+m.ptype]); c.push([m.name,'','']); } }
+  else if(s==='dl') c.push(['جاهز للتحميل','','']);
+  else if(s==='tools') c.push(['أدوات سريعة','','']);
+  else if(s==='cpu') c.push(['معرفة المعالج من ملف','','']);
+  else if(s==='fix') c.push(['الصيانة والأعطال','','']);
+  else if(s==='fault'){ c.push(['الصيانة والأعطال','fix','']); var f=faultById(S.id); c.push([f?f.sym:'عطل','','']); }
+  else if(s==='soon') c.push([(SECN[S.sec]||['قسم'])[0],'','']);
+  return c;
+}
+function topbar(){
+  var c=crumbs();
+  var h='<div class="rxtop"><div class="rxcrumbs">'+c.map(function(x,i){
+    var seg=E(x[0]);
+    return (i?'<span class="rxsep">/</span>':'')+((i===c.length-1||!x[1])?'<span class="rxhere">'+seg+'</span>':'<button type="button" class="rxcrumb" data-rx="'+x[1]+'"'+(x[2]?' data-v="'+E(x[2])+'"':'')+'>'+seg+'</button>');
+  }).join('')+'</div>';
+  if(S.screen!=='fix'&&S.screen!=='fault') h+=searchBox();
+  return h+'</div>';
 }
 function body(){
   var s=S.screen;
@@ -360,7 +396,7 @@ function body(){
 var stack=[];
 function paint(keepScroll){
   var box=document.getElementById('rxRoot'); if(!box) return;
-  box.innerHTML=body();
+  box.innerHTML=topbar()+body();
   if(!keepScroll){ try{ window.scrollTo(0,0); }catch(e){} }
 }
 function nav(screen,extra){
