@@ -155,7 +155,7 @@ function rowCard(m){
   var r=m.r, sz=catSize(r.size);
   return '<button type="button" class="loader rxrow rxr2" data-rx="model" data-id="'+E(m.id)+'">'+
     rowIcon(m)+
-    '<span class="rtxt"><span class="head"><span class="nm">'+E(m.name)+'</span></span>'+
+    '<span class="rtxt"><span class="head"><span class="nm">'+E(modelDisplay(m.name).name)+'</span></span>'+
     '<span class="does">'+[m.brandAr,(m.ptype?typeLabel(m.ptype):(m.chip||'')),PGBY[m.grp].ar].filter(Boolean).map(E).join(' · ')+'</span></span>'+
     '<span class="rinfo">'+(sz?'<span class="badge" dir="ltr">'+E(sz)+'</span>':'')+(m.dl?'<span class="badge">⬇ مباشر</span>':'')+'</span></button>';
 }
@@ -421,6 +421,7 @@ function modelDisplay(name){
   if(!short) short=raw;
   return {name:short,full:raw,diff:short!==raw};
 }
+window.__modelDisplay=modelDisplay;
 function viewModel(){
   var m=byId(S.id);
   if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
@@ -433,9 +434,9 @@ function viewModel(){
     '<div class="choices rxtabs" id="rxTabs">'+tabs.map(function(t){ return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div></div>';
   var body='';
   if(S.tab==='soft'){
-    body=isSoft(r)?catCard(r):empty('ملف السوفت الكامل للموديل ده لسه ما اتسجلش. الملف المسجل ليه دامب فلاشة، شوف تبويب «فلاشة / دامب».');
+    body=isSoft(r)?catCard(r,{noname:1}):empty('ملف السوفت الكامل للموديل ده لسه ما اتسجلش. الملف المسجل ليه دامب فلاشة، شوف تبويب «فلاشة / دامب».');
   } else if(S.tab==='dump'){
-    body=isDump(r)?catCard(r):empty('مفيش دامب فلاشة مسجل للموديل ده لسه.');
+    body=isDump(r)?catCard(r,{noname:1}):empty('مفيش دامب فلاشة مسجل للموديل ده لسه.');
   } else if(S.tab==='chan'){
     body=channelsBody(m);
   } else if(S.tab==='load'){
@@ -500,7 +501,7 @@ function crumbs(){
   else if(s==='chips') c.push(['المعالجات','','']);
   else if(s==='grp'){ var g=PGBY[S.grp]||PGBY.unk; c.push(['المعالجات','chips','']); c.push([g.ar,'','']); }
   else if(s==='chip'){ var p=String(S.chip).split('|'), g2=PGBY[p[0]]||PGBY.unk, t=p[1]||'*'; c.push(['المعالجات','chips','']); c.push([g2.ar,'grp',g2.k]); c.push([t!=='*'?typeLabel(t):'كل الموديلات','','']); }
-  else if(s==='model'){ var m=byId(S.id); if(m){ c.push(['المعالجات','chips','']); c.push([PGBY[m.grp].ar,'grp',m.grp]); if(m.ptype) c.push([typeLabel(m.ptype),'chip',m.grp+'|'+m.ptype]); c.push([m.name,'','']); } }
+  else if(s==='model'){ var m=byId(S.id); if(m){ c.push(['المعالجات','chips','']); c.push([PGBY[m.grp].ar,'grp',m.grp]); if(m.ptype) c.push([typeLabel(m.ptype),'chip',m.grp+'|'+m.ptype]); c.push([modelDisplay(m.name).name,'','']); } }
   else if(s==='rem') c.push(['بدائل الريموت','','']);
   else if(s==='dl') c.push(['جاهز للتحميل','','']);
   else if(s==='tools') c.push(['أدوات سريعة','','']);
