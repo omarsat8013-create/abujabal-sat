@@ -751,6 +751,7 @@ document.addEventListener('click',function(e){
   if(k==='ar') chanToolAr();
   else if(k==='len') chanToolLen();
   else if(k==='tr') chanToolTr();
+  else if(k==='safe') chanToolSafe();
   else if(k==='clean') chanToolClean();
   else if(k==='sort') chanToolSort();
   else if(k==='stats') chanToolStats();
@@ -1179,6 +1180,8 @@ function chanSafeArea(b, lay, idx){
           cur:chanSafeDec(b.subarray(p, Math.min(p+64, b.length)), lay.encoding)};
 }
 function chanSafeStrip(s){ return String(s).replace(/[\u0640 ]+$/,''); }
+/* للعرض بس: شيل التطويل من أي مكان عشان الاسم يبان زي ما هو */
+function chanSafeDisp(s){ return String(s==null?'':s).replace(/\u0640/g,'').replace(/[ \t]+/g,' ').trim(); }
 /* كتابة اسم واحد: بترجّع نسخة جديدة من الملف، والأصل ما بيتلمسش */
 function chanSafeWriteOne(bytes, lay, idx, name){
   var a=chanSafeArea(bytes, lay, idx);
@@ -1276,4 +1279,140 @@ function chanSafeLayout(b, p){
   var enc=(sample&&good>=sample*0.8)?'utf-8':'iso-8859-6';
   return {start:p.chStart, cs:p.chSize, n:p.n,
           kindOffset:(p.kindOff===undefined?1:p.kindOff), encoding:enc};
+}
+
+/* ============================================================
+   تعديل آمن للأسماء: خانة الاسم بس + معاينة الفرق قبل أي حفظ
+   ============================================================ */
+function chanSafeIdxOf(lay, off){
+  if(!lay||typeof lay.start!=='number'||!lay.cs) return -1;
+  var rel=off-lay.start; if(rel<0) return -1;
+  var idx=Math.floor(rel/lay.cs), nameOff=rel-idx*lay.cs;
+  if(nameOff<1||nameOff>3) return -1;
+  return idx;
+}
+function chanToolSafe(){
+  if(!bin) return;
+  var all=chanRuns(), runs=chanScope();
+  if(!all.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
+  var lay=chanSafeLayout(bin.cur, chanDb15());
+  if(!lay){
+    openModal('تعديل آمن للأسماء',
+      '<div class="callout warn"><b>الملف ده مفيش عليه كتابة آمنة</b>'+
+      'الكتابة الآمنة محتاجة البرنامج يكون عارف بداية جدول القنوات وحجم السجل. '+
+      'البرنامج بيقرا أسماء الملف ده، بس جدوله مش منتظم بالشكل اللي يخلي الكتابة مضمونة، فمش هيكتب عليه. '+
+      'الشاشة دي بتشتغل على ملفات عيلة db15S والملفات اللي بنيتها زيها.</div>','تمام',function(){ return true; });
+    return;
+  }
+  var rows=[], seen={};
+  runs.forEach(function(r){
+    var idx=chanSafeIdxOf(lay, r.o);
+    if(idx<0||seen[idx]) return;
+    seen[idx]=1;
+    var cur=String(r.t).trim();
+    rows.push({idx:idx, off:r.o, cur:cur, len:r.l, val:cur});
+  });
+  if(!rows.length){ toast('مفيش أسماء قابلة للتعديل في النطاق ده'); return; }
+  var state={q:'',limit:40}, edits={}, plan=null, sha='';
+  var body=chanScopeNote(runs)+
+    '<div class="callout note"><b>الكتابة في خانة الاسم بس</b>'+
+    'بعد كل اسم بتكتبه، البرنامج بيحاول يكتبه في خانته جوه السجل، وبعدين بيقرا الاسم تاني من نفس المكان اللي القارئ بيقرا منه. '+
+    'لو القراءة رجعت حاجة تانية، السجل ده بيترفض وما بيتكتبش عليه. حجم الملف ما بيتغيرش، والأصل ما بيتلمسش.</div>'+
+    '<div class="caption" id="sfScope">'+rows.length+' اسم من '+runs.length+' في نطاق الجدول القابل للكتابة'+(rows.length<runs.length?(' — الباقي ('+(runs.length-rows.length)+') مش جوه جدول القنوات، فمفيش كتابة آمنة عليه'):'')+'.</div>'+
+    '<div class="ctsum" id="sfSum">مفيش تعديل لسه — اكتب اسم جديد في أي خانة تحت.</div>'+
+    '<div class="ctsum" id="sfDiff" style="display:none;margin:0 0 8px"></div>'+
+    '<div class="binsearch"><input type="text" id="sfQ" placeholder="دوّر على قناة بالاسم"></div>'+
+    '<div class="ctlist" id="sfRows"></div>'+
+    '<div class="callout warn" style="margin-top:10px"><b>النسخة الجديدة مش متجربة على جهاز</b>'+
+    'البرنامج بيضمن إنه ما كتبش برة خانة الاسم وإن الأسماء اتقرت زي ما اتكتبت، لكن مفيش checksum معروف في الصيغة دي، '+
+    'فالتجربة على جهاز واحد الأول هي الفيصل. جرّب على رسيفر واحد قبل أي جهاز تاني.</div>';
+  openModal('تعديل آمن للأسماء', body, 'نزّل النسخة الجديدة', function(){
+    if(!plan||!plan.ok){ toast(plan?'فيه سجلات مرفوضة — شيلها الأول أو صحّح الاسم':'مفيش تعديل لسه'); return false; }
+    var d=new Date(), p2=function(x){ return (x<10?'0':'')+x; };
+    var stamp=d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes());
+    var name=bin.name.replace(/\.bin$/i,'')+'_names_'+stamp+'.bin';
+    binWrite(plan.out, name);
+    toast('اتعملت نسخة جديدة: '+name);
+    return true;
+  });
+  var sumEl=document.getElementById('sfSum'), diffEl=document.getElementById('sfDiff'),
+      rowsEl=document.getElementById('sfRows');
+  function shownRows(){
+    var q=state.q.trim().toLowerCase();
+    var f=rows.filter(function(r){ return !q || r.cur.toLowerCase().indexOf(q)>=0 || String(r.idx+1)===q; });
+    return {list:f.slice(0,state.limit), total:f.length};
+  }
+  function tagFor(idx){
+    if(!(idx in edits)) return '';
+    var rr=plan?plan.rows.filter(function(x){ return x.idx===idx; })[0]:null;
+    if(!rr) return '';
+    if(rr.ok) return '<span class="cttag">هيتكتب</span>';
+    return '<span class="cttag bad">مرفوض</span>';
+  }
+  function paintRows(){
+    var s=shownRows(), h='';
+    if(!s.total){ rowsEl.innerHTML='<div class="caption">مفيش اسم مطابق لـ«'+esc(state.q)+'».</div>'; return; }
+    s.list.forEach(function(r){
+      h+='<div class="ctrow"><span class="cto">'+esc(chanSafeDisp(r.cur))+' <i>('+r.len+' ب)</i></span>'+
+         '<input type="text" class="sfin" data-sfi="'+r.idx+'" value="'+esc(r.val)+'" dir="auto" '+
+         'style="flex:1 1 40%;min-width:120px;min-height:34px;background:#0b1425;border:1px solid var(--line2);border-radius:8px;padding:4px 8px;font-size:12px;color:#fff" '+
+         'aria-label="اسم جديد للقناة '+esc(r.cur)+'">'+
+         '<span id="sft'+r.idx+'">'+tagFor(r.idx)+'</span></div>';
+    });
+    if(s.total>s.list.length)
+      h+='<button type="button" class="btn btn-sec sm" id="sfMore" style="margin-top:6px">عرض '+Math.min(40,s.total-s.list.length)+' اسم كمان (فيه '+s.total+')</button>';
+    rowsEl.innerHTML=h;
+    var mb=document.getElementById('sfMore');
+    if(mb) mb.addEventListener('click',function(){ state.limit+=40; paintRows(); });
+  }
+  function paintDiff(){
+    if(!plan||!plan.rows.length){
+      diffEl.style.display='none'; diffEl.innerHTML='';
+      sumEl.innerHTML='مفيش تعديل لسه — اكتب اسم جديد في أي خانة تحت.';
+      return;
+    }
+    var okN=0, badN=0, bytes=0;
+    plan.rows.forEach(function(r){ if(r.ok){ okN++; bytes+=(r.changed||0); } else badN++; });
+    var chk=plan.check||{};
+    var res=chk.res||{};
+    sumEl.innerHTML='هيتكتب <b dir="ltr">'+okN+'</b> اسم · مرفوض <b dir="ltr">'+badN+'</b> · '+
+      'بايتات متغيرة <b dir="ltr">'+bytes+'</b> · الحجم '+
+      (res.sizeSame===false?'<b>اتغيّر ✖</b>':'زي ما هو ✔')+
+      ' · بايت برة خانة الاسم <b dir="ltr">'+(res.outside||0)+'</b>'+
+      (chk.ok?' · التحقق النهائي <b>تمام ✔</b>':(chk.err?(' · <b>'+esc(chk.err)+'</b>'):''));
+    diffEl.style.display='block';
+    diffEl.innerHTML=plan.rows.slice(0,40).map(function(r){
+      var tag=r.ok?'<span class="cttag">'+(r.truncated?'اتقص':'هيتكتب')+'</span>':'<span class="cttag bad">مرفوض</span>';
+      var note=r.ok?'':('<div class="caption" style="margin:2px 0 0">'+esc(r.err)+'</div>');
+      var shownName=r.ok?(r.truncated?(r.readBack||r.name):r.edited):r.edited;
+      return '<div class="ctrow"><span class="cto">'+esc(chanSafeDisp(r.prev||'—'))+'</span><span class="cta">←</span>'+
+        '<span class="ctn">'+esc(chanSafeDisp(shownName))+' <i dir="ltr">('+chanLen(shownName)+')</i></span>'+tag+note+'</div>';
+    }).join('')+(plan.rows.length>40?('<div class="caption">و'+(plan.rows.length-40)+' سجل كمان.</div>'):'');
+    if(sha) diffEl.insertAdjacentHTML('beforeend','<div class="caption" style="margin-top:6px">sha256 الجديد: <span dir="ltr" style="display:inline-block;max-width:100%;word-break:break-all;text-align:left">'+esc(sha)+'</span></div>');
+  }
+  function recompute(){
+    edits={};
+    rows.forEach(function(r){ var v=String(r.val).trim(); if(v && v!==r.cur) edits[r.idx]=v; });
+    var n=Object.keys(edits).length;
+    if(!n){ plan=null; sha=''; paintDiff(); paintRows(); return; }
+    plan=chanSafePlan(bin.cur, lay, edits);
+    sha='';
+    paintDiff(); paintRows();
+    if(plan.ok && plan.out && typeof binSha==='function'){
+      binSha(plan.out).then(function(s){ sha=s||''; paintDiff(); }).catch(function(){});
+    }
+  }
+  paintRows();
+  setTimeout(function(){
+    var q=document.getElementById('sfQ');
+    if(q) q.addEventListener('input',function(){ state.q=q.value; state.limit=40; paintRows(); });
+    if(rowsEl) rowsEl.addEventListener('input',function(e){
+      var inp=e.target.closest('[data-sfi]'); if(!inp) return;
+      var idx=parseInt(inp.getAttribute('data-sfi'),10);
+      var rr=rows.filter(function(x){ return x.idx===idx; })[0];
+      if(!rr) return;
+      rr.val=inp.value;
+      recompute();
+    });
+  },30);
 }
