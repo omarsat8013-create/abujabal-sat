@@ -418,9 +418,9 @@ function chanToolLen(){
     '<div class="field"><label>الطول المطلوب (حرف) — من 8 لـ 39</label>'+
       '<div class="rngrow"><input type="range" id="lenTarget" min="8" max="39" step="1" value="'+state.target+'" aria-label="الطول المطلوب بالحرف">'+
       '<input type="number" class="rngval" id="lenTargetV" min="8" max="39" step="1" value="'+state.target+'" aria-label="الطول المطلوب (كتابة)"></div></div>'+
-    '<div class="field"><label>السمك (درجة التطويل — للوضع النسخ)</label>'+
-      '<div class="rngrow"><input type="range" id="lenDeg" min="0" max="3" step="1" value="'+state.degree+'" aria-label="السمك — درجة التطويل">'+
-      '<input type="number" class="rngval" id="lenDegV" min="0" max="3" step="1" value="'+state.degree+'" aria-label="السمك — درجة التطويل (كتابة)"></div></div>'+
+    '<div class="field"><label>السمك</label>'+
+      '<div class="rngrow"><input type="range" id="lenDeg" min="0" max="3" step="1" value="'+state.degree+'" aria-label="السمك">'+
+      '<input type="number" class="rngval" id="lenDegV" min="0" max="3" step="1" value="'+state.degree+'" aria-label="السمك (كتابة)"></div></div>'+
     '<div class="ctsum" id="lenSum">—</div>'+
     '<div class="ctlist" id="lenRows"></div>';
   openModal('التطويل وتوحيد الطول',body,'طبّق على المحدد',function(){
@@ -461,10 +461,15 @@ function chanToolLen(){
     });
     /* السلايدرات: الاسم بيتغير وأنت بتسحب — بنسمع على input (مش change)
        وبنطبّق على طول مع كل حركة عشان الاسم يتحدّث تحت صباع المستخدم */
+    /* التعبئة لازم توصل لمركز المقبض بالظبط: المقبض 30px بيتحرك في (عرض-30)
+       فبنحسب التعبئة بنفس المعادلة بدل النسبة الخام */
     function setFill(el){
       if(!el) return;
       var mn=parseFloat(el.min)||0, mx=parseFloat(el.max)||100, v=parseFloat(el.value)||0;
-      el.style.setProperty('--fill', Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100))+'%');
+      var p=(v-mn)/((mx-mn)||1); p=Math.max(0,Math.min(1,p));
+      var w=el.clientWidth||0, tw=30;
+      var pct=(w>tw)?(((tw/2)+(w-tw)*p)/w*100):(p*100);
+      el.style.setProperty('--fill', pct.toFixed(3)+'%');
     }
     function applyTarget(v){
       if(!(v>=8&&v<=39)) return;
