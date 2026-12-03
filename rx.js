@@ -90,6 +90,7 @@ function viewHome(){
     '<button type="button" class="btn btn-sec" data-rx="brands">تصفح بالماركة</button>'+
     '<button type="button" class="btn btn-sec" data-rx="chips">تصفح بالمعالج</button>'+
     '<button type="button" class="btn btn-primary" data-rx="dlonly">جاهز للتحميل ('+dlc+')</button>'+
+    '<button type="button" class="btn btn-sec" data-rx="cpu">معرفة المعالج من ملف</button>'+
     '<button type="button" class="btn btn-sec" data-rx="tools">أدوات سريعة</button></div></div>';
   if(S.q.trim()){
     var res=a.filter(match);
@@ -128,12 +129,39 @@ function viewDl(){
   var arr=idx().filter(function(m){return m.dl;});
   return backBtn('الرسيفرات','home')+'<div class="card"><h2>جاهز للتحميل المباشر<span class="sub">'+arr.length+' ملف · بصمة sha256 بتتراجع قبل الحفظ</span></h2>'+list(arr)+'</div>';
 }
+function viewCpu(){
+  return backBtn('الرسيفرات','home')+'<div class="card"><h2>معرفة المعالج من الملف<span class="sub">بيشتغل على جهازك بس، الملف مابيتبعتش لأي سيرفر</span></h2>'+
+    '<label class="drop"><input type="file" id="rxCpuFile" class="hidden-input" aria-label="اختار ملف سوفت أو دامب فلاشة"><span class="t">اختار ملف السوفت أو الدامب</span>'+
+    '<span class="s">ملف كامل (.bin أو dump) لحد 32 ميجا. لو مضغوط (zip/rar) فك الضغط الأول</span></label>'+
+    '<div id="rxCpuOut"></div></div>'+
+    '<div class="callout note"><b>بيعرف إيه</b>صن بلص (Sunplus) وعلي (ALi) من بصمة البوت لودر. «متأكد» يعني لقيت البصمة نفسها، و«غالبًا» يعني بنية ناقصة، و«مش متأكد» يعني مفيش دليل كفاية ومش هخمّن. الطراز الدقيق (مثلًا 1506C أو 1506G) بيتحدد من البوردة والرقاقة.</div>';
+}
+function cpuShow(file){
+  var out=document.getElementById('rxCpuOut'); if(!out) return;
+  if(file.size>33554432){ out.innerHTML='<div class="callout warn"><b>الملف كبير</b>أقصى حجم 32 ميجا.</div>'; return; }
+  out.innerHTML='<div class="caption">بيفحص '+E(file.name)+'…</div>';
+  var fr=new FileReader();
+  fr.onerror=function(){ out.innerHTML='<div class="callout warn"><b>مقدرتش أقرأ الملف</b>جرّب تاني.</div>'; };
+  fr.onload=function(){
+    var u8=new Uint8Array(fr.result), r=self.rxDetect(u8);
+    var cls=r.confKey==='sure'?'ok':(r.confKey==='likely'?'auth':'unk');
+    var h='<div class="loader catcard"><div class="head"><span class="nm">'+E(r.famAr)+'</span><span class="catst '+cls+'">'+E(r.conf)+'</span></div>'+
+      (r.chip?'<div class="does" dir="auto">الشريحة: '+E(r.chip)+'</div>':'')+
+      '<div class="does">الملف: '+E(file.name)+' · '+E(catSize(file.size))+'</div>'+
+      '<div class="does">'+E(r.flash.text)+'</div>'+
+      r.evidence.map(function(x){ return '<div class="catsha">دليل: '+E(x)+'</div>'; }).join('')+
+      r.notes.map(function(x){ return '<div class="caption">'+E(x)+'</div>'; }).join('')+'</div>';
+    out.innerHTML=h;
+    if(typeof catShaHex==='function') catShaHex(fr.result).then(function(hx){ var d=document.getElementById('rxCpuOut'); if(d) d.insertAdjacentHTML('beforeend','<div class="catsha" dir="ltr">sha256 '+E(hx)+'</div>'); }).catch(function(){});
+  };
+  fr.readAsArrayBuffer(file);
+}
 function viewTools(){
-  var T=[['/lab','مختبر السوفت','افتح سوفت واعرف المعالج والأقسام'],['/editor','محرر القنوات','ترتيب وتعريب وتعديل ملف القنوات'],
+  var T=[['@cpu','معرفة المعالج','اختار سوفت أو دامب من جهازك واعرف المعالج'],['/lab','مختبر السوفت','افتح سوفت واعرف المعالج والأقسام'],['/editor','محرر القنوات','ترتيب وتعريب وتعديل ملف القنوات'],
     ['/convert','التحويل','تحويل ملف قنوات بين المعالجات'],['/files','ملفات الرسيفرات','الكتالوج الكامل بالبحث والعائلات'],
     ['/loaders','اللودرات','لودرات وطريقة استخدامها'],['/maint','الصيانة','دوائر وأعطال وشرح الأجزاء']];
   return backBtn('الرسيفرات','home')+'<div class="card"><h2>أدوات سريعة</h2>'+T.map(function(t){
-    return '<button type="button" class="loader rxrow" data-rx="go" data-v="'+t[0]+'"><div class="head"><span class="nm">'+t[1]+'</span></div><div class="does">'+t[2]+'</div></button>';
+    return '<button type="button" class="loader rxrow" data-rx="'+(t[0]==='@cpu'?'cpu':'go')+'" data-v="'+t[0]+'"><div class="head"><span class="nm">'+t[1]+'</span></div><div class="does">'+t[2]+'</div></button>';
   }).join('')+'</div>';
 }
 var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
@@ -175,6 +203,7 @@ function body(){
   if(s==='chip') return viewChip();
   if(s==='dl') return viewDl();
   if(s==='tools') return viewTools();
+  if(s==='cpu') return viewCpu();
   if(s==='model') return viewModel();
   return viewHome();
 }
@@ -201,6 +230,10 @@ window.rxBind=function(){
     var pos=q.selectionStart; paint(true);
     var n=document.getElementById('rxQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(x){} }
   });
+  document.addEventListener('change',function(e){
+    var f=e.target&&e.target.id==='rxCpuFile'?e.target:null;
+    if(f&&f.files&&f.files[0]) cpuShow(f.files[0]);
+  });
   document.addEventListener('click',function(e){
     var d=e.target&&e.target.closest?e.target.closest('[data-catdl]'):null;
     if(d && document.getElementById('rxRoot')){ catDownload(d.getAttribute('data-catdl')); return; }
@@ -213,6 +246,7 @@ window.rxBind=function(){
     else if(a==='chip') nav('chip',{chip:v});
     else if(a==='dlonly') nav('dl',{});
     else if(a==='tools') nav('tools',{});
+    else if(a==='cpu') nav('cpu',{});
     else if(a==='model') nav('model',{id:b.getAttribute('data-id'),tab:'soft',ch:'all'});
     else if(a==='tab'){ S.tab=v; paint(true); }
     else if(a==='ch'){ S.ch=v; paint(true); }
