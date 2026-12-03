@@ -224,18 +224,18 @@ function viewGroup(){
     ts.sort(function(a,b){ return ((b.n>0)?1:0)-((a.n>0)?1:0) || a.i-b.i; });
     h+='<div class="rxsec"><div class="rxsech">'+E(sec.n)+'</div><div class="rxgrid">';
     ts.forEach(function(x){
-      h+='<button type="button" class="btn '+(x.n?'btn-sec':'btn-ghost')+' rxb" data-rx="chip" data-v="'+E(g.k+'|'+x.t)+'"><b dir="ltr">'+E(typeLabel(x.t))+'</b><i>'+(x.n?x.n+' سجل':'0')+'</i></button>';
+      h+='<button type="button" class="btn '+(x.n?'btn-sec':'btn-ghost')+' rxb" data-rx="chip" data-v="'+E(g.k+'|'+x.t)+'"><b dir="auto">'+E(typeLabel(x.t))+'</b><i>'+(x.n?x.n+' سجل':'0')+'</i></button>';
     });
     h+='</div></div>';
   });
   var other=uniq(all.map(function(m){ return m.ptype; }).filter(function(t){ return t&&!seen[t]; }));
-  if(other.length) h+='<div class="rxsec"><div class="rxsech">أنواع تانية</div><div class="rxgrid">'+other.map(function(t){ var n=all.filter(function(m){return m.ptype===t;}).length; return '<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(g.k+'|'+t)+'"><b dir="ltr">'+E(t)+'</b><i>'+n+' سجل</i></button>'; }).join('')+'</div></div>';
+  if(other.length) h+='<div class="rxsec"><div class="rxsech">أنواع تانية</div><div class="rxgrid">'+other.map(function(t){ var n=all.filter(function(m){return m.ptype===t;}).length; return '<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(g.k+'|'+t)+'"><b dir="auto">'+E(t)+'</b><i>'+n+' سجل</i></button>'; }).join('')+'</div></div>';
   return h+'<button type="button" class="btn btn-sec sm" data-rx="chip" data-v="'+E(g.k+'|*')+'" style="margin-top:10px">كل موديلات '+E(g.ar)+' ('+all.length+')</button></div>';
 }
 function viewChip(){
   var p=String(S.chip).split('|'), g=PGBY[p[0]]||PGBY.unk, t=p[1]||'*';
   var arr=idx().filter(function(m){ return m.grp===g.k && (t==='*'||m.ptype===t); });
-  var h='<div class="card"><h2>'+E(g.ar)+(t!=='*'?' — <span dir="ltr">'+E(typeLabel(t))+'</span>':'')+'<span class="sub">'+arr.length+' سجل</span></h2>';
+  var h='<div class="card"><h2>'+E(g.ar)+(t!=='*'?' — <span dir="auto">'+E(typeLabel(t))+'</span>':'')+'<span class="sub">'+arr.length+' سجل</span></h2>';
   if(!arr.length) return h+empty('مفيش موديلات متسجلة للنوع ده لسه. الأنواع الفاضية بتتملي مع إضافة ملفات جديدة.')+'</div>';
   return h+fgrid(arr)+fbody(arr)+'</div>';
 }
@@ -371,7 +371,7 @@ function crumbs(){
 function topbar(){
   var c=crumbs();
   var h='<div class="rxtop"><div class="rxcrumbs">'+c.map(function(x,i){
-    var seg=E(x[0]);
+    var seg=E(x[0].length>30?x[0].slice(0,29)+'…':x[0]);
     return (i?'<span class="rxsep">/</span>':'')+((i===c.length-1||!x[1])?'<span class="rxhere">'+seg+'</span>':'<button type="button" class="rxcrumb" data-rx="'+x[1]+'"'+(x[2]?' data-v="'+E(x[2])+'"':'')+'>'+seg+'</button>');
   }).join('')+'</div>';
   if(S.screen!=='fix'&&S.screen!=='fault') h+=searchBox();
