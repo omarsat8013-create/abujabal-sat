@@ -476,6 +476,24 @@ body.boldtable table.grid td{font-weight:700}
 .runrow .ract{display:flex;gap:4px;flex:0 0 auto}
 .rbtn{appearance:none;background:#16233d;border:1px solid var(--line2);color:var(--txt);border-radius:6px;width:28px;height:28px;font-size:11px;line-height:1;cursor:pointer}
 .rbtn:active{background:#1e3054}
+.runrow.sel{background:#122b45;border-color:var(--teal2)}
+.runrow .rchk{width:22px;height:22px;flex:0 0 auto;accent-color:var(--teal);margin:0}
+.rbtn.rstar{background:none;border:0;color:#4b5f8a;font-size:18px;width:26px}
+.rbtn.rstar.on{color:#f6c445}
+.selbar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#0b1526;border:1px solid var(--line2);border-radius:10px;padding:8px;margin:0 0 6px;flex:0 0 auto}
+@media(max-width:430px){
+  #chRunList .runrow{gap:5px;padding:8px 6px}
+  #chRunList .runrow .ro{display:none}
+  #chRunList .rbtn{width:26px;height:26px}
+  #chRunList .rbtn.rstar{width:22px}
+  #chRunList .runrow .rl{font-size:9.5px}
+}
+.selcount{font-size:13px;font-weight:700;color:var(--teal);white-space:nowrap}
+.selacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.selacts .btn{padding:6px 9px;font-size:12px;min-height:34px}
+.selnum{width:66px!important;min-height:34px!important;text-align:center;padding:6px 4px!important;background:#0d1730;border:1px solid var(--line2);border-radius:8px;color:var(--txt);font-family:inherit;font-size:13px}
+.selnum::-webkit-outer-spin-button,.selnum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.selnum{-moz-appearance:textfield}
 .hexwrap{overflow-x:auto;border:1px solid var(--line2);border-radius:10px;background:#080f1f;padding:6px;direction:ltr}
 .hx{display:flex;align-items:center;gap:2px;direction:ltr;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1;padding:1px 0}
 .hxo{color:#64748b;width:46px;flex:0 0 46px}
@@ -781,8 +799,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.5.9';
-const APP_BUILD='v65 · 3/12/2026';
+const APP_VER='3.6.0';
+const APP_BUILD='v66 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/editor',  label:'المحرر' },
@@ -2434,6 +2452,52 @@ const BIN_FILES=[
   {g:'rl',n:'RedLine_128.bin',s:105696},
   {g:'rl',n:'RedLine_256.bin',s:105696},];
 let bin=null, binQ='', binPage=0, binFilter='', binLimit=60, binKind='ch', binTab='ch';
+/* ---- التحديد المتعدد والمفضلة (المفضلة بتتحفظ بالاسم نفسه مش برقم الصف) ---- */
+let binSel=new Set(), binSelAnchorOff=-1, binShownRuns=[];
+const FAV_KEY='ajs_fav_names_v1';
+let binFav=new Set();
+try{ const a=JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); if(Array.isArray(a)) a.forEach(x=>binFav.add(String(x))); }catch(e){}
+function binFavKey(name){ return binNorm(String(name||'')).trim(); }
+function binFavSave(){ try{ localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(binFav))); }catch(e){} }
+function binFavHas(name){ return binFav.has(binFavKey(name)); }
+function binToggleFav(off){
+  if(!bin) return;
+  const r=binRuns(bin.cur,bin.enc).find(x=>x.o===off);
+  if(!r) return;
+  const k=binFavKey(r.t);
+  if(!k) return;
+  if(binFav.has(k)) binFav.delete(k); else binFav.add(k);
+  binFavSave();
+  render();
+  toast(binFav.has(k)?('اتضاف للمفضلة: '+r.t.trim()):('اتشال من المفضلة: '+r.t.trim()));
+}
+function binSelRows(){ return Array.from(document.querySelectorAll('#chRunList [data-seloff]')); }
+function binSelCount(){
+  const el=document.getElementById('selCount');
+  if(el) el.textContent=binSel.size+' محدد من '+binShownRuns.length;
+}
+function binSelSyncDom(){
+  binSelRows().forEach(c=>{ const on=binSel.has(parseInt(c.dataset.seloff,10)); if(c.checked!==on) c.checked=on; const row=c.closest('.runrow'); if(row) row.classList.toggle('sel',on); });
+  binSelCount();
+}
+function binSelAct(k){
+  if(k==='all'){ binShownRuns.forEach(r=>binSel.add(r.o)); binSelSyncDom(); return; }
+  if(k==='none'){ binSel.clear(); binSelSyncDom(); return; }
+  if(k==='fav'){
+    let n=0;
+    binShownRuns.forEach(r=>{ if(binFavHas(r.t)){ binSel.add(r.o); n++; } });
+    binSelSyncDom();
+    toast(n?('اتحدد '+n+' من المفضلة'):'مفيش أسماء في المفضلة في القايمة دي');
+    return;
+  }
+  if(k==='up'||k==='dn'){ binSelMove(k); return; }
+  if(k==='num'){
+    const el=document.getElementById('selNum');
+    const n=parseInt(el?el.value:'',10);
+    if(!(n>=1)){ toast('اكتب رقم الخانة اللي عايز تنقل عندها'); return; }
+    binSelMove('num',n); return;
+  }
+}
 const BIN_PAGE_BYTES=768, BIN_COLS=8;
 /* ---- الترميز: UTF-8 أو ISO-8859-6 (عربي 8-بت) ---- */
 let _iso6tab=null,_iso6rev=null,_iso6ok=null;
@@ -2671,6 +2735,91 @@ function binPicker(){
     '<li><b>مش متحقق:</b> معنى باقي الحقول الرقمية، مفيش checksum معروف في الصيغة دي فمش بنتحقق من سلامة الملف بعد التعديل، ومفيش ضمان إن الملف هيشتغل على أي جهاز.</li></ol></div>';
   return h;
 }
+/* قايمة القنوات بترتيب الملف — نفس الحساب المستخدم في العرض،
+   مستخرج هنا عشان التحديد والنقل يستخدموا نفس القايمة بالظبط */
+function binChanList(b){
+  const runsAll=binRuns(b.cur,b.enc);
+  const runs=runsAll.filter(r=>binLooksName(r.t));
+  const isAr=t=>/[\u0600-\u06FF]/.test(t);
+  let firstAr=-1;
+  for(let i=0;i<runs.length;i++){ if(isAr(runs[i].t)){ firstAr=i; break; } }
+  const nArAll=runs.filter(r=>isAr(r.t)).length;
+  const leadTables=(firstAr>=8 && nArAll>=40);
+  const tableRuns=leadTables?runs.slice(0,firstAr):[];
+  let chanRunsList=leadTables?runs.slice(firstAr):runs;
+  const dbStart=(typeof chanTableStart==='function')?chanTableStart():-1;
+  const dbCnt=(typeof chanCount==='function')?chanCount():null;
+  const useTable=(dbStart>0);
+  if(useTable){ const only=runs.filter(r=>r.o>=dbStart); if(only.length>=10) chanRunsList=only; }
+  let useSeg=false;
+  if(!useTable && typeof chanSegList==='function'){
+    const seg=chanSegList(runs);
+    if(seg){ chanRunsList=seg; useSeg=true; }
+  }
+  return {runsAll,runs,isAr,firstAr,leadTables,tableRuns,chanRunsList,dbStart,dbCnt,useTable,useSeg};
+}
+/* نقل المجموعة المحددة — بيحرّك الأسماء بين الخانات، مش السجلات */
+function binSelMove(kind,num){
+  if(!bin) return;
+  const L=binChanList(bin).chanRunsList;
+  const selIdx=[]; L.forEach((r,i)=>{ if(binSel.has(r.o)) selIdx.push(i); });
+  if(!selIdx.length){ toast('مفيش اسم محدد'); return; }
+  let order=L.slice();
+  if(kind==='up'){
+    for(let k2=0;k2<selIdx.length;k2++){ const i2=selIdx[k2]; if(i2===0) continue; if(binSel.has(order[i2-1].o)) continue; const t=order[i2-1]; order[i2-1]=order[i2]; order[i2]=t; }
+  }else if(kind==='dn'){
+    for(let k2=selIdx.length-1;k2>=0;k2--){ const i2=selIdx[k2]; if(i2===order.length-1) continue; if(binSel.has(order[i2+1].o)) continue; const t=order[i2+1]; order[i2+1]=order[i2]; order[i2]=t; }
+  }else if(kind==='num'){
+    const keep=order.filter(r=>!binSel.has(r.o));
+    const moved=order.filter(r=>binSel.has(r.o));
+    const at=Math.max(0,Math.min(keep.length, num-1));
+    order=keep.slice(0,at).concat(moved, keep.slice(at));
+  }
+  let same=true;
+  for(let j=0;j<L.length;j++){ if(order[j].o!==L[j].o){ same=false; break; } }
+  if(same){ toast(kind==='up'?'المحدد فوق خلاص':'المحدد تحت خلاص'); return; }
+  const bad=[], changes=[], shorten=[], plan=[];
+  for(let j=0;j<L.length;j++){
+    const nm=order[j].t.trim();
+    if(nm===L[j].t.trim()) continue;
+    let txt=nm, sh=false;
+    if(typeof chanBest==='function'){
+      const bst=chanBest(nm,L[j].l);
+      if(!bst){ bad.push({nm,len:L[j].l}); continue; }
+      txt=bst.text; sh=!!bst.shortened;
+    }else if(!binPadTo(nm,L[j].l)){ bad.push({nm,len:L[j].l}); continue; }
+    if(sh) shorten.push({from:nm,to:txt});
+    changes.push({slot:j+1,from:L[j].t.trim(),to:txt});
+    plan.push({o:L[j].o,l:L[j].l,txt:txt});
+  }
+  if(bad.length){
+    openModal('النقل مش ممكن كده',
+      '<div class="callout bad"><b>'+bad.length+' اسم مش داخل في الخانة اللي رايح لها</b>الخانة أضيق من الاسم، والنقل بيحافظ على حجم الملف بايت بايت — فمفيش طريقة أدخّله من غير ما يتقصّر أكتر من اللازم. مفيش أي حاجة اتغيّرت.</div>'+
+      '<div class="ctlist">'+bad.slice(0,10).map(x=>'<div class="ctrow off"><span class="cto">'+esc(x.nm)+'</span><span class="cta">→</span><span class="ctn">مساحة '+x.len+' بايت</span></div>').join('')+'</div>'+
+      '<div class="caption">قصّر الأسماء الأول (أداة «تنظيف الأسماء» أو «التطويل وتوحيد الطول») وبعدين ارجع للنقل.</div>',
+      'تمام',()=>{});
+    return;
+  }
+  const preview=changes.slice(0,14).map(x=>'<div class="ctrow"><span class="cto"><i dir="ltr">#'+x.slot+'</i> '+esc(x.from)+'</span><span class="cta">←</span><span class="ctn">'+esc(x.to)+'</span></div>').join('');
+  openModal('نقل '+binSel.size+' اسم',
+    '<div class="callout warn"><b>النقل بيغيّر الأسماء في خاناتها بس</b>زي زرار ▲▼: الاسم بيتنقل لمكان اللي قبله أو بعده في الملف، والسجل نفسه (التردد وSID وغيره) مكانه ما بيتغيّرش — لأن حدود السجل لسه مش مفكوكة في العيلة دي. ولو الاسم مش داخل في الخانة اللي رايح لها، النقل بيتمنع خالص ومفيش أي بايت بيتغيّر.</div>'+
+    (shorten.length?'<div class="callout bad"><b>'+shorten.length+' اسم هيتقصّر عشان يدخل في الخانة</b>الاسم أطول من مساحة الخانة اللي رايح لها، فهيتقصّر عند الآخر زي زرار ▲▼ بالظبط. شوفهم تحت قبل ما توافق.</div>'+'<div class="ctlist">'+shorten.slice(0,10).map(x=>'<div class="ctrow off"><span class="cto">'+esc(x.from)+'</span><span class="cta">←</span><span class="ctn">'+esc(x.to)+'</span></div>').join('')+'</div>':'')+
+    '<div class="ctsum">هيتغيّر <b dir="ltr">'+changes.length+'</b> خانة</div>'+
+    '<div class="ctlist">'+preview+'</div>'+
+    (changes.length>14?'<div class="caption">وباقي '+(changes.length-14)+' خانة كمان.</div>':'')+
+    '<div class="caption">تقدر ترجّع الأصل في أي وقت بزر «رجّع الأصل».</div>',
+    'طبّق النقل',()=>{
+      const cnt=binSel.size;
+      let ok=0;
+      plan.forEach(x=>{ const pad=binPadTo(x.txt,x.l); if(pad){ bin.cur.set(pad,x.o); ok++; } });
+      binSel.clear();
+      if(!ok){ toast('مفيش حاجة اتغيّرت'); return false; }
+      toast('اتنقل '+cnt+' اسم · '+ok+' خانة اتغيّرت'+(shorten.length?(' · '+shorten.length+' اسم اتقصّر'):''));
+      render();
+      render();
+    });
+}
+
 function binEditor(){
   const b=bin, diff=binDiffList().length;
   b.diff=diff;
@@ -2704,35 +2853,19 @@ function binEditor(){
   h+='<div class="choices" id="binTabs" style="margin:14px 0 0">'+
     [['ch','قنوات الملف'],['hex','البايتات (متقدم)']].map(k=>'<button type="button" data-tab="'+k[0]+'" class="'+(binTab===k[0]?'on':'')+'">'+k[1]+'</button>').join('')+
     '</div><div class="caption">القنوات هي الصفحة الأساسية. البايتات صفحة متقدمة للفني اللي عايز يشوف الملف خام.</div>';
-  const runsAll=binRuns(b.cur,b.enc);
+  const _CL=binChanList(b);
+  const runsAll=_CL.runsAll, runs=_CL.runs, isAr=_CL.isAr;
+  const firstAr=_CL.firstAr, leadTables=_CL.leadTables, tableRuns=_CL.tableRuns;
+  let chanRunsList=_CL.chanRunsList;
+  const dbStart=_CL.dbStart, dbCnt=_CL.dbCnt, useTable=_CL.useTable, useSeg=_CL.useSeg;
   let chPart='', hexPart='';
-  const runs=runsAll.filter(r=>binLooksName(r.t));
-  const isAr=t=>/[\u0600-\u06FF]/.test(t);
-  /* لو الملف بيبدأ بجداول لاتينية (دول/أقمار/ترددات) والقنوات عربية بعدها،
-     بنفصلهم: الجداول تتشال من عرض القنوات */
-  let firstAr=-1;
-  for(let i=0;i<runs.length;i++){ if(isAr(runs[i].t)){ firstAr=i; break; } }
-  const nArAll=runs.filter(r=>isAr(r.t)).length;
-  const leadTables=(firstAr>=8 && nArAll>=40);
-  const tableRuns=leadTables?runs.slice(0,firstAr):[];
-  let chanRunsList=leadTables?runs.slice(firstAr):runs;
-  /* لو بنية الملف اتقرأت: القنوات بتبدأ من أول جدول القنوات بالظبط */
-  const dbStart=(typeof chanTableStart==='function')?chanTableStart():-1;
-  const dbCnt=(typeof chanCount==='function')?chanCount():null;
-  const useTable=(dbStart>0);
-  if(useTable){ const only=runs.filter(r=>r.o>=dbStart); if(only.length>=10) chanRunsList=only; }
-  /* لو البنية المباشرة ما اتقرأتش (مش db15S): بنكشف جدول القنوات من انتظام
-     مواضع الأسماء — بيشتغل حتى لو القنوات إنجليزي والفصل بالعربي واقع */
-  let useSeg=false;
-  if(!useTable && typeof chanSegList==='function'){
-    const seg=chanSegList(runs);
-    if(seg){ chanRunsList=seg; useSeg=true; }
-  }
   const q=binNorm(binQ);
   let shown=((binKind==='all')?runs:chanRunsList).filter(r=>!q||binNorm(r.t).indexOf(q)>=0);
   if(binKind==='ar') shown=shown.filter(r=>isAr(r.t));
   if(binKind==='en') shown=shown.filter(r=>!isAr(r.t));
+  if(binKind==='fav') shown=shown.filter(r=>binFavHas(r.t));
   const LIM=Math.max(40,binLimit);
+  binShownRuns=shown;
   const nAr=runs.filter(r=>isAr(r.t)).length, nEn=runs.length-nAr;
   if(dbCnt){
     chPart+='<div class="card" id="chStructCard"><h2>بنية الملف<span class="sub">مقروءة من ترويسة الملف نفسها — الأعداد دي مش تخمين</span></h2>'+
@@ -2771,7 +2904,7 @@ function binEditor(){
     ((!useSeg&&leadTables)?'<div class="callout note"><b>الملف ده بيبدأ بجداول مش قنوات</b>أول '+tableRuns.length+' اسم في الملف هما أسماء دول/أقمار/ترددات (زي Germany و Spain و Nilesat). البرنامج بيعرض القنوات بس من غير الجداول دي. عايز تشوفها؟ اضغط «كل الأسماء».</div>':'')+
     '<div class="binsearch"><input type="text" id="binQ" placeholder="ابحث باسم القناة (عربي أو إنجليزي)" value="'+esc(binQ)+'"></div>'+
     '<div class="choices" id="binKind" style="margin:0 0 10px">'+
-      [['ch','قنوات الملف'],['all','كل الأسماء'],['ar','عربي'],['en','إنجليزي']].map(k=>'<button type="button" data-kind="'+k[0]+'" class="'+(binKind===k[0]?'on':'')+'">'+k[1]+'</button>').join('')+
+      [['ch','قنوات الملف'],['all','كل الأسماء'],['ar','عربي'],['en','إنجليزي'],['fav','⭐ المفضلة']].map(k=>'<button type="button" data-kind="'+k[0]+'" class="'+(binKind===k[0]?'on':'')+'">'+k[1]+'</button>').join('')+
     '</div>';
   chPart+='<div class="card" id="chToolsCard"><h2>أدوات أسماء القنوات<span class="sub">كلها بتعدّل خانات الأسماء بس — حجم الملف ما يتغيرش ولا بايت</span></h2>'+
     (typeof chanStatsHtml==='function'?chanStatsHtml():'')+
@@ -2783,16 +2916,29 @@ function binEditor(){
       '<button type="button" class="btn btn-ghost sm" data-ct="stats">عدّادات الملف</button>'+
     '</div>'+
     '<div class="caption">القاموس جوه البرنامج (من إعدادنا) وحد الأحرف الافتراضي '+(typeof chanMaxChars==='function'?chanMaxChars():32)+' حرف. التطويل والتنظيف مش بيغيّروا حروف الاسم، والتعريب بيكتب الاسم العربي في نفس خانة الاسم.</div></div>';
-  chPart+='<div class="runlist" id="chRunList">';
+  chPart+='<div class="runlist" id="chRunList"><div class="selbar" id="selBar">'+
+      '<div class="selcount" id="selCount">'+binSel.size+' محدد من '+shown.length+'</div>'+
+      '<div class="selacts">'+
+        '<button type="button" class="btn btn-sec sm" data-selb="all">تحديد الكل</button>'+
+        '<button type="button" class="btn btn-ghost sm" data-selb="none">إلغاء</button>'+
+        '<button type="button" class="btn btn-sec sm" data-selb="fav">⭐ المفضلة</button>'+
+        '<button type="button" class="btn btn-sec sm" data-selb="up">▲ فوق</button>'+
+        '<button type="button" class="btn btn-sec sm" data-selb="dn">▼ تحت</button>'+
+        '<input type="number" class="selnum" id="selNum" min="1" max="'+shown.length+'" placeholder="رقم" aria-label="رقم الخانة اللي هتنقل عندها">'+
+        '<button type="button" class="btn btn-sec sm" data-selb="num">انقل لرقم</button>'+
+      '</div></div>';
   if(!runs.length){
     chPart+='<div class="caption">البرنامج ملقاش أسماء مقروءة في الملف ده. ممكن يكون مشفّر أو بصيغة تانية، وفي الحالة دي استخدم تبويب البايتات.</div>';
   }else if(!shown.length){
     chPart+='<div class="caption">مفيش اسم مطابق لـ«'+esc(binQ)+'». جرّب كلمة تانية.</div>';
   }else{
     shown.slice(0,LIM).forEach((r,idx)=>{
-      chPart+='<div class="runrow"><span class="rno" dir="ltr">'+(idx+1)+'</span><span class="ro" dir="ltr">'+r.o.toString(16).toUpperCase().padStart(6,'0')+'</span>'+
+      const isFav=binFavHas(r.t);
+      chPart+='<div class="runrow'+(binSel.has(r.o)?' sel':'')+'"><input type="checkbox" class="rchk" data-seloff="'+r.o+'" data-selname="'+esc(r.t.trim())+'"'+(binSel.has(r.o)?' checked':'')+' aria-label="تحديد '+esc(r.t.trim())+'">'+
+        '<span class="rno" dir="ltr">'+(idx+1)+'</span><span class="ro" dir="ltr">'+r.o.toString(16).toUpperCase().padStart(6,'0')+'</span>'+
         '<button type="button" class="rt" data-run="'+r.o+'" data-runl="'+r.l+'">'+esc(r.t.trim())+'</button><span class="rl">'+r.l+' ب</span>'+
-        '<span class="ract"><button type="button" class="rbtn" data-mv="up" data-run="'+r.o+'" title="حرّك لفوق" aria-label="حرّك لفوق">▲</button>'+
+        '<span class="ract"><button type="button" class="rbtn rstar'+(isFav?' on':'')+'" data-fav="'+r.o+'" title="'+(isFav?'شيل من المفضلة':'ضيف للمفضلة')+'" aria-label="'+(isFav?'شيل من المفضلة':'ضيف للمفضلة')+'">'+(isFav?'★':'☆')+'</button>'+
+        '<button type="button" class="rbtn" data-mv="up" data-run="'+r.o+'" title="حرّك لفوق" aria-label="حرّك لفوق">▲</button>'+
         '<button type="button" class="rbtn" data-mv="dn" data-run="'+r.o+'" title="حرّك لتحت" aria-label="حرّك لتحت">▼</button></span></div>';
     });
     if(shown.length>LIM) chPart+='<button type="button" class="btn btn-sec sm" data-b="more" style="margin-top:8px">عرض '+Math.min(80,shown.length-LIM)+' اسم كمان (فيه '+shown.length+')</button>';
@@ -2975,11 +3121,36 @@ function bindBin(){
   if(kb) kb.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(btn){ binKind=btn.dataset.kind; render(); } });
   const q=$('#binQ');
   if(q) q.addEventListener('input',()=>{ binQ=q.value; render(); const q2=$('#binQ'); if(q2){ q2.focus(); try{ q2.setSelectionRange(q2.value.length,q2.value.length); }catch(e){} } });
+  if(v&&!v.dataset.binChg){
+    v.dataset.binChg='1';
+    v.addEventListener('change',e=>{
+      const c=e.target.closest('[data-seloff]');
+      if(!c) return;
+      const off=parseInt(c.dataset.seloff,10);
+      const boxes=binSelRows();
+      const i=boxes.indexOf(c);
+      if(e.shiftKey && binSelAnchorOff>=0){
+        const a0=boxes.findIndex(x=>parseInt(x.dataset.seloff,10)===binSelAnchorOff);
+        if(a0>=0 && i>=0){
+          const lo=Math.min(a0,i), hi=Math.max(a0,i);
+          for(let k=lo;k<=hi;k++){ binSel.add(parseInt(boxes[k].dataset.seloff,10)); boxes[k].checked=true; const rw=boxes[k].closest('.runrow'); if(rw) rw.classList.add('sel'); }
+          binSelAnchorOff=off; binSelCount(); return;
+        }
+      }
+      if(c.checked) binSel.add(off); else binSel.delete(off);
+      const rw=c.closest('.runrow'); if(rw) rw.classList.toggle('sel',c.checked);
+      binSelAnchorOff=off; binSelCount();
+    });
+  }
   if(v&&!v.dataset.binBound){
     v.dataset.binBound='1';
     v.addEventListener('click',e=>{
       const tb=e.target.closest('[data-tab]');
       if(tb){ binTab=tb.dataset.tab; render(); return; }
+      const fb=e.target.closest('[data-fav]');
+      if(fb){ binToggleFav(parseInt(fb.dataset.fav,10)); return; }
+      const sb=e.target.closest('[data-selb]');
+      if(sb){ binSelAct(sb.dataset.selb); return; }
       const mv=e.target.closest('[data-mv]');
       if(mv){ binMoveName(parseInt(mv.dataset.run,10), mv.dataset.mv==='up'?-1:1); return; }
       const by=e.target.closest('[data-byte]');
@@ -3172,7 +3343,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v65';
+var AJS_BUILD='v66';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
