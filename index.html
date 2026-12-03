@@ -551,11 +551,23 @@ body.boldtable table.grid td{font-weight:700}
 .rxrow{display:block;width:100%;text-align:right;cursor:pointer;margin-bottom:8px;color:var(--txt);font:inherit}
 .rxrow:hover{border-color:var(--teal2)}
 .rxtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rxstart{display:flex;flex-direction:column;gap:8px;margin:10px 0 8px}
+.rxbig{align-items:flex-start;text-align:right;flex-direction:column;gap:2px;padding:12px 14px}
+.rxbig b{font-size:15px}
+.rxbig i{font-style:normal;font-size:11.5px;opacity:.75}
 .rxgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rxb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;text-align:center}
 .rxb b{color:var(--gold);font-size:14px;overflow-wrap:anywhere}.rxb i{font-style:normal;font-size:11.5px;color:var(--mut)}
 .rxmeta,.rxsecs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .rxtabs{flex-wrap:wrap}
+.rxol{margin:6px 2px 0;padding-inline-start:18px;font-size:13px;line-height:1.7;color:var(--tx)}
+.rxol li{margin-bottom:4px}
+.rxstep{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.rxstep .n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--teal);color:#04211f;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.rxstep .d{font-size:13.5px;line-height:1.6;color:var(--tx)}
+.rxstep .ok{font-size:12px;color:#5ee6a8;margin-top:3px}
+.rxstep .no{font-size:12px;color:#f5a97f;margin-top:3px}
+.verbadge{font-size:10.5px;border:1px solid var(--line2);color:var(--mut);border-radius:999px;padding:2px 8px;margin-inline-start:6px;white-space:nowrap}
 .rxsec{margin:12px 0 4px}.rxsech{font-size:12.5px;color:var(--teal);font-weight:700;margin:0 2px 6px;direction:ltr;text-align:right}
 </style>
 </head>
@@ -754,10 +766,12 @@ function viewFiles(){
   const d=catData()||{};
   const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account').length;
   const dlc=all.filter(r=>r.dl).length;
-  const head='<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
+  const head='<div class="callout note"><b>ده كتالوج الملفات المسطّح</b>للبحث السريع في كل الملفات. التقسيم بالمعالج والماركة والأعطال في تاب <b>الرسيفرات</b>.'+
+    '<button type="button" class="btn btn-sec sm" style="margin-top:8px" onclick="go(\'/rx\')">افتح الرسيفرات</button></div>'+
+    '<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
     'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الملفات اللي عليها زر «حمّل الملف» محفوظة عندنا على أرشيف الإنترنت '+
     '(نسخة منقولة من مصادرها العامة)، والباقي بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
-    '<div class="card"><h2>ملفات الرسيفرات<span class="sub">'+
+    '<div class="card"><h2>كتالوج الملفات<span class="sub">'+
       (all.length?(all.length+' ملف من مصادرها — '+alive+' لينك شغال و'+acc+' محتاج حساب'+(dlc?(' · '+dlc+' للتحميل المباشر'):'')):'الكتالوج لسه ما اتحمّلش')+
       (d.generated?(' — تحديث '+esc(d.generated)):'')+'</span></h2>'+
     '<div class="binsearch"><input type="text" id="catQ" placeholder="اكتب الموديل أو المعالج (مثال: 1506 أو GX6605S أو Tiger)" value="'+esc(catQ)+'" aria-label="بحث في ملفات الرسيفرات"></div>'+
@@ -1024,8 +1038,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.6.9';
-const APP_BUILD='v75 · 3/12/2026';
+const APP_VER='3.7.0';
+const APP_BUILD='v76 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -1036,7 +1050,7 @@ const TABS=[
   { path:'/maint',   label:'الصيانة' },
   { path:'/sim',     label:'القياسات والاختبارات' },
   { path:'/updates', label:'التحديثات' },
-  { path:'/files',   label:'ملفات الرسيفرات' },
+  { path:'/files',   label:'كتالوج الملفات' },
   { path:'/convert', label:'التحويل' },
   { path:'/about',   label:'حول البرنامج' },
 ];
@@ -3576,7 +3590,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v75';
+var AJS_BUILD='v76';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3627,6 +3641,14 @@ function ajsApply(v, force){
   setTimeout(function(){ location.replace(u); }, 150);
   return true;
 }
+function ajsForceReload(){
+  toast('بحدّث نسخة الجهاز… ('+APP_VER+' · '+APP_BUILD+')');
+  AJS_UPDATING=true;
+  ajsPurge();
+  var u=location.pathname+'?v='+encodeURIComponent(AJS_BUILD)+'-'+Date.now()+(location.hash||'');
+  setTimeout(function(){ location.replace(u); }, 250);
+  return true;
+}
 function ajsCheckUpdate(manual){
   ajsLoadRemoteVersion(function(v){
     if(!v){ if(manual) toast('مش قادر أوصل للسيرفر، اتأكد من النت وجرب تاني'); return; }
@@ -3634,7 +3656,8 @@ function ajsCheckUpdate(manual){
     if(remote<=local){
       ajsSetTries(v.build, 0); ajsMarkChip('⟳ تحديث');
       if(remote<local){ try{ console.warn('[update] server build',v.build,'is behind local',AJS_BUILD); }catch(e){} }
-      if(manual) toast('أنت على أحدث نسخة: '+APP_VER+' · '+APP_BUILD);
+      /* مفيش نسخة أحدث: الزرار بيعمل تحديث قسري (يمسح الـSW والكاش ويعيد التحميل) بدل رسالة «أنت على أحدث نسخة» */
+      if(manual) ajsForceReload();
       return;
     }
     if(manual) toast('فيه نسخة أحدث ('+v.ver+' · '+v.build+')، جاري التحديث…');
@@ -3671,8 +3694,9 @@ $('#tabs').addEventListener('click',e=>{
 })();
 </script>
 <script src="catalog.js?v=1"></script>
+<script src="faults.js?v=1"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=3"></script>
+<script src="rx.js?v=4"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>
