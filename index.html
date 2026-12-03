@@ -579,6 +579,7 @@ body.boldtable table.grid td{font-weight:700}
 .rxempty:hover{border-color:var(--teal2);color:var(--txt)}
 .rxempty .cnt{border:1px solid var(--line2);border-radius:999px;padding:1px 8px;font-size:11px}
 .rxempgrid{display:flex;flex-direction:column;gap:6px}
+.rxphoto{border:1px dashed var(--line2);border-radius:10px;color:var(--mut);font-size:12px;text-align:center;padding:14px 8px;margin:6px 2px}
 .rxsec{margin:12px 0 4px}.rxsech{font-size:12.5px;color:var(--teal);font-weight:700;margin:0 2px 6px;direction:ltr;text-align:right}
 </style>
 </head>
@@ -1051,8 +1052,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.1';
-const APP_BUILD='v77 · 3/12/2026';
+const APP_VER='3.7.2';
+const APP_BUILD='v78 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3603,7 +3604,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v77';
+var AJS_BUILD='v78';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3708,8 +3709,9 @@ $('#tabs').addEventListener('click',e=>{
 </script>
 <script src="catalog.js?v=1"></script>
 <script src="faults.js?v=2"></script>
+<script src="remotes.js?v=1"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=5"></script>
+<script src="rx.js?v=6"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>

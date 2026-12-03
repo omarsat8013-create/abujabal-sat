@@ -33,7 +33,7 @@ var BR=[ /* [regex, EN, AR] — بالترتيب: الأخص الأول */
   [/neosat/i,'Neosat','نيو سات']
 ];
 var FAMN={sunplus:'صن بلص',daky:'داكي',montage:'مونتاج',vanilla:'فانيلا',ali:'علي',gx:'جي اكس',other:'غير محدد'};
-var S={grp:'',screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24,fk:'soft',fq:'',sec:''};
+var S={grp:'',screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24,fk:'soft',fq:'',sec:'',rmq:'',remk:'rx'};
 /* تقسيم المعالجات بترتيب مصراوي سات (قسم «الريسيفرات» في المنتدى: جي اكس ← صن بلص ← علي ← مونتاج ← نوفاتيك ← هاي سيلكون ← TDX).
    مصراوي بيقسّم الأنواع من تحت: «Sunplus 1506 HD» و«1507 HD» و«1512 HD» والكومبو والأجهزة الجديدة (2517D / 2517 / 2507 / 2569)،
    ونوع المعالج بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في موسوعة الريسيفرات على صفحة كل جهاز. */
@@ -172,10 +172,17 @@ function viewHome(){
   if(S.q.trim()){
     var res=a.filter(match);
     h+='<div class="card"><h2>نتيجة البحث<span class="sub">'+res.length+' سجل</span></h2>'+list(res)+'</div>';
+    var rr=remSearch(S.q), rn=rr.codes.length+rr.devs.length;
+    if(rn){
+      h+='<div class="card"><h2>من بدائل الريموت<span class="sub">'+rn+' نتيجة</span></h2>';
+      rr.codes.slice(0,2).forEach(function(c){ h+=remCodeCard(c); });
+      rr.devs.slice(0,3).forEach(function(o){ h+=remDevCard(o); });
+      h+='<button type="button" class="btn btn-sec sm" data-rx="remq" data-v="'+E(S.q)+'" style="margin-top:6px">افتح كل نتايج الريموت ('+rn+')</button></div>';
+    }
     return h;
   }
   h+='<div class="card"><h2>أقسام الرسيفرات<span class="sub">كل قسم بيفتح لوحده</span></h2><div class="rxgrid">'+
-    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد'],['arb','المهندسين العرب','تحت الإضافة']]
+    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['rem','بدائل الريموت',remData().codes.length+' كود متعدد · '+remData().groups.length+' مجموعة · بحث بالكود أو الجهاز'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد'],['arb','المهندسين العرب','تحت الإضافة']]
     .map(function(x){ return '<button type="button" class="btn btn-sec rxb" data-rx="sec" data-v="'+x[0]+'"><b>'+E(x[1])+'</b><i>'+E(x[2])+'</i></button>'; }).join('')+'</div></div>';
   var recent=a.slice().sort(function(x,y){ return String(y.date).localeCompare(String(x.date))||(y.dl-x.dl); });
   h+='<div class="card"><h2>الأحدث<span class="sub">آخر ما اتضاف للكتالوج (التحميل المباشر الأول)</span></h2>'+list(recent.slice(0,8))+'</div>';
@@ -360,6 +367,7 @@ function crumbs(){
   else if(s==='grp'){ var g=PGBY[S.grp]||PGBY.unk; c.push(['المعالجات','chips','']); c.push([g.ar,'','']); }
   else if(s==='chip'){ var p=String(S.chip).split('|'), g2=PGBY[p[0]]||PGBY.unk, t=p[1]||'*'; c.push(['المعالجات','chips','']); c.push([g2.ar,'grp',g2.k]); c.push([t!=='*'?typeLabel(t):'كل الموديلات','','']); }
   else if(s==='model'){ var m=byId(S.id); if(m){ c.push(['المعالجات','chips','']); c.push([PGBY[m.grp].ar,'grp',m.grp]); if(m.ptype) c.push([typeLabel(m.ptype),'chip',m.grp+'|'+m.ptype]); c.push([m.name,'','']); } }
+  else if(s==='rem') c.push(['بدائل الريموت','','']);
   else if(s==='dl') c.push(['جاهز للتحميل','','']);
   else if(s==='tools') c.push(['أدوات سريعة','','']);
   else if(s==='cpu') c.push(['معرفة المعالج من ملف','','']);
@@ -374,8 +382,70 @@ function topbar(){
     var seg=E(x[0].length>30?x[0].slice(0,29)+'…':x[0]);
     return (i?'<span class="rxsep">/</span>':'')+((i===c.length-1||!x[1])?'<span class="rxhere">'+seg+'</span>':'<button type="button" class="rxcrumb" data-rx="'+x[1]+'"'+(x[2]?' data-v="'+E(x[2])+'"':'')+'>'+seg+'</button>');
   }).join('')+'</div>';
-  if(S.screen!=='fix'&&S.screen!=='fault') h+=searchBox();
+  if(S.screen!=='fix'&&S.screen!=='fault'&&S.screen!=='rem') h+=searchBox();
   return h+'</div>';
+}
+/* ===== بدائل الريموت ===== */
+function remData(){ return self.AJS_REMOTES||{schema:1,th:{},codes:[],groups:[],pairs:[]}; }
+function remTh(id){ return (remData().th||{})[id]||{f:'مصراوي سات',u:'',t:id}; }
+function remSrcL(id){ var t=remTh(id); return '<div class="caption">المصدر: '+E(t.f)+' — <a href="'+E(t.u)+'" target="_blank" rel="noopener">'+E(t.t)+'</a></div>'; }
+function remSearch(q){
+  var R=remData(), w=cl(q).toLowerCase().split(/\s+/).filter(Boolean);
+  function has(s){ var h=cl(s).toLowerCase(); for(var i=0;i<w.length;i++) if(h.indexOf(w[i])<0) return false; return true; }
+  var codes=R.codes.filter(function(c){ return c.c===String(q).trim()||c.d.some(has); });
+  var devs=[];
+  function find(name){ for(var i=0;i<devs.length;i++) if(devs[i].name===name) return devs[i]; var o={name:name,mates:[],alts:[],codes:[]}; devs.push(o); return o; }
+  R.groups.forEach(function(g){ g.d.forEach(function(d){ if(has(d)) find(d).mates.push(g); }); });
+  R.pairs.forEach(function(p){ p.w.forEach(function(d){ if(has(d)) find(d).alts.push(p); }); });
+  R.codes.forEach(function(c){ c.d.forEach(function(d){ if(has(d)) find(d).codes.push(c); }); });
+  return {codes:codes,devs:devs};
+}
+function remCodeCard(c){
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود <span dir="ltr">'+E(c.c)+'</span></span><span class="badge">'+c.d.length+' جهاز</span></div>'+
+  '<div class="does">'+c.d.map(E).join(' · ')+'</div>'+(c.note?'<div class="caption">'+E(c.note)+'</div>':'')+remSrcL(c.s)+'</div>';
+}
+function remGroupCard(g){
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(g.n)+'</span><span class="badge">'+g.d.length+' جهاز</span></div>'+
+  '<div class="does">'+g.d.map(E).join(' · ')+'</div>'+(g.note?'<div class="caption">'+E(g.note)+'</div>':'')+remSrcL(g.s)+'</div>';
+}
+function remPairCard(p){
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(p.r)+'</span></div>'+
+  '<div class="does">بيشتغل بديل على: '+p.w.map(E).join(' · ')+'</div>'+(p.note?'<div class="caption">'+E(p.note)+'</div>':'')+remSrcL(p.s)+'</div>';
+}
+function remDevCard(o){
+  var h='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(o.name)+'</span>'+(o.codes.length?'<span class="badge">كود المتعدد: '+o.codes.map(function(c){return E(c.c);}).join(' · ')+'</span>':'')+'</div>';
+  h+='<div class="rxphoto">مفيش صورة موثقة لسه</div>';
+  if(o.alts.length) h+='<div class="does"><b>الريموت البديل:</b> '+o.alts.map(function(p){return E(p.r);}).join(' · ')+'</div>';
+  if(o.mates.length){
+    var mem=[]; o.mates.forEach(function(g){ g.d.forEach(function(d){ if(d!==o.name&&mem.indexOf(d)<0) mem.push(d); }); });
+    h+='<div class="does"><b>ريموت واحد مع ('+mem.length+' جهاز):</b> '+mem.slice(0,14).map(E).join(' · ')+(mem.length>14?' · وكمان '+(mem.length-14):'')+'</div>';
+  }
+  if(o.codes.length) h+='<div class="does"><b>كود الريموت المتعدد:</b> '+o.codes.map(function(c){return E(c.c)+(c.note?' — '+E(c.note):'');}).join(' · ')+'</div>';
+  var srcs=[]; o.mates.forEach(function(g){if(srcs.indexOf(g.s)<0)srcs.push(g.s);}); o.alts.forEach(function(p){if(srcs.indexOf(p.s)<0)srcs.push(p.s);}); o.codes.forEach(function(c){if(srcs.indexOf(c.s)<0)srcs.push(c.s);});
+  h+=srcs.map(remSrcL).join('');
+  return h+'</div>';
+}
+function viewRem(){
+  var R=remData();
+  var h='<div class="card"><h2>بدائل الريموت<span class="sub">'+R.codes.length+' كود متعدد · '+R.groups.length+' مجموعة تشابه · '+R.pairs.length+' بديل موثق — مفيش تأليف</span></h2>'+
+    '<div class="binsearch"><input type="text" id="rxRemQ" placeholder="اكتب الكود أو اسم الجهاز أو الماركة (مثال: 137 · ترومان 250 · كيوماكس)" value="'+E(S.rmq||'')+'" aria-label="بحث في بدائل الريموت"></div>'+
+    '<div class="choices rxtabs">'+[['rx','رسيفرات'],['tv','شاشات']].map(function(x){ return '<button type="button" data-rx="remk" data-v="'+x[0]+'" class="'+(S.remk===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div>';
+  if(S.remk==='tv') return h+empty('لسه مفيش بيانات شاشات موثقة متسجلة. أي شاشة هتتضاف هنا بمصدرها الموثق زي الرسيفرات بالظبط — مفيش تأليف ولا تخمين.')+'</div>';
+  var q=cl(S.rmq||'').trim();
+  if(q){
+    var r=remSearch(q), n=r.codes.length+r.devs.length;
+    if(!n) return h+empty('مفيش نتيجة مطابقة لـ «'+E(q)+'» في البيانات الموثقة. جرّب اسم أو موديل أو كود تاني.')+'</div>';
+    r.codes.forEach(function(c){ h+=remCodeCard(c); });
+    r.devs.forEach(function(o){ h+=remDevCard(o); });
+    return h+'<div class="caption">'+n+' نتيجة — كل واحدة بمصدرها الموثق.</div></div>';
+  }
+  h+='<div class="rxsec"><div class="rxsech">أكواد الريموت المتعدد ('+R.codes.length+')</div>';
+  R.codes.forEach(function(c){ h+=remCodeCard(c); });
+  h+='</div><div class="rxsec"><div class="rxsech">مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد</div>';
+  R.groups.forEach(function(g){ h+=remGroupCard(g); });
+  h+='</div><div class="rxsec"><div class="rxsech">ريموتات بديلة موثقة ('+R.pairs.length+')</div>';
+  R.pairs.forEach(function(p){ h+=remPairCard(p); });
+  return h+'</div></div>';
 }
 function body(){
   var s=S.screen;
@@ -390,6 +460,7 @@ function body(){
   if(s==='model') return viewModel();
   if(s==='fix') return viewFix();
   if(s==='fault') return viewFault();
+  if(s==='rem') return viewRem();
   if(s==='soon') return viewSoon();
   return viewHome();
 }
@@ -418,7 +489,10 @@ window.rxBind=function(){
       var n=document.getElementById('rxQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(x){} } return; }
     var f2=e.target&&e.target.closest?e.target.closest('#rxFixQ'):null;
     if(f2){ S.fq=f2.value; var p2=f2.selectionStart; paint(true);
-      var m2=document.getElementById('rxFixQ'); if(m2){ m2.focus(); try{ m2.setSelectionRange(p2,p2); }catch(x){} } }
+      var m2=document.getElementById('rxFixQ'); if(m2){ m2.focus(); try{ m2.setSelectionRange(p2,p2); }catch(x){} } return; }
+    var f3=e.target&&e.target.closest?e.target.closest('#rxRemQ'):null;
+    if(f3){ S.rmq=f3.value; var p3=f3.selectionStart; paint(true);
+      var m3=document.getElementById('rxRemQ'); if(m3){ m3.focus(); try{ m3.setSelectionRange(p3,p3); }catch(x){} } }
   });
   document.addEventListener('change',function(e){
     var f=e.target&&e.target.id==='rxCpuFile'?e.target:null;
@@ -446,7 +520,10 @@ window.rxBind=function(){
     else if(a==='fk'){ S.fk=v; paint(true); }
     else if(a==='fix') nav('fix',{fq:''});
     else if(a==='fault') nav('fault',{id:v});
-    else if(a==='sec'){ if(v==='fix') nav('fix',{fq:''}); else nav('soon',{sec:v}); }
+    else if(a==='sec'){ if(v==='fix') nav('fix',{fq:''}); else if(v==='rem') nav('rem',{}); else nav('soon',{sec:v}); }
+    else if(a==='rem') nav('rem',{});
+    else if(a==='remq') nav('rem',{rmq:v});
+    else if(a==='remk'){ S.remk=v; paint(true); }
     else if(a==='go'){ if(typeof go==='function') go(v); }
     else if(a==='back'){ var p=stack.pop(); if(p){ for(var k in p) S[k]=p[k]; paint(); } else nav('home',{}); }
   });
