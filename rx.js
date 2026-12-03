@@ -414,7 +414,10 @@ function remSearch(q,kind){
   function has(s){ var h=cl(s).toLowerCase(); for(var i=0;i<w.length;i++) if(h.indexOf(w[i])<0) return false; return true; }
   function inKind(r){ return kind?((!!r.tv)===tv):true; }
   var codes=R.codes.filter(function(c){ return inKind(c)&&(c.c===String(q).trim()||c.d.some(has)); });
-  var brands=tv?[]:(R.brand_codes||[]).filter(function(bc){ return has(bc.b)||(String(q).trim().length===3&&bc.cs.indexOf(String(q).trim())>=0); });
+  function arN(s){ return cl(s).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').toLowerCase(); }
+  var qAr=arN(q), wAr=qAr.split(/\s+/).filter(Boolean);
+  function hasAr(s){ var h=arN(s); for(var i=0;i<wAr.length;i++) if(h.indexOf(wAr[i])<0) return false; return wAr.length>0; }
+  var brands=tv?[]:(R.brand_codes||[]).filter(function(bc){ return has(bc.b)||(bc.ar&&hasAr(bc.ar))||(String(q).trim().length===3&&bc.cs.indexOf(String(q).trim())>=0); });
   var devs=[];
   function find(name){ for(var i=0;i<devs.length;i++) if(devs[i].name===name) return devs[i]; var o={name:name,mates:[],alts:[],codes:[]}; devs.push(o); return o; }
   if(!tv) R.groups.forEach(function(g){ g.d.forEach(function(d){ if(has(d)) find(d).mates.push(g); }); });
@@ -424,7 +427,7 @@ function remSearch(q,kind){
 }
 function remSrcBrandOmar(b){ return '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص '+b.p+'</div>'; }
 function remBrandCard(b){
-  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود ماركة — <span dir="ltr">'+E(b.b)+'</span></span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود ماركة — <span dir="ltr">'+E(b.b)+'</span>'+(b.ar?' <span class="caption">'+E(b.ar)+'</span>':'')+'</span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
   '<div class="does" dir="ltr">'+b.cs.map(E).join(' · ')+'</div>'+remSrcBrandOmar(b)+'</div>';
 }
 function remCodeCard(c){
