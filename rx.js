@@ -124,12 +124,15 @@ function fbody(arr){
   var sub=arr.filter(function(m){ return k==='soft'?isSoft(m.r):(k==='dump'?isDump(m.r):(k==='chan'?isChan(m.r):false)); });
   return '<div class="rxsec"><div class="rxsech">'+E(FTN[k]||'')+'</div>'+(sub.length?list(sub):empty(fempty(k)))+'</div>';
 }
+function hasDirect(r){ return (typeof ajsHasDirect==='function')?ajsHasDirect(r):!!(r&&(r.dl||(r.dls&&r.dls.length))); }
+function directCount(){ return (typeof ajsDirectCount==='function')?ajsDirectCount():(recs().filter(hasDirect).length); }
+function catalogTotal(){ return (typeof ajsCatalogTotal==='function')?ajsCatalogTotal():recs().length; }
 function build(){
   var all=recs(), out=[], i;
   for(i=0;i<all.length;i++){
     var r=all[i], b=brandOf(r), t=title(r), pc=procOf(r);
     out.push({r:r,id:r.id,name:t,brand:b.k,brandAr:b.ar,chip:(r.chip&&r.chip!=='unknown')?r.chip:'',fam:r.family||'other',
-      grp:pc.g,ptype:pc.t,dl:!!r.dl,date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+pc.t+' '+PGBY[pc.g].ar+' '+(r.models||[]).join(' ')).toLowerCase()});
+      grp:pc.g,ptype:pc.t,dl:hasDirect(r),date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+pc.t+' '+PGBY[pc.g].ar+' '+(r.models||[]).join(' ')).toLowerCase()});
   }
   _idx=out; return out;
 }
@@ -172,7 +175,7 @@ function searchBox(){
 function viewHome(){
   var a=idx(), dlc=a.filter(function(m){return m.dl;}).length;
   var vb=''; try{ var bv=(typeof AJS_BUILD!=='undefined'?AJS_BUILD:''); var vv=(typeof APP_VER!=='undefined'?APP_VER:''); if(bv||vv) vb='<span class="verbadge" dir="ltr">'+E(bv+(vv?' · '+vv:''))+'</span>'; }catch(e){}
-  var h='<div class="card"><h2>الرسيفرات'+vb+'<span class="sub">'+a.length+' سجل · '+dlc+' للتحميل المباشر جوه البرنامج</span></h2>'
+  var h='<div class="card"><h2>الرسيفرات'+vb+'<span class="sub">'+a.length+' سجل · '+dlc+' للتحميل المباشر جوه البرنامج</span></h2>'+
     '<div class="rxstart">'+
     '<button type="button" class="btn btn-primary rxbig" data-rx="chips"><b>تصفح بالمعالج</b><i>ابدأ من <span dir="ltr">GX / Sunplus / ALI</span> — التقسيم الرسمي</i></button>'+
     '<button type="button" class="btn btn-ghost rxbig" data-rx="brands"><b>تصفح بالماركة</b><i>ابدأ من اسم الجهاز <span dir="ltr">(Tiger · Truman · Qmax …)</span></i></button></div>'+
@@ -324,7 +327,7 @@ function chHay(r){ return cl(((r.models||[]).join(' '))+' '+((r.files||[]).join(
 var CHKEYS={ar:['عرب','arabic'],en:['انجل','إنجل','انجليزي','english'],isl:['اسلام','إسلام','مسلم','moslem','muslim','islam'],chr:['مسيح','christian'],nile:['نايل','nile'],mob:['متحرك','متحركة','متحركه','mobile']};
 function chPass(r,f){
   if(!f||f==='all') return true;
-  if(f==='dl') return !!(r.dl||(r.dls&&r.dls.length));
+  if(f==='dl') return hasDirect(r);
   var k=CHKEYS[f]||[], h=chHay(r);
   for(var i=0;i<k.length;i++){ if(h.indexOf(k[i])>=0) return true; }
   return false;
@@ -372,17 +375,16 @@ function channelsBody(m){
   var mm=chMatch(m,recs);
   var ex=mm.exact.filter(function(r){ return chPass(r,f); });
   var sm=mm.same.filter(function(r){ return chPass(r,f); });
-  var allRecs=(typeof catAll==='function')?catAll():recs;
-  var dlAll=allRecs.filter(function(r){ return r.dl||(r.dls&&r.dls.length); }).length;
+  var dlAll=directCount(), total=catalogTotal();
   var lim=S.limit||24;
   var h='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>';
-  var chDl=recs.filter(function(r){ return r.dl||(r.dls&&r.dls.length); }).length;
+  var chDl=recs.filter(hasDirect).length;
   h+='<div class="caption">'+recs.length+' ملف قنوات من كتالوج منتدى مصراوي سات — كلها بتفتح على موضوع المنتدى وبتطلب حساب مجاني.'+
     (chDl?(' التحميل المباشر متاح في '+chDl+' ملف قنوات.'):' مفيش ملفات قنوات للتحميل المباشر لسه.')+
-    (dlAll?' (التحميل المباشر في البرنامج كله: '+dlAll+' سجل من 308، سوفتات ودامبات.)':'')+'</div>';
+    (dlAll?' (التحميل المباشر في البرنامج كله: '+dlAll+' سجل من '+total+'، سوفتات وقنوات ودامبات.)':'')+'</div>';
   if(chDl) h+='<button type="button" class="btn btn-sec sm" data-rx="ch" data-v="dl" style="margin-bottom:8px">اعرض اللي للتحميل المباشر ('+chDl+')</button>';
   if(f==='dl'){
-    var dls=recs.filter(function(r){ return r.dl||(r.dls&&r.dls.length); });
+    var dls=recs.filter(hasDirect);
     h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للتحميل المباشر ('+dls.length+')</div>'+
       '<div class="caption">الملفات دي محفوظة عندنا وبتتحمّل من جوه البرنامج مباشرة، من غير حساب.</div>'+
       dls.slice(0,lim).map(chCard).join('')+'</div>';

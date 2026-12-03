@@ -551,6 +551,7 @@ body.boldtable table.grid td{font-weight:700}
 .rxrow{display:block;width:100%;text-align:right;cursor:pointer;margin-bottom:8px;color:var(--txt);font:inherit}
 .rxrow:hover{border-color:var(--teal2)}
 .rxtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rxtiles .btn:last-child:nth-child(odd){grid-column:1/-1}
 .rxstart{display:flex;flex-direction:column;gap:8px;margin:10px 0 8px}
 .rxbig{display:flex;align-items:flex-start;text-align:right;flex-direction:column;gap:2px;padding:12px 14px}
 .rxbig b{font-size:16px;font-weight:700}
@@ -749,6 +750,10 @@ let catQ='', catFam='all', catLimit=30;
 function catData(){ return (typeof self!=='undefined' && self.AJS_CATALOG) ? self.AJS_CATALOG : (window.AJS_CATALOG||null); }
 function catBlocked(){ const d=catData(); return (d&&Array.isArray(d.blocked))?d.blocked:[]; }
 function catAll(){ const d=catData(); const r=(d&&Array.isArray(d.records))?d.records:[]; const b=catBlocked(); return b.length?r.filter(function(x){ return b.indexOf(x.id)<0; }):r; }
+/* مصدر واحد لرقم التحميل المباشر: السجل بيتحسب لو عنده ملف واحد (dl) أو مجموعة ملفات (dls) */
+function ajsHasDirect(r){ return !!(r&&(r.dl||(Array.isArray(r.dls)&&r.dls.length))); }
+function ajsDirectCount(list){ const a=list||((self.AJS_CATALOG&&self.AJS_CATALOG.records)||[]); return a.filter(ajsHasDirect).length; }
+function ajsCatalogTotal(){ return ((self.AJS_CATALOG&&self.AJS_CATALOG.records)||[]).length; }
 function catById(id){ const r=catAll(); for(let i=0;i<r.length;i++){ if(r[i].id===id) return r[i]; } return null; }
 function catClean(s){ return String(s==null?'':s).replace(/[_+]+/g,' ').replace(/\s+/g,' ').trim(); }
 function catSize(n){ n=Number(n)||0; if(!n) return '—'; if(n>=1048576) return (n/1048576).toFixed(1)+' م.ب'; if(n>=1024) return Math.round(n/1024)+' ك.ب'; return n+' ب'; }
@@ -794,7 +799,7 @@ function viewFiles(){
   const all=catAll();
   const d=catData()||{};
   const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account').length;
-  const dlc=all.filter(r=>r.dl).length;
+  const dlc=ajsDirectCount(all);
   const head='<div class="callout note"><b>ده كتالوج الملفات المسطّح</b>للبحث السريع في كل الملفات. التقسيم بالمعالج والماركة والأعطال في تاب <b>الرسيفرات</b>.'+
     '<button type="button" class="btn btn-sec sm" style="margin-top:8px" onclick="go(\'/rx\')">افتح الرسيفرات</button></div>'+
     '<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
@@ -1068,8 +1073,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.11';
-const APP_BUILD='v87 · 3/12/2026';
+const APP_VER='3.7.12';
+const APP_BUILD='v88 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3664,7 +3669,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v87';
+var AJS_BUILD='v88';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3840,7 +3845,7 @@ $('#view').addEventListener('click',e=>{
 <script src="remotes-omar.js?v=2"></script>
 <script src="remotes.js?v=5"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=23"></script>
+<script src="rx.js?v=24"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>
