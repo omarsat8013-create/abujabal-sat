@@ -578,7 +578,7 @@ function chanToolTr(){
       if(!skip && other) nt=(state.dir==='ar2en'?chanTrAr2En(old):chanTrEn2Ar(old));
       var changed=(nt!==old);
       var best=changed?chanBest(nt,r.l):null;
-      var over=(state.dir==='ar2en')?(chanLen(nt)>chanMaxChars()):false;
+      var over=changed?(chanLen(nt)>chanMaxChars()):false;
       return {r:r,old:old,nt:nt,skip:skip,other:other,changed:changed,best:best,over:over,on:!!best&&best.text!==old};
     });
   }
@@ -614,7 +614,7 @@ function chanToolTr(){
     var shown=rows.filter(function(x){ return !x.skip && x.other && (x.changed||!x.best); }).slice(0,60);
     if(!shown.length){ box.innerHTML='<div class="caption">مفيش اسم محتاج تحويل في الاتجاه ده.</div>'; return; }
     var skipped=rows.filter(function(x){ return x.skip; }).slice(0,6);
-    var skipBlock=skipped.length?('<div class="ctrow off"><span class="cto">أسماء فيها أرقام أو رموز — بتتساب زي ما هي</span></div>'+
+    var skipBlock=skipped.length?('<div class="caption" style="margin:6px 0 2px">أسماء فيها أرقام أو رموز — بتتساب زي ما هي (مش بتتحول)</div>'+
       skipped.map(function(x){ return '<div class="ctrow off"><span class="cto">'+esc(x.old)+'</span><span class="cta">←</span><span class="ctn">'+esc(x.old)+'</span><span class="cttag">اتساب زي ما هو</span></div>'; }).join('')):'';
     box.innerHTML=skipBlock+shown.map(function(x){
       var i=rows.indexOf(x);
