@@ -104,10 +104,11 @@ function brandOf(r){
 }
 function title(r){ var m=cl((r.models||[])[0]||''); if(m.length<4||/^[a-z0-9]{12,}$/i.test(m)) m=(r.brand&&!/unknown/i.test(r.brand)?cl(String(r.brand).replace(/\(.*$/,'')):'ملف')+(m?' '+m:''); return m.slice(0,80); }
 function isSoft(r){ return r.kind==='firmware'||r.kind==='firmware-archive'||r.kind==='firmware-or-dump'; }
+function isChan(r){ return r.kind==='channels'; }
 function isDump(r){ return r.kind==='dump'||r.kind==='firmware-or-dump'; }
 var FT=[['soft','سوفت وير'],['dump','دامب'],['chan','ملفات قنوات'],['load','لودر'],['conv','تحويلات'],['fix','أعطال وصيانة']];
 var FTN={}; FT.forEach(function(f){ FTN[f[0]]=f[1]; });
-function fcount(arr,k){ if(k==='soft') return arr.filter(function(m){ return isSoft(m.r); }).length; if(k==='dump') return arr.filter(function(m){ return isDump(m.r); }).length; return 0; }
+function fcount(arr,k){ if(k==='soft') return arr.filter(function(m){ return isSoft(m.r); }).length; if(k==='dump') return arr.filter(function(m){ return isDump(m.r); }).length; if(k==='chan') return arr.filter(function(m){ return isChan(m.r); }).length; return 0; }
 function fempty(k){
   if(k==='chan') return 'ملفات قنوات للموديلات دي لسه ما اتسجلتش. تقدر تفتح أي ملف قنوات عندك في محرر القنوات وتعدله.';
   if(k==='load') return 'لودرات مخصوصة للنوع ده لسه ما اتسجلتش. اللودرات العامة في تاب اللودرات.';
@@ -120,7 +121,7 @@ function fgrid(arr){ return '<div class="rxgrid">'+FT.map(function(f){ var n=fco
 function fbody(arr){
   var k=S.fk||'soft';
   if(k==='fix') return '<div class="rxsec"><div class="rxsech">أعطال وصيانة</div><div class="caption">أعطال الأجهزة الشائعة كلها في قسم «الصيانة والأعطال».</div><button type="button" class="btn btn-sec sm" data-rx="fix">افتح الأعطال</button></div>';
-  var sub=arr.filter(function(m){ return k==='soft'?isSoft(m.r):(k==='dump'?isDump(m.r):false); });
+  var sub=arr.filter(function(m){ return k==='soft'?isSoft(m.r):(k==='dump'?isDump(m.r):(k==='chan'?isChan(m.r):false)); });
   return '<div class="rxsec"><div class="rxsech">'+E(FTN[k]||'')+'</div>'+(sub.length?list(sub):empty(fempty(k)))+'</div>';
 }
 function build(){

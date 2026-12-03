@@ -733,7 +733,7 @@ function bindUpdates(){
 }
 /* ================= كتالوج ملفات الرسيفرات (أوفلاين — لينكات بس، مفيش ملفات عندنا) ================= */
 const CAT_FAMS=[['all','الكل'],['sunplus','صن بلص'],['daky','داكي'],['montage','مونتاج'],['vanilla','فانيلا'],['ali','علي'],['gx','جي اكس'],['other','غير محدد']];
-const CAT_KIND={'firmware':'سوفت','dump':'دامب','firmware-or-dump':'سوفت/دامب','firmware-archive':'سوفت (أرشيف)'};
+const CAT_KIND={'firmware':'سوفت','dump':'دامب','firmware-or-dump':'سوفت/دامب','firmware-archive':'سوفت (أرشيف)','channels':'ملفات قنوات'};
 const CAT_LINK={'alive':['ok','شغال'],'needs_account':['auth','محتاج حساب'],'dead':['dead','ميت'],'unknown':['unk','مش متأكد']};
 let catQ='', catFam='all', catLimit=30;
 function catData(){ return (typeof self!=='undefined' && self.AJS_CATALOG) ? self.AJS_CATALOG : (window.AJS_CATALOG||null); }
@@ -760,7 +760,7 @@ function catCard(r){
   const models=(r.models||[]).map(catClean).filter(Boolean);
   const name=models[0]||'بدون اسم موديل';
   const more=models.length>1?(' <i dir="ltr">+'+(models.length-1)+'</i>'):'';
-  const bits=[catClean(r.brand),catClean(r.chip),catSize(r.size),(r.fetched_at||'')];
+  const bits=[catClean(r.brand),catClean(r.chip),catSize(r.size),(r.posted?('نزل '+r.posted):(r.fetched_at||''))];
   const src=catClean(r.source);
   const sha=String(r.sha256||'').slice(0,16);
   const open=r.open_url||r.source_page||'';
@@ -769,9 +769,11 @@ function catCard(r){
     '<span class="badge">'+esc(CAT_KIND[r.kind]||r.kind||'ملف')+' · '+esc(String(r.format||'').toUpperCase())+'</span></div>'+
     '<div class="does">'+bits.filter(Boolean).map(esc).join(' · ')+'</div>'+
     '<div class="catrow"><span class="catst '+st[0]+'">'+st[1]+'</span><span class="catsrc">'+esc(src)+'</span></div>'+
+    (r.files&&r.files.length?('<div class="catsha" dir="ltr">'+r.files.slice(0,8).map(esc).join(' · ')+(r.file_count>8?(' +'+(r.file_count-8)):'')+'</div>'):'')+
     (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+
     '<div class="updbtns" style="margin-top:10px">'+
       (r.dl?'<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'">⬇ حمّل الملف</button>':'')+
+      (r.dls?r.dls.map(function(d,i){ return '<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'" data-i="'+i+'">⬇ '+esc(String(d.name).slice(0,40))+' ('+esc(catSize(d.size))+')</button>'; }).join(''):'')+
       (open?'<a class="btn '+(r.dl?'btn-sec':'btn-primary')+'" href="'+esc(open)+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>':'<span class="badge">مفيش لينك</span>')+
       (page?'<a class="btn btn-sec" href="'+esc(page)+'" target="_blank" rel="noopener noreferrer">صفحة المصدر</a>':'')+
     '</div></div>';
@@ -832,14 +834,15 @@ function catShaHex(buf){
     return s;
   });
 }
-function catDownload(id){
+function catDownload(id,di){
   var r=catById(id);
   if(!r){ toast('الملف مش موجود في الكتالوج'); return; }
+  if(di!=null&&di!==''&&r.dls&&r.dls[+di]){ var dd=r.dls[+di]; r=Object.assign({},r,{dl:dd.url,dl_name:dd.name,dl_sha256:dd.sha256,dl_size:dd.size,size:dd.size}); }
   if(catBlocked().indexOf(id)>=0){ toast('الملف ده اتشال من الكتالوج'); return; }
   var url=r.dl||'';
   if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
   var name=(r.dl_name||catSaveName(r)), want=String(r.dl_sha256||r.sha256||'').toLowerCase(), aborted=false;
-  var hosted=/archive\.org/.test(url);
+  var hosted=/archive\.org|^dl\//.test(url);
   var body='<div class="callout note"><b>'+(hosted?'بيتحمّل من نسخة محفوظة عندنا على أرشيف الإنترنت':'بيتحمّل من المصدر')+'</b>'+
     (hosted?('المصدر الأصلي: '+esc(catClean(r.source)||'—')+' — '):esc(catClean(r.source)||'')+' — ')+
     'بعد التحميل البرنامج بيحسب بصمة الملف ويتحقق منها قبل أي حفظ.</div>'+
@@ -918,7 +921,7 @@ function bindFiles(){
     });
     document.addEventListener('click',function(e){
       var dbtn=e.target&&e.target.closest?e.target.closest('[data-catdl]'):null;
-      if(dbtn){ catDownload(dbtn.getAttribute('data-catdl')); return; }
+      if(dbtn){ catDownload(dbtn.getAttribute('data-catdl'),dbtn.getAttribute('data-i')); return; }
       var b=e.target&&e.target.closest?e.target.closest('#catFam [data-catfam]'):null;
       if(!b) return;
       catFam=b.getAttribute('data-catfam'); catLimit=30;
@@ -1053,8 +1056,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.3';
-const APP_BUILD='v79 · 3/12/2026';
+const APP_VER='3.7.4';
+const APP_BUILD='v80 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3605,7 +3608,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v79';
+var AJS_BUILD='v80';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3708,11 +3711,11 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="catalog.js?v=1"></script>
+<script src="catalog.js?v=3"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes.js?v=2"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=7"></script>
+<script src="rx.js?v=8"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>
