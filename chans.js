@@ -149,6 +149,24 @@ function chanSuggest(name,mode){
 function chanRuns(){
   try{ return binRuns(bin.cur,bin.enc).filter(function(r){ return binLooksName(r.t); }); }catch(e){ return []; }
 }
+/* نطاق الأدوات: لو فيه تحديد في قايمة الأسماء، الأداة تشتغل على المحدد بس */
+function chanScope(){
+  var all=chanRuns();
+  try{
+    if(typeof binSel!=='undefined' && binSel && binSel.size){
+      var f=all.filter(function(r){ return binSel.has(r.o); });
+      if(f.length) return f;
+    }
+  }catch(e){}
+  return all;
+}
+function chanScopeNote(runs){
+  var all=chanRuns();
+  if(runs.length && runs.length<all.length){
+    return '<div class="callout note"><b>شغّال على المحدد بس</b><b dir="ltr">'+runs.length+'</b> اسم محدد من <b dir="ltr">'+all.length+'</b> — الباقي مش هيتلمس. عايز الكل؟ اقفل الشاشة دي واضغط «إلغاء» في شريط التحديد.</div>';
+  }
+  return '';
+}
 function chanBytesLen(text){
   var e=binEncode(text,bin.enc);
   return e?e.length:-1;
@@ -309,7 +327,7 @@ function chanToolStats(){
 /* ---------- التعريب التلقائي ---------- */
 function chanToolAr(){
   if(!bin) return;
-  var runsAll=chanRuns();
+  var runsAll=chanScope();
   if(!runsAll.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
   var runs=runsAll.filter(function(r){ return !chanHasAr(r.t); });
   var alreadyAr=runsAll.length-runs.length;
@@ -323,7 +341,7 @@ function chanToolAr(){
     });
   }
   build();
-  var body='<div class="callout note"><b>القاموس جوه البرنامج</b>بيشتغل على أسماء القنوات المقروءة في الملف، وبيكتب الاسم العربي في نفس مكان الاسم بنفس عدد البايتات. اللي مش داخل في مساحة الاسم بيستبعد، ومش بيتقص من غير ما تعرف.</div>'+
+  var body=chanScopeNote(runs)+'<div class="callout note"><b>القاموس جوه البرنامج</b>بيشتغل على أسماء القنوات المقروءة في الملف، وبيكتب الاسم العربي في نفس مكان الاسم بنفس عدد البايتات. اللي مش داخل في مساحة الاسم بيستبعد، ومش بيتقص من غير ما تعرف.</div>'+
     '<div class="field"><label>طريقة التعريب</label><div class="choices" id="arMode">'+
       '<button type="button" data-armode="full" class="on">تعريب كامل</button>'+
       '<button type="button" data-armode="brand">حافظ على العلامة التجارية</button>'+
@@ -386,7 +404,7 @@ function chanToolAr(){
 /* ---------- التطويل وتوحيد الطول ---------- */
 function chanToolLen(){
   if(!bin) return;
-  var runs=chanRuns();
+  var runs=chanScope();
   if(!runs.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
   var state={mode:'strip',target:chanMaxChars(),degree:1};
   function calc(){
@@ -409,7 +427,7 @@ function chanToolLen(){
     });
   }
   var rows=calc();
-  var body='<div class="callout note"><b>الأداة دي بتغيّر شكل الاسم بس</b>بتضيف أو تشيل تطويل (ـ) وتوحّد الطول، والحروف نفسها ما تتغيّرش. التعديل بيتم في نفس خانة الاسم بنفس عدد البايتات.</div>'+
+  var body=chanScopeNote(runs)+'<div class="callout note"><b>الأداة دي بتغيّر شكل الاسم بس</b>بتضيف أو تشيل تطويل (ـ) وتوحّد الطول، والحروف نفسها ما تتغيّرش. التعديل بيتم في نفس خانة الاسم بنفس عدد البايتات.</div>'+
     '<div class="field"><label>الوضع</label><div class="choices" id="lenMode">'+
       '<button type="button" data-lenmode="strip" class="on">إزالة التطويل</button>'+
       '<button type="button" data-lenmode="fixed">طول ثابت بالحرف</button>'+
@@ -512,7 +530,7 @@ function chanToolLen(){
 /* ---------- تنظيف الأسماء ---------- */
 function chanToolClean(){
   if(!bin) return;
-  var runs=chanRuns();
+  var runs=chanScope();
   if(!runs.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
   var rows=runs.map(function(r){
     var old=r.t.trim();
@@ -520,7 +538,7 @@ function chanToolClean(){
     var best=chanBest(nt,r.l);
     return {r:r,old:old,nt:nt,best:best,on:!!best&&best.text!==old};
   });
-  var body='<div class="callout note"><b>تنظيف خفيف وآمن</b>بيشيل التطويل الزايد والتشكيل والرموز الغريبة (· • ► ★ |) والمسافات المكررة والنقط والشرطات المتكررة. مش بيغيّر حروف الاسم ولا بيمسح كلمات.</div>'+
+  var body=chanScopeNote(runs)+'<div class="callout note"><b>تنظيف خفيف وآمن</b>بيشيل التطويل الزايد والتشكيل والرموز الغريبة (· • ► ★ |) والمسافات المكررة والنقط والشرطات المتكررة. مش بيغيّر حروف الاسم ولا بيمسح كلمات.</div>'+
     '<div class="ctsum" id="clSum">—</div><div class="ctlist" id="clRows"></div>';
   openModal('تنظيف الأسماء',body,'نظّف المحدد',function(){
     var applied=0;
@@ -551,7 +569,7 @@ function chanToolClean(){
 /* ---------- ترتيب الأسماء ---------- */
 function chanToolSort(){
   if(!bin) return;
-  var runs=chanRuns();
+  var runs=chanScope();
   if(runs.length<2){ toast('محتاج اسمين على الأقل'); return; }
   var state={mode:'ar'};
   function calc(){
@@ -570,7 +588,7 @@ function chanToolSort(){
     });
   }
   var rows=calc();
-  var body='<div class="callout warn"><b>الترتيب بيغيّر الأسماء في خاناتها بس</b>زي زرار ▲▼: الاسم بيتنقل لمكان اللي قبله أو بعده في الملف، والسجل نفسه (التردد وSID وغيره) مكانه ما بيتغيّرش — لأن حدود السجل لسه مش مفكوكة في العيلة دي. لو الاسم مش داخل في الخانة اللي رايح لها، بيستبعد وبيتعرض عليك.</div>'+
+  var body=chanScopeNote(runs)+'<div class="callout warn"><b>الترتيب بيغيّر الأسماء في خاناتها بس</b>زي زرار ▲▼: الاسم بيتنقل لمكان اللي قبله أو بعده في الملف، والسجل نفسه (التردد وSID وغيره) مكانه ما بيتغيّرش — لأن حدود السجل لسه مش مفكوكة في العيلة دي. لو الاسم مش داخل في الخانة اللي رايح لها، بيستبعد وبيتعرض عليك.</div>'+
     '<div class="field"><label>الترتيب</label><div class="choices" id="sortMode">'+
       '<button type="button" data-sortmode="ar" class="on">أبجدي عربي</button>'+
       '<button type="button" data-sortmode="num">حسب الرقم في آخر الاسم</button>'+
