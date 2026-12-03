@@ -33,9 +33,17 @@ def main(src, dst="catalog.js"):
     if os.path.exists(dpath):
         raw = json.load(open(dpath, encoding="utf-8"))
         dlmap = raw.get("files", raw) if isinstance(raw, dict) else {}
+    # تصحيحات بيانات مسجّلة (tools/catalog_fix.json) — بتتطبق على السجل قبل أي حاجة تانية
+    fixes = {}
+    fpath = os.path.join(here, "catalog_fix.json")
+    if os.path.exists(fpath):
+        fixes = json.load(open(fpath, encoding="utf-8")).get("fixes", {})
     recs = []
     for r in items:
         out = {k: r.get(k) for k in KEEP if r.get(k) is not None}
+        for k, v in (fixes.get(r.get("id")) or {}).items():
+            if k != "why":
+                out[k] = v
         extra = dlmap.get(r.get("id")) or {}
         for k in DL_KEYS:
             if extra.get(k) and not out.get(k):
