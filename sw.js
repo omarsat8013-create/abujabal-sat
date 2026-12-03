@@ -1,8 +1,8 @@
 /* ابوجبل سات - service worker v37
    القاعدة: صفحة HTML عمرها ما تيجي من الكاش لو النت شغال.
    كاش بس للملفات الثابتة وللعرض وقت انقطاع النت. */
-const CACHE='abujabal-sat-v81';
-const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=4','rx.js?v=8','cpu.js?v=2','faults.js?v=2','remotes.js?v=2','dl/remotes/timer.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
+const CACHE='abujabal-sat-v82';
+const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=4','rx.js?v=9','cpu.js?v=2','faults.js?v=2','remotes.js?v=4','dl/remotes/timer.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{

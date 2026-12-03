@@ -468,6 +468,9 @@ function viewRem(){
   }
   h+='<div class="rxsec"><div class="rxsech">أكواد الريموت المتعدد ('+codes.length+')</div>'+
     '<div class="caption">الأكواد بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>';
+  h+='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">إزاي تبرمج الريموت المتعدد؟</span></div>'+
+    '<div class="does">لو عارف الكود: اضغط سيت + بور مع بعض، اللمبة الحمرا تنوّر، وبعدين تدخل الـ ٣ أرقام. ولو مش عارف الكود: اضغط بور مع سيت لحد ما اللمبة تنوّر ووجّه الريموت ناحية الرسيفر، واضغط بور تاني — أول ما الرسيفر يستجيب اضغط سيت بسرعة (بحث تلقائي عن الكود).</div>'+
+    remSrcs(['347300','2506652'])+'</div>';
   codes.forEach(function(c){ h+=remCodeCard(c); });
   h+='</div><div class="rxsec"><div class="rxsech">مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد</div>';
   R.groups.forEach(function(g){ h+=remGroupCard(g); });
