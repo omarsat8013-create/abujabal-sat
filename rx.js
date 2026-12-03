@@ -387,7 +387,17 @@ function topbar(){
   return h+'</div>';
 }
 /* ===== بدائل الريموت ===== */
-function remData(){ return self.AJS_REMOTES||{schema:1,th:{},codes:[],groups:[],pairs:[]}; }
+function remData(){
+  var base=self.AJS_REMOTES||{schema:1,th:{},codes:[],groups:[],pairs:[]};
+  var om=self.AJS_REMOTES_OMAR||{codes:[],groups:[],pairs:[]};
+  function tag(a){ return (a||[]).map(function(r){ r.o=1; return r; }); }
+  return {schema:base.schema, th:base.th,
+    codes:base.codes.concat(tag(om.codes)),
+    groups:base.groups.concat(tag(om.groups)),
+    pairs:base.pairs.concat(tag(om.pairs))};
+}
+function remSrcOf(r){ return r.o?'<div class="caption rxsrc-omar">المصدر: عمر — فني (ثقة أعلى من المنتدى)</div>':remSrcs(r.s); }
+function remOmarBadge(r){ return r.o?'<span class="badge badge-omar">من عمر</span>':''; }
 function remTh(id){ return (remData().th||{})[id]||{f:'مصراوي سات',u:'',t:id}; }
 function remSrcL(id){ var t=remTh(id); return '<div class="caption">المصدر: '+E(t.f)+' — <a href="'+E(t.u)+'" target="_blank" rel="noopener">'+E(t.t)+'</a></div>'; }
 function remSrcs(s){ return [].concat(s||[]).map(remSrcL).join(''); }
@@ -411,16 +421,16 @@ function remSearch(q,kind){
   return {codes:codes,devs:devs};
 }
 function remCodeCard(c){
-  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود <span dir="ltr">'+E(c.c)+'</span></span><span class="badge">'+c.d.length+' جهاز</span></div>'+
-  '<div class="does">'+c.d.map(E).join(' · ')+'</div>'+(c.note?'<div class="caption">'+E(c.note)+'</div>':'')+(c.ph?remPhoto(c.ph,c.ps):'')+remSrcs(c.s)+'</div>';
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود <span dir="ltr">'+E(c.c)+'</span></span>'+remOmarBadge(c)+(c.d.length?'<span class="badge">'+c.d.length+' جهاز</span>':'')+'</div>'+
+  (c.d.length?'<div class="does">'+c.d.map(E).join(' · ')+'</div>':'<div class="does">لسه من غير أجهزة محددة — الكود متسجل زي ما وصل.</div>')+(c.note?'<div class="caption">'+E(c.note)+'</div>':'')+(c.ph?remPhoto(c.ph,c.ps):'')+remSrcOf(c)+'</div>';
 }
 function remGroupCard(g){
-  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(g.n)+'</span><span class="badge">'+g.d.length+' جهاز</span></div>'+
-  '<div class="does">'+g.d.map(E).join(' · ')+'</div>'+(g.note?'<div class="caption">'+E(g.note)+'</div>':'')+(g.ph?remPhoto(g.ph,g.ps):'')+remSrcs(g.s)+'</div>';
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(g.n)+'</span>'+remOmarBadge(g)+'<span class="badge">'+g.d.length+' جهاز</span></div>'+
+  '<div class="does">'+g.d.map(E).join(' · ')+'</div>'+(g.note?'<div class="caption">'+E(g.note)+'</div>':'')+(g.ph?remPhoto(g.ph,g.ps):'')+remSrcOf(g)+'</div>';
 }
 function remPairCard(p){
-  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(p.r)+'</span></div>'+
-  '<div class="does">بيشتغل بديل على: '+p.w.map(E).join(' · ')+'</div>'+(p.note?'<div class="caption">'+E(p.note)+'</div>':'')+(p.ph?remPhoto(p.ph,p.ps):'')+remSrcs(p.s)+'</div>';
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(p.r)+'</span>'+remOmarBadge(p)+'</div>'+
+  '<div class="does">بيشتغل بديل على: '+p.w.map(E).join(' · ')+'</div>'+(p.note?'<div class="caption">'+E(p.note)+'</div>':'')+(p.ph?remPhoto(p.ph,p.ps):'')+remSrcOf(p)+'</div>';
 }
 function remDevCard(o){
   var h='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(o.name)+'</span>'+(o.codes.length?'<span class="badge">كود المتعدد: '+o.codes.map(function(c){return E(c.c);}).join(' · ')+'</span>':'')+'</div>';
@@ -435,8 +445,9 @@ function remDevCard(o){
     h+='<div class="does"><b>ريموت واحد مع ('+mem.length+' جهاز):</b> '+mem.slice(0,14).map(E).join(' · ')+(mem.length>14?' · وكمان '+(mem.length-14):'')+'</div>';
   }
   if(o.codes.length) h+='<div class="does"><b>كود الريموت المتعدد:</b> '+o.codes.map(function(c){return E(c.c)+(c.note?' — '+E(c.note):'');}).join(' · ')+'</div>';
-  var srcs=[]; [].concat(o.mates,o.alts,o.codes).forEach(function(r){ [].concat(r.s||[]).forEach(function(id){ if(srcs.indexOf(id)<0) srcs.push(id); }); });
-  h+=srcs.map(remSrcL).join('');
+  var srcs=[], hasOmar=false;
+  [].concat(o.mates,o.alts,o.codes).forEach(function(r){ if(r.o) hasOmar=true; [].concat(r.s||[]).forEach(function(id){ if(srcs.indexOf(id)<0) srcs.push(id); }); });
+  h+=srcs.map(remSrcL).join('')+(hasOmar?'<div class="caption rxsrc-omar">المصدر: عمر — فني (ثقة أعلى من المنتدى)</div>':'');
   return h+'</div>';
 }
 function viewRem(){
