@@ -548,6 +548,14 @@ body.boldtable table.grid td{font-weight:700}
 
 .dlbar{height:9px;background:#0b1425;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin:8px 0}
 .dlbar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+.rxrow{display:block;width:100%;text-align:right;cursor:pointer;margin-bottom:8px;color:var(--txt);font:inherit}
+.rxrow:hover{border-color:var(--teal2)}
+.rxtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rxgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rxb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;text-align:center}
+.rxb b{color:var(--gold);font-size:14px;overflow-wrap:anywhere}.rxb i{font-style:normal;font-size:11.5px;color:var(--mut)}
+.rxmeta,.rxsecs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.rxtabs{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1019,6 +1027,7 @@ const APP_VER='3.6.6';
 const APP_BUILD='v72 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
+  { path:'/rx',      label:'الرسيفرات' },
   { path:'/editor',  label:'المحرر' },
   { path:'/lab',     label:'مختبر السوفت' },
   { path:'/library', label:'المكتبة' },
@@ -2633,7 +2642,8 @@ function render(){
   renderTabs();
   const p=currentPath();
   const view=$('#view');
-  if(p==='/library'){ view.innerHTML='<div class="narrow">'+viewLibrary()+'</div>'; bindLibrary(); }
+  if(p==='/rx'){ if(typeof rxView==='function'){ view.innerHTML='<div class="narrow">'+rxView()+'</div>'; rxBind(); } else { view.innerHTML='<div class="narrow"><div class="callout note"><b>بيتحمّل…</b></div></div>'; } }
+  else if(p==='/library'){ view.innerHTML='<div class="narrow">'+viewLibrary()+'</div>'; bindLibrary(); }
   else if(p==='/loaders'){ view.innerHTML='<div class="narrow">'+viewLoaders()+'</div>'; bindLoaders(); }
   else if(p==='/updates'){ view.innerHTML='<div class="narrow">'+viewUpdates()+'</div>'; bindUpdates(); }
   else if(p==='/files'){ view.innerHTML='<div class="narrow">'+viewFiles()+'</div>'; bindFiles(); }
@@ -3660,6 +3670,7 @@ $('#tabs').addEventListener('click',e=>{
 })();
 </script>
 <script src="catalog.js?v=1"></script>
+<script src="rx.js?v=1"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>

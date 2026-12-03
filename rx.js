@@ -1,0 +1,225 @@
+/* قسم الرسيفرات (receivers-hub) — مبني على كتالوج catalog.js اللي في البرنامج.
+   هيكل: بحث + تصفح بالماركة + بالمعالج + صفحة موديل بتبويبات + الأحدث + أدوات سريعة.
+   مفيش أي محتوى جديد بيتحمّل من برّه؛ كل حاجة من الكتالوج الموجود. */
+(function(){
+'use strict';
+var BR=[ /* [regex, EN, AR] — بالترتيب: الأخص الأول */
+  [/echolink|echolinck|ecolink|\bEL[- ]?\d/i,'Echolink','إيكولينك'],
+  [/echostar|\bES-\d/i,'Echostar','إيكوستار'],
+  [/startrack|startrek|star terk|track star|\bstarsat\b|\bSR-\d/i,'Starsat / StarTrack','ستار سات / ستار تراك'],
+  [/starcom|satcom/i,'Starcom','ستاركوم'],
+  [/tiger|\bboss\b|red tiger|one million|QR-One/i,'Tiger','تايجر'],
+  [/neosat/i,'Neosat','نيو سات'],
+  [/openbox/i,'Openbox','أوبن بوكس'],
+  [/hyper/i,'Hyper','هايبر'],
+  [/goldstar|supergolden|golden/i,'Goldstar','جولد ستار'],
+  [/truman|\bTM\d|tman/i,'Truman','ترومان'],
+  [/protech/i,'Protech','بروتيك'],
+  [/qmax/i,'Qmax','كيوماكس'],
+  [/salek|salik/i,'Salek','سالك'],
+  [/vizio/i,'Vizio','فيزيو'],
+  [/samtel/i,'Samtel','سامتل'],
+  [/diamond/i,'Diamond','دايموند'],
+  [/haier/i,'Haier','هاير'],
+  [/dynasat/i,'Dynasat','داينا سات'],
+  [/digisat/i,'Digisat','ديجي سات'],
+  [/azfox|azsany/i,'AZ','أز فوكس / أز'],
+  [/solid/i,'Solid','سوليد'],
+  [/melbon/i,'Melbon','ميلبون'],
+  [/digibox/i,'Digibox','ديجي بوكس'],
+  [/sony/i,'Sony','سوني'],
+  [/hd world/i,'HD World','إتش دي وورلد'],
+  [/premium/i,'Premium','بريميوم'],
+  [/neosat/i,'Neosat','نيو سات']
+];
+var FAMN={sunplus:'صن بلص',daky:'داكي',montage:'مونتاج',vanilla:'فانيلا',ali:'علي',gx:'جي اكس',other:'غير محدد'};
+var S={screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24};
+var _idx=null;
+function cl(s){ return (typeof catClean==='function')?catClean(s):String(s==null?'':s).replace(/[_+]+/g,' ').replace(/\s+/g,' ').trim(); }
+function E(s){ return (typeof esc==='function')?esc(s):String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function recs(){ return (typeof catAll==='function')?catAll():[]; }
+function brandOf(r){
+  var name=(r.models||[]).join(' ')+' '+String(r.brand||'');
+  for(var i=0;i<BR.length;i++){ if(BR[i][0].test(name)) return {k:BR[i][1],ar:BR[i][2]}; }
+  var b=cl(String(r.brand||'').replace(/\(.*$/,''));
+  if(b && !/^unknown/i.test(b)) return {k:b,ar:b};
+  return {k:'غير محدد',ar:'غير محدد'};
+}
+function title(r){ var m=cl((r.models||[])[0]||''); if(m.length<4||/^[a-z0-9]{12,}$/i.test(m)) m=(r.brand&&!/unknown/i.test(r.brand)?cl(String(r.brand).replace(/\(.*$/,'')):'ملف')+(m?' '+m:''); return m.slice(0,80); }
+function isSoft(r){ return r.kind==='firmware'||r.kind==='firmware-archive'||r.kind==='firmware-or-dump'; }
+function isDump(r){ return r.kind==='dump'||r.kind==='firmware-or-dump'; }
+function build(){
+  var all=recs(), out=[], i;
+  for(i=0;i<all.length;i++){
+    var r=all[i], b=brandOf(r), t=title(r);
+    out.push({r:r,id:r.id,name:t,brand:b.k,brandAr:b.ar,chip:(r.chip&&r.chip!=='unknown')?r.chip:'',fam:r.family||'other',
+      dl:!!r.dl,date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+(r.models||[]).join(' ')).toLowerCase()});
+  }
+  _idx=out; return out;
+}
+function idx(){ return _idx||build(); }
+function byId(id){ var a=idx(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
+function match(m){
+  var w=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  for(var i=0;i<w.length;i++) if(m.hay.indexOf(w[i])<0) return false;
+  return true;
+}
+function counts(key){ var o={}; idx().forEach(function(m){ var k=m[key]||''; if(k) o[k]=(o[k]||0)+1; }); return o; }
+function sortedKeys(o){ return Object.keys(o).sort(function(a,b){ return o[b]-o[a]||a.localeCompare(b); }); }
+function backBtn(label,to){ return '<button type="button" class="btn btn-ghost sm" data-rx="'+to+'">← '+label+'</button>'; }
+function empty(msg,btn){ return '<div class="callout note"><b>لسه مفيش ملفات هنا</b>'+msg+'</div>'+(btn||''); }
+function rowCard(m){
+  var r=m.r;
+  return '<button type="button" class="loader rxrow" data-rx="model" data-id="'+E(m.id)+'">'+
+    '<div class="head"><span class="nm">'+E(m.name)+'</span>'+(m.dl?'<span class="badge">⬇ تحميل مباشر</span>':'')+'</div>'+
+    '<div class="does">'+[m.brandAr,m.chip,FAMN[m.fam]||'',catSize(r.size)].filter(Boolean).map(E).join(' · ')+'</div></button>';
+}
+function list(arr,more){
+  if(!arr.length) return '<div class="callout note"><b>مفيش نتيجة</b>جرّب رقم معالج (1506 · 3510 · 6605) أو اسم ماركة تانية.</div>';
+  var h=arr.slice(0,S.limit).map(rowCard).join('');
+  if(arr.length>S.limit) h+='<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:8px">عرض كمان ('+(arr.length-S.limit)+' فاضل)</button>';
+  return h;
+}
+function searchBox(){
+  return '<div class="binsearch"><input type="text" id="rxQ" placeholder="ماركة أو موديل أو معالج (مثال: Echolink أو 1506 أو 6605)" value="'+E(S.q)+'" aria-label="بحث في الرسيفرات"></div>';
+}
+function viewHome(){
+  var a=idx(), dlc=a.filter(function(m){return m.dl;}).length;
+  var h='<div class="card"><h2>الرسيفرات<span class="sub">'+a.length+' سجل · '+dlc+' للتحميل المباشر جوه البرنامج</span></h2>'+searchBox()+
+    '<div class="grid2 rxtiles">'+
+    '<button type="button" class="btn btn-sec" data-rx="brands">تصفح بالماركة</button>'+
+    '<button type="button" class="btn btn-sec" data-rx="chips">تصفح بالمعالج</button>'+
+    '<button type="button" class="btn btn-primary" data-rx="dlonly">جاهز للتحميل ('+dlc+')</button>'+
+    '<button type="button" class="btn btn-sec" data-rx="tools">أدوات سريعة</button></div></div>';
+  if(S.q.trim()){
+    var res=a.filter(match);
+    h+='<div class="card"><h2>نتيجة البحث<span class="sub">'+res.length+' سجل</span></h2>'+list(res)+'</div>';
+    return h;
+  }
+  var recent=a.slice().sort(function(x,y){ return String(y.date).localeCompare(String(x.date))||(y.dl-x.dl); });
+  h+='<div class="card"><h2>الأحدث<span class="sub">آخر ما اتضاف للكتالوج (التحميل المباشر الأول)</span></h2>'+list(recent.slice(0,8))+'</div>';
+  h+='<div class="card"><h2>أقسام الموديل<span class="sub">كل صفحة موديل فيها دول</span></h2>'+
+    '<div class="rxsecs"><span class="badge">سوفتات</span><span class="badge">فلاشة / دامب</span><span class="badge">ملفات قنوات</span><span class="badge">لودر</span><span class="badge">مشاكل وحلول</span></div>'+
+    '<div class="caption">الأقسام اللي لسه ملهاش ملفات بتظهر بحالة «لسه مفيش ملفات هنا» عشان تعرف إنها موجودة وهتتملي.</div></div>';
+  return h;
+}
+function viewBrands(){
+  var c=counts('brand'), keys=sortedKeys(c), ar={};
+  idx().forEach(function(m){ ar[m.brand]=m.brandAr; });
+  return backBtn('الرسيفرات','home')+'<div class="card"><h2>الماركات<span class="sub">'+keys.length+' ماركة</span></h2><div class="rxgrid">'+
+    keys.map(function(k){ return '<button type="button" class="btn btn-sec rxb" data-rx="brand" data-v="'+E(k)+'"><b>'+E(ar[k]||k)+'</b><i>'+c[k]+' سجل</i></button>'; }).join('')+'</div></div>';
+}
+function viewBrand(){
+  var arr=idx().filter(function(m){ return m.brand===S.brand; });
+  var nm=arr.length?arr[0].brandAr:S.brand;
+  return backBtn('الماركات','brands')+'<div class="card"><h2>'+E(nm)+'<span class="sub">'+arr.length+' سجل</span></h2>'+list(arr)+'</div>';
+}
+function viewChips(){
+  var c=counts('chip'), keys=sortedKeys(c), un=idx().filter(function(m){return !m.chip;}).length;
+  return backBtn('الرسيفرات','home')+'<div class="card"><h2>المعالجات<span class="sub">'+keys.length+' معالج معروف</span></h2><div class="rxgrid">'+
+    keys.map(function(k){ return '<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(k)+'"><b dir="ltr">'+E(k)+'</b><i>'+c[k]+' سجل</i></button>'; }).join('')+
+    (un?'<button type="button" class="btn btn-ghost rxb" data-rx="chip" data-v="__none"><b>مش معروف</b><i>'+un+' سجل</i></button>':'')+'</div></div>';
+}
+function viewChip(){
+  var arr=idx().filter(function(m){ return S.chip==='__none'?!m.chip:m.chip===S.chip; });
+  return backBtn('المعالجات','chips')+'<div class="card"><h2>'+(S.chip==='__none'?'معالج مش معروف':E(S.chip))+'<span class="sub">'+arr.length+' سجل</span></h2>'+list(arr)+'</div>';
+}
+function viewDl(){
+  var arr=idx().filter(function(m){return m.dl;});
+  return backBtn('الرسيفرات','home')+'<div class="card"><h2>جاهز للتحميل المباشر<span class="sub">'+arr.length+' ملف · بصمة sha256 بتتراجع قبل الحفظ</span></h2>'+list(arr)+'</div>';
+}
+function viewTools(){
+  var T=[['/lab','مختبر السوفت','افتح سوفت واعرف المعالج والأقسام'],['/editor','محرر القنوات','ترتيب وتعريب وتعديل ملف القنوات'],
+    ['/convert','التحويل','تحويل ملف قنوات بين المعالجات'],['/files','ملفات الرسيفرات','الكتالوج الكامل بالبحث والعائلات'],
+    ['/loaders','اللودرات','لودرات وطريقة استخدامها'],['/maint','الصيانة','دوائر وأعطال وشرح الأجزاء']];
+  return backBtn('الرسيفرات','home')+'<div class="card"><h2>أدوات سريعة</h2>'+T.map(function(t){
+    return '<button type="button" class="loader rxrow" data-rx="go" data-v="'+t[0]+'"><div class="head"><span class="nm">'+t[1]+'</span></div><div class="does">'+t[2]+'</div></button>';
+  }).join('')+'</div>';
+}
+var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
+function viewModel(){
+  var m=byId(S.id);
+  if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
+  var r=m.r, sib=idx().filter(function(x){ return x.brand===m.brand && x.chip && x.chip===m.chip && x.id!==m.id; }).slice(0,4);
+  var tabs=[['soft','سوفتات'],['dump','فلاشة / دامب'],['chan','ملفات قنوات'],['load','لودر'],['fix','مشاكل وحلول']];
+  var h=backBtn('رجوع','back')+'<div class="card"><h2 style="margin-bottom:6px">'+E(m.name)+'</h2>'+
+    '<div class="rxmeta"><span class="badge">'+E(m.brandAr)+'</span>'+(m.chip?'<span class="badge" dir="ltr">'+E(m.chip)+'</span>':'<span class="badge">المعالج مش معروف</span>')+
+    '<span class="badge">'+E(FAMN[m.fam]||'غير محدد')+'</span><span class="badge">البوردة: غير مسجلة</span></div>'+
+    '<div class="choices rxtabs" id="rxTabs">'+tabs.map(function(t){ return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div></div>';
+  var body='';
+  if(S.tab==='soft'){
+    body=isSoft(r)?catCard(r):empty('ملف السوفت الكامل للموديل ده لسه ما اتسجلش. الملف المسجل ليه دامب فلاشة، شوف تبويب «فلاشة / دامب».');
+  } else if(S.tab==='dump'){
+    body=isDump(r)?catCard(r):empty('مفيش دامب فلاشة مسجل للموديل ده لسه.');
+  } else if(S.tab==='chan'){
+    body='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>'+
+      empty('ملفات القنوات ('+E((CHF.filter(function(c){return c[0]===S.ch;})[0]||CHF[0])[1])+') لسه ما اتربطتش بالموديل ده. تقدر تفتح أي ملف قنوات عندك في المحرر وتعدله.',
+      '<button type="button" class="btn btn-primary" data-rx="go" data-v="/editor" style="margin-top:8px">افتح محرر القنوات</button>');
+  } else if(S.tab==='load'){
+    body=empty('اللودر الخاص بالموديل ده لسه ما اتسجلش. اللودرات العامة موجودة في تاب اللودرات.',
+      '<button type="button" class="btn btn-sec" data-rx="go" data-v="/loaders" style="margin-top:8px">افتح اللودرات</button>');
+  } else {
+    body=empty('مفيش أعطال وحلول مسجلة للموديل ده لسه. دوائر الصيانة وشرح الأجزاء في تاب الصيانة.',
+      '<button type="button" class="btn btn-sec" data-rx="go" data-v="/maint" style="margin-top:8px">افتح الصيانة</button>');
+  }
+  h+='<div class="card">'+body+'</div>';
+  h+='<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر.</div>';
+  if(sib.length) h+='<div class="card"><h2>موديلات بنفس الماركة والمعالج</h2>'+sib.map(rowCard).join('')+'</div>';
+  return h;
+}
+function body(){
+  var s=S.screen;
+  if(s==='brands') return viewBrands();
+  if(s==='brand') return viewBrand();
+  if(s==='chips') return viewChips();
+  if(s==='chip') return viewChip();
+  if(s==='dl') return viewDl();
+  if(s==='tools') return viewTools();
+  if(s==='model') return viewModel();
+  return viewHome();
+}
+var stack=[];
+function paint(keepScroll){
+  var box=document.getElementById('rxRoot'); if(!box) return;
+  box.innerHTML=body();
+  if(!keepScroll){ try{ window.scrollTo(0,0); }catch(e){} }
+}
+function nav(screen,extra){
+  stack.push({screen:S.screen,brand:S.brand,chip:S.chip,id:S.id,tab:S.tab,q:S.q});
+  if(stack.length>20) stack.shift();
+  S.screen=screen; S.limit=24; for(var k in extra) S[k]=extra[k];
+  paint();
+}
+var bound=false;
+window.rxView=function(){ _idx=null; return '<div id="rxRoot"></div>'; };
+window.rxBind=function(){
+  paint(true);
+  if(bound) return; bound=true;
+  document.addEventListener('input',function(e){
+    var q=e.target&&e.target.closest?e.target.closest('#rxQ'):null; if(!q) return;
+    S.q=q.value; S.limit=24;
+    var pos=q.selectionStart; paint(true);
+    var n=document.getElementById('rxQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(x){} }
+  });
+  document.addEventListener('click',function(e){
+    var d=e.target&&e.target.closest?e.target.closest('[data-catdl]'):null;
+    if(d && document.getElementById('rxRoot')){ catDownload(d.getAttribute('data-catdl')); return; }
+    var b=e.target&&e.target.closest?e.target.closest('#rxRoot [data-rx]'):null; if(!b) return;
+    var a=b.getAttribute('data-rx'), v=b.getAttribute('data-v');
+    if(a==='home') nav('home',{q:''});
+    else if(a==='brands') nav('brands',{});
+    else if(a==='brand') nav('brand',{brand:v});
+    else if(a==='chips') nav('chips',{});
+    else if(a==='chip') nav('chip',{chip:v});
+    else if(a==='dlonly') nav('dl',{});
+    else if(a==='tools') nav('tools',{});
+    else if(a==='model') nav('model',{id:b.getAttribute('data-id'),tab:'soft',ch:'all'});
+    else if(a==='tab'){ S.tab=v; paint(true); }
+    else if(a==='ch'){ S.ch=v; paint(true); }
+    else if(a==='more'){ S.limit+=24; paint(true); }
+    else if(a==='go'){ if(typeof go==='function') go(v); }
+    else if(a==='back'){ var p=stack.pop(); if(p){ for(var k in p) S[k]=p[k]; paint(); } else nav('home',{}); }
+  });
+};
+if(typeof currentPath==='function'&&currentPath()==='/rx'&&typeof render==='function') render();
+})();
