@@ -144,11 +144,20 @@ function counts(key){ var o={}; idx().forEach(function(m){ var k=m[key]||''; if(
 function sortedKeys(o){ return Object.keys(o).sort(function(a,b){ return o[b]-o[a]||a.localeCompare(b); }); }
 function backBtn(label,to){ return '<button type="button" class="btn btn-ghost sm" data-rx="'+to+'">← '+label+'</button>'; }
 function empty(msg,btn){ return '<div class="callout note"><b>لسه مفيش ملفات هنا</b>'+msg+'</div>'+(btn||''); }
+function emptyModels(){ return '<div class="callout note"><b>لسه مفيش موديلات هنا</b>القسم ده بيتفتح أول ما يتسجل فيه أول موديل.</div>'; }
+function rowIcon(m){
+  var U=(typeof AJS_UI!=='undefined')?AJS_UI:null;
+  var k=m.dl?'chip':'rx';
+  if(U&&U.icons&&U.icons[k]) return '<span class="ric" style="background:'+(k==='chip'?'rgba(6,182,212,.10)':'rgba(13,148,136,.10)')+'">'+U.icons[k].svg+'</span>';
+  return '';
+}
 function rowCard(m){
-  var r=m.r;
-  return '<button type="button" class="loader rxrow" data-rx="model" data-id="'+E(m.id)+'">'+
-    '<div class="head"><span class="nm">'+E(m.name)+'</span>'+(m.dl?'<span class="badge">⬇ تحميل مباشر</span>':'')+'</div>'+
-    '<div class="does">'+[m.brandAr,(m.ptype?typeLabel(m.ptype):(m.chip||'')),PGBY[m.grp].ar,catSize(r.size)].filter(Boolean).map(E).join(' · ')+'</div></button>';
+  var r=m.r, sz=catSize(r.size);
+  return '<button type="button" class="loader rxrow rxr2" data-rx="model" data-id="'+E(m.id)+'">'+
+    rowIcon(m)+
+    '<span class="rtxt"><span class="head"><span class="nm">'+E(m.name)+'</span></span>'+
+    '<span class="does">'+[m.brandAr,(m.ptype?typeLabel(m.ptype):(m.chip||'')),PGBY[m.grp].ar].filter(Boolean).map(E).join(' · ')+'</span></span>'+
+    '<span class="rinfo">'+(sz?'<span class="badge" dir="ltr">'+E(sz)+'</span>':'')+(m.dl?'<span class="badge">⬇ مباشر</span>':'')+'</span></button>';
 }
 function list(arr,more){
   if(!arr.length) return '<div class="callout note"><b>مفيش نتيجة</b>جرّب رقم معالج (1506 · 3510 · 6605) أو اسم ماركة تانية.</div>';
@@ -204,40 +213,46 @@ function viewBrand(){
   return '<div class="card"><h2>'+E(nm)+'<span class="sub">'+arr.length+' سجل</span></h2>'+fgrid(arr)+fbody(arr)+'</div>';
 }
 function gcount(g){ return idx().filter(function(m){ return m.grp===g; }).length; }
+function gico(){ var U=(typeof AJS_UI!=='undefined')?AJS_UI:null; return (U&&U.icons&&U.icons.chip)?U.icons.chip.svg:''; }
 function viewChips(){
-  var h='<div class="card"><h2>المعالجات<span class="sub">عدد السجلات جنب اسم كل مجموعة · اللي لسه فاضية متلمّة تحت</span></h2>';
+  var h='<div class="card"><h2>المعالجات<span class="sub">عدد السجلات جنب اسم كل مجموعة</span></h2>';
   var rows=PG.map(function(g,i){ return {g:g,n:gcount(g.k),i:i}; });
   rows.sort(function(a,b){ return ((b.n>0)?1:0)-((a.n>0)?1:0) || a.i-b.i; });
-  var emp=[];
   rows.forEach(function(x){
     var g=x.g, n=x.n;
     if(n>0){
-      h+='<button type="button" class="loader rxrow" data-rx="grp" data-v="'+g.k+'"><div class="head"><span class="nm">'+E(g.ar)+'</span><span class="badge">'+n+' سجل</span></div>'+
-        (g.secs.length?'<div class="does">'+g.secs.map(function(y){ return E(y.n); }).join(' · ')+'</div>':(g.k==='unk'?'<div class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</div>':''))+'</button>';
-    } else {
-      emp.push('<button type="button" class="rxempty" data-rx="grp" data-v="'+g.k+'"><span class="nm">'+E(g.ar)+'</span><span class="cnt">0</span></button>');
+      h+='<button type="button" class="loader rxrow rxr2" data-rx="grp" data-v="'+g.k+'">'+
+        '<span class="ric" style="background:rgba(13,148,136,.10)">'+(gico()||'')+'</span>'+
+        '<span class="rtxt"><span class="head"><span class="nm">'+E(g.ar)+'</span></span>'+
+        (g.secs.length?'<span class="does">'+g.secs.map(function(y){ return E(y.n); }).join(' · ')+'</span>':(g.k==='unk'?'<span class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</span>':''))+
+        '</span><span class="rinfo"><span class="badge">'+n+' سجل</span></span></button>';
     }
   });
-  if(emp.length) h+='<div class="rxsec"><div class="rxsech">مجموعات فاضية لسه — بتتملي مع إضافة ملفات</div><div class="rxempgrid">'+emp.join('')+'</div></div>';
+  if(!rows.some(function(x){ return x.n>0; })) h+=emptyModels();
   return h+'<div class="caption">التقسيم من منتدى مصراوي سات (الريسيفرات ← المعالج). النوع بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في صفحة كل جهاز.</div></div>';
 }
 function viewGroup(){
   var g=PGBY[S.grp]||PGBY.unk, all=idx().filter(function(m){ return m.grp===g.k; });
   var h='<div class="card"><h2>'+E(g.ar)+'<span class="sub">'+all.length+' سجل</span></h2>';
-  if(!g.secs.length) return h+(all.length?list(all):empty('مفيش موديلات متسجلة في القسم ده لسه.'))+'</div>';
-  var seen={};
+  if(!all.length) return h+emptyModels()+'</div>';
+  if(!g.secs.length) return h+list(all)+'</div>';
+  var seen={}, shown=0;
   g.secs.forEach(function(sec){
     var ts=sec.t.map(function(t,i){ return {t:t,i:i,n:all.filter(function(m){ return m.ptype===t; }).length}; });
     ts.forEach(function(x){ seen[x.t]=1; });
-    ts.sort(function(a,b){ return ((b.n>0)?1:0)-((a.n>0)?1:0) || a.i-b.i; });
+    /* المجموعات اللي عددها صفر مابتتعرضش — الفني مايدوسش على حاجة فاضية */
+    ts=ts.filter(function(x){ return x.n>0; });
+    if(!ts.length) return;
+    shown++;
     h+='<div class="rxsec"><div class="rxsech">'+E(sec.n)+'</div><div class="rxgrid">';
     ts.forEach(function(x){
-      h+='<button type="button" class="btn '+(x.n?'btn-sec':'btn-ghost')+' rxb" data-rx="chip" data-v="'+E(g.k+'|'+x.t)+'"><b dir="auto">'+E(typeLabel(x.t))+'</b><i>'+(x.n?x.n+' سجل':'0')+'</i></button>';
+      h+='<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(g.k+'|'+x.t)+'"><b dir="auto">'+E(typeLabel(x.t))+'</b><i>'+x.n+' سجل</i></button>';
     });
     h+='</div></div>';
   });
   var other=uniq(all.map(function(m){ return m.ptype; }).filter(function(t){ return t&&!seen[t]; }));
   if(other.length) h+='<div class="rxsec"><div class="rxsech">أنواع تانية</div><div class="rxgrid">'+other.map(function(t){ var n=all.filter(function(m){return m.ptype===t;}).length; return '<button type="button" class="btn btn-sec rxb" data-rx="chip" data-v="'+E(g.k+'|'+t)+'"><b dir="auto">'+E(t)+'</b><i>'+n+' سجل</i></button>'; }).join('')+'</div></div>';
+  if(!shown && !other.length) return h+emptyModels()+'</div>';
   return h+'<button type="button" class="btn btn-sec sm" data-rx="chip" data-v="'+E(g.k+'|*')+'" style="margin-top:10px">كل موديلات '+E(g.ar)+' ('+all.length+')</button></div>';
 }
 function viewChip(){
@@ -287,6 +302,91 @@ function viewTools(){
     return '<button type="button" class="loader rxrow" data-rx="'+(t[0]==='@cpu'?'cpu':'go')+'" data-v="'+t[0]+'"><div class="head"><span class="nm">'+t[1]+'</span></div><div class="does">'+t[2]+'</div></button>';
   }).join('')+'</div>';
 }
+
+/* ================= ملفات القنوات من الكتالوج ================= */
+function catChannels(){
+  var all=(typeof catAll==='function')?catAll():((self.AJS_CATALOG&&self.AJS_CATALOG.records)||[]);
+  return all.filter(function(r){ return r.kind==='channels'; });
+}
+var CHSTOP={'ملف':'1','ملفات':'1','قنوات':'1','احدث':'1','أحدث':'1','جديد':'1','جديدة':'1','بتاريخ':'1','اليوم':'1','من':'1','على':'1','مع':'1','file':'1','files':'1','channels':'1','the':'1','and':'1'};
+function chTokens(name){
+  var t=cl(String(name||'')).toLowerCase().replace(/[_+\/\\]+/g,' ');
+  return uniq(t.split(/[^0-9a-z\u0600-\u06FF]+/).filter(function(x){
+    if(!x||CHSTOP[x]) return false;
+    if(/^[0-9]+$/.test(x)) return false;                 /* أرقام بحتة = تواريخ وإصدارات */
+    if(/[0-9]/.test(x)) return x.length>=2;               /* h3 · 2507l · 8m */
+    return x.length>=3;
+  }));
+}
+function chIsReq(r){ var t=cl((r.models||[])[0]||'').trim(); return /^(طلب|محتاج|مطلوب|عايز|اريد|أريد)/.test(t); }
+function chHay(r){ return cl(((r.models||[]).join(' '))+' '+((r.files||[]).join(' '))+' '+(r.brand||'')).toLowerCase(); }
+var CHKEYS={ar:['عرب','arabic'],en:['انجل','إنجل','انجليزي','english'],isl:['اسلام','إسلام','مسلم','moslem','muslim','islam'],chr:['مسيح','christian'],nile:['نايل','nile'],mob:['متحرك','متحركة','متحركه','mobile']};
+function chPass(r,f){
+  if(!f||f==='all') return true;
+  var k=CHKEYS[f]||[], h=chHay(r);
+  for(var i=0;i<k.length;i++){ if(h.indexOf(k[i])>=0) return true; }
+  return false;
+}
+function chMatch(m,recs){
+  var name=cl(m.name||'').toLowerCase();
+  var brand=cl(m.brand||'').toLowerCase(), brandAr=cl(m.brandAr||'').toLowerCase();
+  var toks=chTokens(m.name), exact=[], same=[];
+  recs.forEach(function(r){
+    /* معالج مختلف = مش مطابقة، حتى لو الاسم فيه نفس الكلمة */
+    if(r.family&&m.fam&&r.family!=='other'&&m.fam!=='other'&&r.family!==m.fam) return;
+    var h=chHay(r), bh=0, hit=0;
+    if(brand&&brand.length>=3&&h.indexOf(brand)>=0) bh=1;
+    if(!bh&&brandAr&&brandAr.length>=3&&h.indexOf(brandAr)>=0) bh=1;
+    toks.forEach(function(t){ if(h.indexOf(t)>=0) hit++; });
+    var score=bh*2+Math.min(hit,3)+(r.chip&&m.chip&&String(r.chip)===String(m.chip)?1:0);
+    if(!chIsReq(r)&&((bh&&hit>=1)||hit>=2)) exact.push({r:r,s:score});
+    else if(m.fam&&m.fam!=='other'&&r.family===m.fam) same.push(r);
+  });
+  exact.sort(function(a,b){ return b.s-a.s; });
+  return {exact:exact.map(function(x){ return x.r; }),same:same};
+}
+function chCard(r){
+  var nm=catClean((r.models||[])[0]||'')||'ملف قنوات';
+  var br=catClean(r.brand).replace(/\s*\(\s*masrawysat[^)]*\)\s*/gi,'').trim();
+  var cp=(r.chip&&r.chip!=='unknown')?catClean(r.chip):'';
+  var bits=[br,cp,catSize(r.size),(r.posted?('نزل '+r.posted):(r.fetched_at||''))].filter(function(x){ return x&&x!=='—'; });
+  var fl=(r.files||[]), fc=r.file_count||fl.length;
+  var st=r.dl?['ok','تحميل مباشر']:(r.link==='needs_account'?['auth','يحتاج حساب على المنتدى']:(CAT_LINK[r.link||'unknown']||CAT_LINK.unknown));
+  var page=r.source_page||r.open_url||'';
+  return '<div class="loader catcard"><div class="head"><span class="nm">'+E(nm)+'</span>'+
+    '<span class="badge">'+(chIsReq(r)?'موضوع طلب · ':'')+E(String(r.format||'').toUpperCase()||'ملف')+(fc?(' · '+fc+' ملف'):'')+'</span></div>'+
+    '<div class="does">'+bits.map(E).join(' · ')+'</div>'+
+    '<div class="catrow"><span class="catst '+st[0]+'">'+E(st[1])+'</span><span class="catsrc">'+E(catClean(r.source)||'مصراوي سات')+'</span></div>'+
+    (fl.length?('<div class="catsha" dir="ltr">'+fl.slice(0,3).map(E).join(' · ')+(fl.length>3?(' +'+(fl.length-3)):'')+'</div>'):'')+
+    '<div class="updbtns" style="margin-top:10px">'+
+      (r.dl?'<button type="button" class="btn btn-primary" data-catdl="'+E(r.id)+'">⬇ حمّل الملف</button>':'')+
+      (page?'<a class="btn sm '+(r.dl?'btn-sec':'btn-primary')+'" href="'+E(page)+'" target="_blank" rel="noopener noreferrer">افتح الموضوع على المنتدى</a>':'')+
+    '</div></div>';
+}
+function channelsBody(m){
+  var recs=catChannels(), f=S.ch||'all';
+  var mm=chMatch(m,recs);
+  var ex=mm.exact.filter(function(r){ return chPass(r,f); });
+  var sm=mm.same.filter(function(r){ return chPass(r,f); });
+  var allRecs=(typeof catAll==='function')?catAll():recs;
+  var dlAll=allRecs.filter(function(r){ return r.dl; }).length;
+  var lim=S.limit||24;
+  var h='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>';
+  h+='<div class="caption">'+recs.length+' ملف قنوات من كتالوج منتدى مصراوي سات. كلها بتفتح على موضوع المنتدى وبتطلب حساب مجاني — التحميل المباشر جوه البرنامج متاح في '+dlAll+' سجل بس (سوفتات ودامبات)، مفيش ملفات قنوات للتحميل المباشر لسه.</div>';
+  if(ex.length){
+    h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للموديل ده ('+ex.length+')</div>'+ex.slice(0,lim).map(chCard).join('')+'</div>';
+  }
+  if(sm.length){
+    h+='<div class="rxsec"><div class="rxsech">ملفات قنوات لنفس المعالج — '+E(PGBY[m.grp].ar)+' ('+sm.length+')</div>'+
+      '<div class="caption">السجلات دي عناوين مواضيع مش أسماء موديلات، فمفيش مطابقة بالاسم. راجع المعالج والفلاشة قبل الاستخدام.</div>'+
+      sm.slice(0,lim).map(chCard).join('')+'</div>';
+  }
+  if(!ex.length&&!sm.length){
+    h+=emptyModels();
+  }
+  if((ex.length>lim)||(sm.length>lim)) h+='<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:10px">عرض المزيد</button>';
+  return h;
+}
 var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
 function viewModel(){
   var m=byId(S.id);
@@ -302,9 +402,7 @@ function viewModel(){
   } else if(S.tab==='dump'){
     body=isDump(r)?catCard(r):empty('مفيش دامب فلاشة مسجل للموديل ده لسه.');
   } else if(S.tab==='chan'){
-    body='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>'+
-      empty('ملفات القنوات ('+E((CHF.filter(function(c){return c[0]===S.ch;})[0]||CHF[0])[1])+') لسه ما اتربطتش بالموديل ده. تقدر تفتح أي ملف قنوات عندك في المحرر وتعدله.',
-      '<button type="button" class="btn btn-primary" data-rx="go" data-v="/editor" style="margin-top:8px">افتح محرر القنوات</button>');
+    body=channelsBody(m);
   } else if(S.tab==='load'){
     body=empty('اللودر الخاص بالموديل ده لسه ما اتسجلش. اللودرات العامة موجودة في تاب اللودرات.',
       '<button type="button" class="btn btn-sec" data-rx="go" data-v="/loaders" style="margin-top:8px">افتح اللودرات</button>');
@@ -464,7 +562,7 @@ function viewRem(){
   var R=remData(), tv=S.remk==='tv';
   var codes=R.codes.filter(function(c){ return (!!c.tv)===tv; });
   var pairs=R.pairs.filter(function(p){ return (!!p.tv)===tv; });
-  var h='<div class="card"><h2>بدائل الريموت<span class="sub">'+R.codes.length+' كود · '+(R.brand_codes||[]).length+' ماركة · '+R.groups.length+' مجموعة · '+R.pairs.length+' بديل — كلها بمصادرها</span></h2>'+
+  var h='<div class="card"><h2>بدائل الريموت<span class="sub">كلها بمصادرها</span></h2><div class="chips" style="margin:-4px 0 10px"><span class="chp">'+R.codes.length+' كود</span><span class="chp g">'+(R.brand_codes||[]).length+' ماركة</span><span class="chp">'+R.groups.length+' مجموعة</span><span class="chp">'+R.pairs.length+' بديل</span></div>'+
     '<div class="binsearch"><input type="text" id="rxRemQ" placeholder="اكتب الكود أو اسم الجهاز أو الماركة (مثال: 137 · ترومان 250 · يونيون اير)" value="'+E(S.rmq||'')+'" aria-label="بحث في بدائل الريموت"></div>'+
     '<div class="choices rxtabs">'+[['rx','رسيفرات'],['tv','شاشات']].map(function(x2){ return '<button type="button" data-rx="remk" data-v="'+x2[0]+'" class="'+(S.remk===x2[0]?'on':'')+'">'+x2[1]+' ('+(x2[0]==='tv'?(R.codes.filter(function(c){return c.tv;}).length+R.pairs.filter(function(p){return p.tv;}).length):(R.codes.filter(function(c){return !c.tv;}).length+R.groups.length+R.pairs.filter(function(p){return !p.tv;}).length))+')</button>'; }).join('')+'</div>';
   var q=cl(S.rmq||'').trim();
@@ -535,10 +633,15 @@ function nav(screen,extra){
 }
 var bound=false;
 window.__rxIdx=function(){ return idx(); };
+window.__rxSearch=function(q){ S.q=String(q||''); S.screen='home'; S.limit=24; stack=[]; };
+window.__rxState=function(){ return {screen:S.screen,grp:S.grp,q:S.q}; };
+window.__rxGroup=function(k){ S.screen='grp'; S.grp=k; S.chip=''; S.q=''; S.limit=24; stack=[]; };
+window.__rxFix=function(){ S.screen='fix'; S.fq=''; stack=[]; };
 window.rxView=function(){ _idx=null; return '<div id="rxRoot"></div>'; };
 window.rxBind=function(){
   if(!bound && S.screen==='home' && !S.q){ S.screen='chips'; }
   paint(true);
+  if(window.__rxPending){ var pn=window.__rxPending; window.__rxPending=null; if(pn==='fix') nav('fix',{fq:''}); else if(pn==='rem') nav('rem',{}); }
   if(bound) return; bound=true;
   document.addEventListener('input',function(e){
     var q=e.target&&e.target.closest?e.target.closest('#rxQ'):null;

@@ -585,10 +585,12 @@ body.boldtable table.grid td{font-weight:700}
 .rxphoto img{max-width:150px;max-height:150px;border-radius:10px;display:block;margin:0 auto 4px}
 .rxsec{margin:12px 0 4px}.rxsech{font-size:12.5px;color:var(--teal);font-weight:700;margin:0 2px 6px;direction:ltr;text-align:right}
 </style>
+<link rel="stylesheet" href="ui84.css?v=8">
 </head>
 <body>
 <header class="apphead">
 <div class="titlebar">
+  <button type="button" id="menubtn" aria-label="أقسام البرنامج" aria-expanded="false" aria-controls="dsheet" aria-haspopup="dialog"><span class="mb"></span><span class="mb"></span><span class="mb"></span></button>
   <span class="logo"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="شعار ابوجبل سات">
     <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a2c5a"/><stop offset="1" stop-color="#0b1226"/></linearGradient></defs>
     <rect width="48" height="48" rx="11" fill="url(#lg)"/>
@@ -599,12 +601,18 @@ body.boldtable table.grid td{font-weight:700}
     <path d="M40.5 5.5c4.2 2.8 4.2 9.2 0 12" fill="none" stroke="#f0b429" stroke-width="1.8" stroke-linecap="round"/>
     <rect x="9" y="35" width="17" height="4" rx="2" fill="#e7edfa"/>
   </svg></span>
-  <span class="tt"><span class="brand">ابوجبل <b>سات</b></span><div class="tag">محرر القنوات الاحترافي للفنيين</div></span>
+  <span class="tt"><span class="brand">ابوجبل <b>سات</b></span><svg class="sig" viewBox="0 0 240 10" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sigG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2dd4bf" stop-opacity="0"/><stop offset=".22" stop-color="#2dd4bf"/><stop offset=".78" stop-color="#5eead4"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></linearGradient></defs><path d="M0 5C20 1 40 9 60 5S100 1 120 5S160 9 180 5S220 1 240 5" fill="none" stroke="url(#sigG)" stroke-width="2" stroke-linecap="round"/></svg><div class="tag" id="secttitle">الرئيسية</div></span>
   <span class="verchip" id="verchip">نسخة</span><button type="button" class="verchip" id="updchip" title="تحقق من وجود نسخة أحدث" style="cursor:pointer;background:transparent;font:inherit;font-size:11px;margin-inline-start:6px">⟳ تحديث</button>
 </div>
-<nav class="tabs" id="tabs" aria-label="أقسام البرنامج"></nav>
+<div class="subnav" id="subnav"></div>
 </header>
 <main id="view" class="wrap"></main>
+<div class="dscrim" id="dscrim" hidden></div>
+<aside class="dsheet" id="dsheet" role="dialog" aria-modal="true" aria-label="أقسام البرنامج" aria-hidden="true">
+  <div class="dshead"><span class="dsbrand">ابوجبل <b>سات</b></span><span class="dsver" id="dsver">v84</span></div>
+  <nav class="dsnav" id="dsnav"></nav>
+  <div class="dsfoot">نسخة <span id="dsver2">3.7.8 · v84</span><br>محرر القنوات الاحترافي للفنيين</div>
+</aside>
 <div class="dzoom" id="dzoom"><div class="dzbar"><span class="dzt">الرسمة بعرض كامل — اسحب في أي اتجاه</span><button type="button" id="dzClose">قفل</button></div><div class="dzbody"></div></div>
 <div id="modalRoot"></div>
 <script src="vendor/sql-wasm.js?v=1"></script>
@@ -1058,8 +1066,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.7';
-const APP_BUILD='v83 · 3/12/2026';
+const APP_VER='3.7.8';
+const APP_BUILD='v84 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -1079,13 +1087,66 @@ function currentPath(){
   return (TABS.some(t=>t.path===h)||h==='/sim'||h==='/bin')?h:'/';
 }
 function go(path){ if(location.hash==='#'+path) render(); else location.hash=path; }
+window.homeSearch=function(q){ q=String(q||'').trim(); if(!q) return; try{ if(window.__rxSearch) window.__rxSearch(q); }catch(e){} go('/rx'); };
+window.homeSearchKey=function(e,el){ if(e&&(e.key==='Enter'||e.keyCode===13)){ e.preventDefault(); window.homeSearch(el&&el.value); } };
+function sectionLabel(p){
+  const U=self.AJS_UI, GR=U?U.groups:null;
+  if(GR){
+    for(let i=0;i<GR.length;i++){
+      const g=GR[i];
+      if(g.p.indexOf(p)>=0) return g.l;
+      const kd=(U.kidsOf?U.kidsOf(g):[]).find(x=>x.p===p);
+      if(kd) return kd.l;
+    }
+  }
+  const t=TABS.find(x=>x.path===p); return t?t.label:'الرئيسية';
+}
+function dsIcon(k){ const U=self.AJS_UI; const I=(U&&U.icons)?U.icons[k]:null; return I?I.svg:''; }
+const CARET='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const dsExp={};                       /* الأفرع المفتوحة في الدرج */
+function kidActive(k,st,p){
+  if(k.grp) return p==='/rx'&&!!(st&&st.screen==='grp'&&st.grp===k.grp);
+  if(k.fix) return p==='/rx'&&!!(st&&(st.screen==='fix'||st.screen==='fault'));
+  return p===k.p;
+}
+function kidHtml(k,st,p){
+  const on=kidActive(k,st,p);
+  const attrs=k.grp?(' data-dsgrp="'+k.grp+'"'):(k.fix?' data-dsfix="1"':(' data-dsgo="'+k.p+'"'));
+  const href=(k.grp||k.fix)?'#/rx':('#'+k.p);
+  return '<a class="dskid'+(on?' on':'')+'" href="'+href+'"'+attrs+'><span class="dsdot"></span><span class="dsl">'+k.l+'</span>'+
+    ((k.n>0)?'<span class="dscnt">'+k.n+'</span>':'')+'</a>';
+}
 function renderTabs(){
   const p=currentPath();
-  $('#tabs').innerHTML=TABS.map(t=>
-    '<button type="button" data-tab="'+t.path+'" class="'+(t.path===p?'on':'')+'">'+t.label+'</button>'
-  ).join('');
-  const onBtn=$('#tabs .on');
-  if(onBtn && onBtn.scrollIntoView){ try{ onBtn.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){ onBtn.scrollIntoView(false); } }
+  const U=self.AJS_UI, GR=U?U.groups:null;
+  const st=$('#secttitle'); if(st) st.textContent=sectionLabel(p);
+  const sn=$('#subnav'); if(sn) sn.innerHTML='';
+  const nav=$('#dsnav'); if(!nav||!GR) return;
+  let rxs={screen:'',grp:''}; try{ rxs=window.__rxState?window.__rxState():rxs; }catch(e){}
+  const kidsAll=g=>(U.kidsOf?U.kidsOf(g):[]).filter(x=>!(x.soon&&!TABS.some(t=>t.path===x.p)));
+  const cur=GR.find(g=>g.p.indexOf(p)>=0||kidsAll(g).some(x=>x.p===p))||null;
+  const C=(U&&U.counts)?U.counts():{rx:0,faults:0};
+  let html='';
+  GR.forEach(g=>{
+    if(g.soon && !TABS.some(t=>t.path===g.p[0])) return;
+    const kids=kidsAll(g);
+    const isOn=(g===cur);
+    const open=(dsExp[g.k]===undefined)?isOn:!!dsExp[g.k];
+    let ch='';
+    if(g.k==='rx') ch=(C.rx||0)+' سجل';
+    else if(g.k==='maint') ch=(C.faults||0)+' عطل';
+    html+='<div class="dsgrp"><div class="dsrow">'+
+      '<a class="dsitem'+(isOn?' on':'')+'" href="#'+g.p[0]+'" data-dsgo="'+g.p[0]+'"><span class="dsic">'+dsIcon(g.k)+'</span><span class="dsl">'+g.l+'</span>'+(ch?'<span class="dsch">'+ch+'</span>':'')+'</a>'+
+      (kids.length?'<button type="button" class="dscaret" data-dscaret="'+g.k+'" aria-expanded="'+(open?'true':'false')+'" aria-label="فروع '+g.l+'">'+CARET+'</button>':'')+
+      '</div>';
+    if(kids.length) html+='<div class="dskids'+(open?' open':'')+'" data-dskids="'+g.k+'">'+kids.map(k=>kidHtml(k,rxs,p)).join('')+'</div>';
+    html+='</div>';
+  });
+  html+='<div class="dsdiv"></div>';
+  html+='<a class="dsitem'+(p==='/about'?' on':'')+'" href="#/about" data-dsgo="/about"><span class="dsic">'+dsIcon('info')+'</span><span class="dsl">حول البرنامج</span></a>';
+  nav.innerHTML=html;
+  const v1=$('#dsver'); if(v1) v1.textContent=APP_BUILD;
+  const v2=$('#dsver2'); if(v2) v2.textContent=APP_VER+' · '+APP_BUILD;
 }
 /* ================= modal & menus ================= */
 function openModal(title, bodyHtml, okLabel, onOk){
@@ -1989,9 +2050,9 @@ function viewSim(){
   return '<div class="card"><h2>محاكي الملتيميتر التفاعلي<span class="sub">اكتب نوع الجهاز والعطل، أو اختار عطل جاهز، وتدرّب على القياس الصح على اللوحة</span></h2>'+
     '<div class="caption">قيم نموذجية عامة لبوردة رسيفر ميني تقليدية — مش قيم موديل بعينه. المحاكاة على الجانب البارد منخفض الجهد بس: مفيش أي قياس حي على جانب الكهربة الرئيسي.</div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
-      '<input type="text" id="simType" placeholder="نوع الرسيفر / الموديل — مثال: فانيلا 1506، GX6605، ترومان" value="'+esc(simDiagType)+'" style="flex:1;min-width:180px;background:#0b1425;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;min-height:42px">'+
-      '<input type="text" id="simFaultQ" placeholder="العطل — مثال: ميت خالص، مفيش إشارة، بيرستارت" value="'+esc(simDiagFault)+'" style="flex:1;min-width:180px;background:#0b1425;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;min-height:42px">'+
-      '<button type="button" class="btn btn-gold" id="simDiagBtn">شخّص</button>'+
+      '<input type="text" id="simType" placeholder="نوع الرسيفر / الموديل — مثال: فانيلا 1506، GX6605، ترومان" value="'+esc(simDiagType)+'" style="flex:1;min-width:180px;background:var(--surface);border:1px solid var(--hair2);border-radius:10px;padding:9px 12px;min-height:42px">'+
+      '<input type="text" id="simFaultQ" placeholder="العطل — مثال: ميت خالص، مفيش إشارة، بيرستارت" value="'+esc(simDiagFault)+'" style="flex:1;min-width:180px;background:var(--surface);border:1px solid var(--hair2);border-radius:10px;padding:9px 12px;min-height:42px">'+
+      '<button type="button" class="btn btn-primary" id="simDiagBtn">شخّص</button>'+
     '</div>'+ simDiagHtml() +
     '<div class="caption" style="margin-top:8px">أو اختار عطل جاهز للتدريب:</div>'+
     '<div class="simfaults">'+SIM_FAULTS.map(f=>'<button type="button" data-f="'+f.id+'" class="'+(f.ok?'ok':'')+(simState.fault===f.id?' on':'')+'">'+esc(f.name)+'</button>').join('')+'</div>'+
@@ -2523,7 +2584,7 @@ function partCard(p,i){
     '<div class="pf"><b>أشهر عطل:</b> '+esc(p.f)+'</div>'+
     '<div class="pt"><b>إزاي تفحصه:</b> '+esc(p.t)+'</div>'+
     '<div class="pbtn"><div style="display:flex;gap:8px;flex-wrap:wrap">'+
-      '<a class="btn btn-gold" href="#/sim">المحاكي</a>'+
+      '<a class="btn btn-primary" href="#/sim">المحاكي</a>'+
       (HEALTH.some(x=>x.pi===i)?'<button type="button" class="btn btn-sec" data-hpgo="'+HEALTH.filter(x=>x.pi===i)[0].id+'">📊 القياسات المرجعية</button>':'')+
     '</div></div></div>';
 }
@@ -2554,7 +2615,7 @@ function viewParts(){
 function viewMaint(){
   return '<div class="card"><h2>قسم الصيانة<span class="sub">مخططات وأدلة أعطال بالعربي، بتتوسع باستمرار</span></h2>'+
     '<div class="field"><input type="text" id="maintQ" placeholder="ابحث بالعرض أو الموديل أو كلمة: ميت، لوجو، ريستارت..." value="'+esc(maintQ)+'"></div>'+
-    '<a href="#/sim" class="btn btn-gold big" style="display:block;text-align:center;text-decoration:none">🧪 افتح محاكي الملتيميتر التفاعلي</a></div>'+
+    '<a href="#/sim" class="btn btn-primary big" style="display:block;text-align:center;text-decoration:none">افتح محاكي الملتيميتر التفاعلي</a></div>'+
     viewParts()+
     '<div class="callout danger"><b>تحذير أمان</b>مرحلة الباور فيها جهد 220 فولت وتيار قاتل حتى بعد فصل الكهربة (مكثف التخزين مشحون بـ 310 فولت DC). أعطال الجانب الساخن لفني مؤهل بس، على جهاز مفصول ومفرّغ وبمعدات عزل ووثائق خدمة الموديل. الفحوص اللي هنا على الجانب البارد منخفض الجهد بس.</div>'+
     '<div id="maintList">'+maintListHtml()+'</div>';
@@ -2602,25 +2663,16 @@ const ICO_TOOL='<svg viewBox="0 0 48 48" fill="none"><path d="M30 8a9 9 0 00-8.4
 function viewHome(){
   const c=edCounts();
   return '<div class="homehero"><div class="inner">'+
-    '<h1 class="hometitle">ابوجبل <b>سات</b></h1>'+
-    '<div class="hometag">برنامج الفني الكامل: محرر قنوات احترافي، مكتبة سوفتات، مرجع لودرات، وتصدير لكل الأجهزة</div>'+
+    '<h1 class="hometitle">أهلاً يا فني</h1>'+
+    '<div class="hometag">اختار القسم اللي عايزه</div>'+
+    '<div class="homeq"><input type="text" id="homeQ" placeholder="دوّر على ماركة أو موديل أو عطل" aria-label="بحث سريع" onkeydown="homeSearchKey(event,this)">'+
+    '<button type="button" class="btn btn-primary sm" onclick="homeSearch(document.getElementById(\'homeQ\').value)">بحث</button></div>'+
   '</div></div>'+
   installCard()+
   '<div class="card" id="homeBin"><h2>عدّل ملف قنوات من جهازك<span class="sub">افتح أي ملف .bin، شوف أسماء القنوات اللي جواه، عدّلها واحفظ نسخة جديدة</span></h2>'+
     '<div class="binacts" style="margin-top:0"><button type="button" class="btn btn-primary" data-gobin="1">افتح محرر ملفات القنوات</button>'+
     '<button type="button" class="btn btn-sec" data-gobin="list">من ملفات البرنامج</button></div>'+
     '<div class="caption">الأصل ما بيتغيرش، والتحذير قبل الحفظ بيوريك عدد البايتات اللي اتغيرت وحجم الملف وبصمته.</div></div>'+
-  '<div class="tiles">'+
-    tile('/editor','teal',ICO_DISH,'محرر القنوات','أقمار وترددات وقنوات، ترتيب وتعريب وتصدير')+
-    tile('/library','gold',ICO_FOLDER,'المكتبة','سوفتات وفلاشات وملفات قنوات متخزنة جوه البرنامج')+
-    tile('/loaders','blue',ICO_CHIP,'اللودرات','مرجع اللودرات حسب المعالج بخطوات الشحن')+
-    tile('/updates','teal',ICO_UPD,'التحديثات','سوفتات وتحويلات وملفات قنوات بتحميل مباشر، بتتجدد باستمرار')+
-    tile('/maint','red',ICO_TOOL,'الصيانة','أعطال ومخططات وأدلة قياس بالعربي، والقطع الإلكترونية بأشكالها')+
-    tile('/sim','teal',ICO_METER,'القياسات والاختبارات','محاكي ملتيميتر تفاعلي: لوحة ونقاط قياس وقراءات حية')+
-    tile('/lab','purple',ICO_CHIP,'مختبر السوفت','تعديل وتفحيص السوفتات وملفات القنوات')+
-    tile('/convert','purple',ICO_CONVERT,'التحويل','إيه الممكن في التحويل بين الأجهزة بصراحة')+
-    tile('/about','slate',ICO_INFO,'حول البرنامج','التثبيت والحفظ وتوصيل OTG')+
-  '</div>'+
   '<div class="card"><h2>ملف القنوات الحالي</h2><div class="facts">'+
     '<div class="fact"><div class="k">الأقمار</div><div class="v">'+c.sats+'</div></div>'+
     '<div class="fact"><div class="k">الترددات</div><div class="v">'+c.tps+'</div></div>'+
@@ -3610,7 +3662,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v83';
+var AJS_BUILD='v84';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3687,9 +3739,66 @@ function ajsCheckUpdate(manual){
 window.__ajsCheckUpdate=ajsCheckUpdate;
 window.__ajsBuild=AJS_BUILD;
 /* ================= boot ================= */
-$('#tabs').addEventListener('click',e=>{
+$('#subnav').addEventListener('click',e=>{
   const b=e.target.closest('[data-tab]');
   if(b) go(b.dataset.tab);
+});
+/* ================= الدرج الجانبي (التنقل) ================= */
+const dsheet=$('#dsheet'), dscrim=$('#dscrim'), menubtn=$('#menubtn');
+function dIsOpen(){ return !!(dsheet&&dsheet.classList.contains('open')); }
+function dOpen(){
+  if(!dsheet||dIsOpen()) return;
+  try{ history.pushState({ds:1},'',location.href); }catch(e){}
+  dsheet.classList.add('open'); dsheet.setAttribute('aria-hidden','false');
+  if(dscrim){ dscrim.hidden=false; requestAnimationFrame(()=>dscrim.classList.add('on')); }
+  if(menubtn) menubtn.setAttribute('aria-expanded','true');
+  document.body.classList.add('dslock');
+  const nav=$('#dsnav');
+  const act=(nav&&(nav.querySelector('.dskid.on')||nav.querySelector('.dsitem.on')))||null;
+  if(nav&&act){ const r=act.getBoundingClientRect(), nr=nav.getBoundingClientRect();
+    if(r.top<nr.top||r.bottom>nr.bottom) nav.scrollTop+=(r.top-nr.top)-30; }
+  const first=dsheet.querySelector('.dsitem.on')||dsheet.querySelector('.dsitem');
+  if(first){ try{ first.focus({preventScroll:true}); }catch(e){} }
+}
+function dClose(){
+  if(!dIsOpen()) return;
+  dsheet.classList.remove('open'); dsheet.setAttribute('aria-hidden','true');
+  if(dscrim){ dscrim.classList.remove('on'); setTimeout(()=>{ if(!dIsOpen()) dscrim.hidden=true; },240); }
+  if(menubtn) menubtn.setAttribute('aria-expanded','false');
+  document.body.classList.remove('dslock');
+}
+function dCloseBack(){ if(history.state&&history.state.ds){ history.back(); } else { dClose(); } }
+window.addEventListener('popstate',()=>{ if(dIsOpen()) dClose(); });
+window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&dIsOpen()){ e.preventDefault(); dCloseBack(); } });
+if(menubtn) menubtn.addEventListener('click',()=>{ if(dIsOpen()) dCloseBack(); else dOpen(); });
+if(dscrim) dscrim.addEventListener('click',dCloseBack);
+function dsGo(path){
+  if(history.state&&history.state.ds){ try{ history.replaceState(null,'','#'+path); }catch(err){} }
+  dClose();
+  go(path);
+}
+function dsToggle(k){
+  const box=document.querySelector('[data-dskids="'+k+'"]'), btn=document.querySelector('[data-dscaret="'+k+'"]');
+  if(!box) return;
+  const open=!box.classList.contains('open');
+  dsExp[k]=open;
+  box.classList.toggle('open',open);
+  if(btn) btn.setAttribute('aria-expanded',open?'true':'false');
+}
+if(dsheet) dsheet.addEventListener('click',e=>{
+  const car=e.target.closest('[data-dscaret]');
+  if(car){ e.preventDefault(); e.stopPropagation(); dsToggle(car.getAttribute('data-dscaret')); return; }
+  const gp=e.target.closest('[data-dsgrp]');
+  if(gp){ e.preventDefault(); const k=gp.getAttribute('data-dsgrp'); if(window.__rxGroup) window.__rxGroup(k); dsGo('/rx'); return; }
+  const fx=e.target.closest('[data-dsfix]');
+  if(fx){ e.preventDefault(); if(window.__rxFix) window.__rxFix(); dsGo('/rx'); return; }
+  const a=e.target.closest('[data-dsgo]'); if(!a) return;
+  e.preventDefault();
+  dsGo(a.getAttribute('data-dsgo'));
+});
+$('#view').addEventListener('click',e=>{
+  const t=e.target.closest('[data-rxopen]');
+  if(t){ window.__rxPending=t.dataset.rxopen; if(location.hash==='#/rx'){ e.preventDefault(); render(); } }
 });
 (async function(){
   db=await openDB();
@@ -3713,12 +3822,13 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
+<script src="ui84.js?v=3"></script>
 <script src="catalog.js?v=4"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=2"></script>
-<script src="remotes.js?v=4"></script>
+<script src="remotes.js?v=5"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=9"></script>
+<script src="rx.js?v=19"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>
