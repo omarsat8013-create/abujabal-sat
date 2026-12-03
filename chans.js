@@ -527,6 +527,124 @@ function chanToolLen(){
     });
   },30);
 }
+
+/* ---------- تحويل عربي ↔ إنجليزي ---------- */
+var TR_AR2EN=[['ث','th'],['خ','kh'],['ذ','dh'],['ش','sh'],['ص','s'],['ض','d'],['ط','t'],['ظ','z'],['ع','a'],['غ','gh'],['ق','q'],['ة','a'],['ى','a'],['ئ','e'],['ؤ','o'],['أ','a'],['إ','a'],['آ','a'],['ء',''],['ب','b'],['ت','t'],['ج','j'],['ح','h'],['د','d'],['ر','r'],['ز','z'],['س','s'],['ف','f'],['ك','k'],['ل','l'],['م','m'],['ن','n'],['ه','h'],['و','w'],['ي','y'],['ا','a'],['ٱ','a']];
+var TR_EN2AR=[['th','ث'],['kh','خ'],['dh','ذ'],['sh','ش'],['gh','غ'],['ch','تش'],['ph','ف'],['ck','ك'],['oo','و'],['ee','ي'],['aa','ا'],['ou','و'],['ai','اي']];
+var TR_EN1={a:'ا',b:'ب',t:'ت',s:'س',j:'ج',h:'ه',d:'د',r:'ر',z:'ز',g:'ج',f:'ف',q:'ق',k:'ك',l:'ل',m:'م',n:'ن',w:'و',y:'ي',o:'و',u:'و',i:'ي',e:'ي',p:'ب',v:'ف',c:'ك',x:'كس'};
+var TR_STRIP=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+function chanTrAr2En(s){
+  var t=String(s).replace(TR_STRIP,''), out='';
+  for(var i=0;i<t.length;i++){
+    var ch=t[i], hit=null;
+    for(var k=0;k<TR_AR2EN.length;k++){ if(TR_AR2EN[k][0]===ch){ hit=TR_AR2EN[k][1]; break; } }
+    out+=(hit===null?ch:hit);
+  }
+  return out.replace(/\s+/g,' ').trim();
+}
+function chanTrEn2Ar(s){
+  var t=String(s).toLowerCase(), out='', i=0;
+  while(i<t.length){
+    var two=t.substr(i,2), hit=null;
+    for(var k=0;k<TR_EN2AR.length;k++){ if(TR_EN2AR[k][0]===two){ hit=TR_EN2AR[k][1]; break; } }
+    if(hit!==null){ out+=hit; i+=2; continue; }
+    var ch=t[i];
+    if(TR_EN1[ch]!==undefined){ out+=TR_EN1[ch]; i++; continue; }
+    out+=t[i]; i++;
+  }
+  return out.replace(/\s+/g,' ').trim();
+}
+function chanTrHasAr(s){ return /[\u0600-\u06FF]/.test(String(s)); }
+function chanTrHasEn(s){ return /[A-Za-z]/.test(String(s)); }
+function chanTrSkip(s){
+  var t=String(s).trim();
+  if(!t) return true;
+  if(/[0-9\u0660-\u0669]/.test(t)) return true;
+  if(/[^\u0600-\u06FF\u0750-\u077FA-Za-z\s]/.test(t)) return true;
+  return false;
+}
+function chanToolTr(){
+  if(!bin) return;
+  var runs=chanScope();
+  if(!runs.length){ toast('مفيش أسماء مقروءة في الملف ده'); return; }
+  var all=chanRuns();
+  var scoped=runs.length<all.length;
+  var state={dir:'ar2en'};
+  function calc(){
+    return runs.map(function(r){
+      var old=r.t.trim(), skip=chanTrSkip(old);
+      var other=(state.dir==='ar2en')?chanTrHasAr(old):chanTrHasEn(old);
+      var nt=old;
+      if(!skip && other) nt=(state.dir==='ar2en'?chanTrAr2En(old):chanTrEn2Ar(old));
+      var changed=(nt!==old);
+      var best=changed?chanBest(nt,r.l):null;
+      var over=(state.dir==='ar2en')?(chanLen(nt)>chanMaxChars()):false;
+      return {r:r,old:old,nt:nt,skip:skip,other:other,changed:changed,best:best,over:over,on:!!best&&best.text!==old};
+    });
+  }
+  var rows=calc();
+  var body=chanScopeNote(runs)+'<div class="callout note"><b>جدول حروف مش حرف بحرف</b>ث→th · خ→kh · ذ→dh · ش→sh · ص→s · ض→d · ط→t · ظ→z · ع→a · غ→gh · ق→q · ة→a · ى→a · أ/إ/آ→a، والتشكيل والهمزات والتطويل بيتشالوا. الاتجاه العكسي بيقبل البدائل (th و t، kh و k…). الأسماء اللي فيها أرقام أو رموز بتتساب زي ما هي.</div>'+
+    '<div class="field"><label>الاتجاه</label><div class="choices" id="trDir">'+
+      '<button type="button" data-trdir="ar2en" class="on">عربي إلى إنجليزي</button>'+
+      '<button type="button" data-trdir="en2ar">إنجليزي إلى عربي</button>'+
+    '</div></div>'+
+    '<div class="ctsum" id="trSum">—</div><div class="ctlist" id="trRows"></div>';
+  openModal('تحويل عربي ↔ إنجليزي',body,scoped?'طبّق على المحدد':'طبّق على الكل',function(){
+    var applied=0,skipped=0;
+    rows.forEach(function(x){
+      if(!x.on||!x.best) return;
+      if(chanWriteSlot(x.r.o,x.r.l,x.best.text,'space')) applied++; else skipped++;
+    });
+    if(!applied){ toast('مفيش اسم اتحوّل'); return false; }
+    toast('اتحوّل '+applied+' اسم'+(skipped?(' · '+skipped+' فشل'):''));
+    render();
+  });
+  function paint(){
+    var box=document.getElementById('trRows'), sum=document.getElementById('trSum');
+    if(!box) return;
+    var ch=0,bad=0,sk=0,over=0;
+    rows.forEach(function(x){
+      if(x.skip){ sk++; return; }
+      if(!x.other) return;
+      if(!x.best){ bad++; return; }
+      if(x.on) ch++;
+      if(x.over) over++;
+    });
+    if(sum) sum.innerHTML='هيتحوّل <b dir="ltr">'+ch+'</b> اسم · مش داخل في مساحة الاسم <b dir="ltr">'+bad+'</b> · أرقام/رموز اتسابت <b dir="ltr">'+sk+'</b>'+(over?(' · أطول من الحد <b dir="ltr">'+over+'</b>'):'');
+    var shown=rows.filter(function(x){ return !x.skip && x.other && (x.changed||!x.best); }).slice(0,60);
+    if(!shown.length){ box.innerHTML='<div class="caption">مفيش اسم محتاج تحويل في الاتجاه ده.</div>'; return; }
+    var skipped=rows.filter(function(x){ return x.skip; }).slice(0,6);
+    var skipBlock=skipped.length?('<div class="ctrow off"><span class="cto">أسماء فيها أرقام أو رموز — بتتساب زي ما هي</span></div>'+
+      skipped.map(function(x){ return '<div class="ctrow off"><span class="cto">'+esc(x.old)+'</span><span class="cta">←</span><span class="ctn">'+esc(x.old)+'</span><span class="cttag">اتساب زي ما هو</span></div>'; }).join('')):'';
+    box.innerHTML=skipBlock+shown.map(function(x){
+      var i=rows.indexOf(x);
+      var tag=x.best?(x.on?'':'<span class="cttag">متشال</span>'):'<span class="cttag bad">مش داخل</span>';
+      if(x.over) tag+='<span class="cttag bad">أطول من الحد</span>';
+      var newTxt=x.best?x.best.text:(x.nt||'—');
+      return '<label class="ctrow'+(x.best?'':' off')+'"><input type="checkbox" data-tri="'+i+'"'+(x.on?' checked':'')+(x.best?'':' disabled')+'>'+
+        '<span class="cto">'+esc(x.old)+' <i dir="ltr">('+chanLen(x.old)+')</i></span><span class="cta">←</span>'+
+        '<span class="ctn">'+esc(newTxt)+' <i dir="ltr">('+chanLen(newTxt)+')</i></span>'+tag+'</label>';
+    }).join('');
+  }
+  paint();
+  setTimeout(function(){
+    var mb=document.getElementById('trDir');
+    if(mb) mb.addEventListener('click',function(e){
+      var b=e.target.closest('[data-trdir]'); if(!b) return;
+      state.dir=b.getAttribute('data-trdir');
+      Array.prototype.forEach.call(mb.querySelectorAll('[data-trdir]'),function(x){ x.classList.toggle('on',x===b); });
+      rows=calc(); paint();
+    });
+    var rb=document.getElementById('trRows');
+    if(rb) rb.addEventListener('change',function(e){
+      var cb=e.target.closest('[data-tri]'); if(!cb) return;
+      var i=parseInt(cb.getAttribute('data-tri'),10);
+      if(rows[i]) rows[i].on=cb.checked;
+      paint();
+    });
+  },30);
+}
+
 /* ---------- تنظيف الأسماء ---------- */
 function chanToolClean(){
   if(!bin) return;
@@ -632,6 +750,7 @@ document.addEventListener('click',function(e){
   var k=b.getAttribute('data-ct');
   if(k==='ar') chanToolAr();
   else if(k==='len') chanToolLen();
+  else if(k==='tr') chanToolTr();
   else if(k==='clean') chanToolClean();
   else if(k==='sort') chanToolSort();
   else if(k==='stats') chanToolStats();
