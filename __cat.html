@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}#fr{width:360px;height:900px;border:0}#out{position:fixed;top:-9999px}</style></head><body>
+<iframe id="fr" src="/index.html"></iframe><pre id="out"></pre>
+<script>
+const fr=document.getElementById('fr'),out=[];const L=s=>{out.push(s);document.getElementById('out').textContent=out.join('\n');};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let started=false;
+const waitFor=async(fn,ms=9000)=>{const t0=Date.now();while(Date.now()-t0<ms){try{if(fn())return true;}catch(e){}await sleep(120);}return false;};
+fr.onload=async()=>{if(started)return;started=true;const w=fr.contentWindow,d=fr.contentDocument;
+ try{
+  L('C catalog='+!!(w.AJS_CATALOG&&w.AJS_CATALOG.records)+' n='+(w.AJS_CATALOG?w.AJS_CATALOG.count:'-'));
+  w.location.hash='#/files'; await sleep(900);
+  L('C title='+(d.querySelector('#view h2')?d.querySelector('#view h2').innerText.replace(/\s+/g,' ').slice(0,90):'NONE'));
+  L('C tabs='+d.querySelectorAll('#catFam [data-catfam]').length);
+  L('C sum0='+(d.getElementById('catSum')?d.getElementById('catSum').innerText.replace(/\s+/g,' '):''));
+  L('C cards0='+d.querySelectorAll('#catList .loader').length);
+  L('C warn='+(d.querySelector('#view .callout.warn')?d.querySelector('#view .callout.warn').innerText.replace(/\s+/g,' ').slice(0,110):'NONE'));
+  const q=d.getElementById('catQ'); q.value='1506'; q.dispatchEvent(new w.Event('input',{bubbles:true})); await sleep(400);
+  L('C sum1506='+d.getElementById('catSum').innerText.replace(/\s+/g,' '));
+  q.value=''; q.dispatchEvent(new w.Event('input',{bubbles:true})); await sleep(300);
+  d.querySelector('[data-catfam="gx"]').click(); await sleep(400);
+  L('C sumGX='+d.getElementById('catSum').innerText.replace(/\s+/g,' '));
+  d.querySelector('[data-catfam="all"]').click(); await sleep(300);
+  const acc=[].slice.call(d.querySelectorAll('#catList .catst')).filter(x=>x.textContent.indexOf('محتاج حساب')>=0).length;
+  L('C needsAccountVisible='+acc);
+  const a=d.querySelector('#catList a.btn-primary');
+  L('C firstHref='+(a?a.getAttribute('href').slice(0,60):'none')+' target='+(a?a.getAttribute('target'):'-'));
+  L('C DONE');
+ }catch(e){L('C ERR '+e.message);}
+};
+</script></body></html>

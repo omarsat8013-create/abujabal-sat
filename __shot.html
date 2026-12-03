@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}#fr{width:360px;height:900px;border:0}</style></head><body>
+<iframe id="fr" src="/index.html"></iframe>
+<script>
+const fr=document.getElementById('fr');const q=(location.search.match(/q=([^&]*)/)||[])[1]||'';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const D=()=>fr.contentDocument, W=()=>fr.contentWindow;
+const waitFor=async(fn,ms=15000)=>{const t0=Date.now();while(Date.now()-t0<ms){try{if(fn())return true;}catch(e){}await sleep(150);}return false;};
+(async()=>{
+ await waitFor(()=>D()&&D().getElementById('view')); await sleep(600);
+ await waitFor(()=>{ try{ return W().location.hash==='#/files' && D().getElementById('catSum'); }catch(e){ return false; } },12000);
+ if(!W().location.hash.includes('/files')){ W().location.hash='#/files'; await sleep(900); }
+ await waitFor(()=>D().getElementById('catSum'),8000); await sleep(700);
+ if(q){ const el=D().getElementById('catQ'); el.value=decodeURIComponent(q); el.dispatchEvent(new (W().Event)('input',{bubbles:true})); await sleep(700); }
+})();
+</script></body></html>

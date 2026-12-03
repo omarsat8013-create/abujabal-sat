@@ -531,6 +531,22 @@ body.boldtable table.grid td{font-weight:700}
 .ctn i{font-style:normal;opacity:.6;font-size:10.5px;font-weight:400}
 .cttag{font-size:10px;padding:1px 6px;border-radius:6px;background:#16324f;color:#8ecbff}
 .cttag.bad{background:#4a1f26;color:#ff9aa5}
+.catrow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.catst{font-size:11px;padding:2px 8px;border-radius:7px;font-weight:600}
+.catst.ok{background:#123a2a;color:#7ee2a8;border:1px solid #1d6b47}
+.catst.auth{background:#3a2f12;color:#ffd479;border:1px solid #6b5a1d}
+.catst.dead{background:#3a1216;color:#ff9aa5;border:1px solid #6b1d24}
+.catst.unk{background:#1a2436;color:#9fb2d4;border:1px solid #2a3a55}
+.catsrc{font-size:11px;color:#9fb2d4}
+.catsha{font-size:10.5px;color:#7f8ea8;margin-top:4px;word-break:break-all}
+
+#catFam{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;justify-content:flex-start}
+#catFam>button{flex:0 0 auto}
+.catcard .head .nm{font-size:13.5px;line-height:1.55;word-break:break-word}
+.catcard .does{font-size:12px}
+
+.dlbar{height:9px;background:#0b1425;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin:8px 0}
+.dlbar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
 </style>
 </head>
 <body>
@@ -678,6 +694,199 @@ function bindUpdates(){
     if(/^dl\/chan\/raw\//.test(href)){ setTimeout(()=>binOpenHosted(href.replace('dl/chan/raw/','')),80); }
   }));
 }
+/* ================= كتالوج ملفات الرسيفرات (أوفلاين — لينكات بس، مفيش ملفات عندنا) ================= */
+const CAT_FAMS=[['all','الكل'],['sunplus','صن بلص'],['daky','داكي'],['montage','مونتاج'],['vanilla','فانيلا'],['ali','علي'],['gx','جي اكس'],['other','غير محدد']];
+const CAT_KIND={'firmware':'سوفت','dump':'دامب','firmware-or-dump':'سوفت/دامب','firmware-archive':'سوفت (أرشيف)'};
+const CAT_LINK={'alive':['ok','شغال'],'needs_account':['auth','محتاج حساب'],'dead':['dead','ميت'],'unknown':['unk','مش متأكد']};
+let catQ='', catFam='all', catLimit=30;
+function catData(){ return (typeof self!=='undefined' && self.AJS_CATALOG) ? self.AJS_CATALOG : (window.AJS_CATALOG||null); }
+function catBlocked(){ const d=catData(); return (d&&Array.isArray(d.blocked))?d.blocked:[]; }
+function catAll(){ const d=catData(); const r=(d&&Array.isArray(d.records))?d.records:[]; const b=catBlocked(); return b.length?r.filter(function(x){ return b.indexOf(x.id)<0; }):r; }
+function catById(id){ const r=catAll(); for(let i=0;i<r.length;i++){ if(r[i].id===id) return r[i]; } return null; }
+function catClean(s){ return String(s==null?'':s).replace(/[_+]+/g,' ').replace(/\s+/g,' ').trim(); }
+function catSize(n){ n=Number(n)||0; if(!n) return '—'; if(n>=1048576) return (n/1048576).toFixed(1)+' م.ب'; if(n>=1024) return Math.round(n/1024)+' ك.ب'; return n+' ب'; }
+function catFamName(f){ const t=CAT_FAMS.filter(x=>x[0]===f)[0]; return t?t[1]:'غير محدد'; }
+function catHay(r){
+  return catClean((r.models||[]).join(' ')+' '+catClean(r.brand)+' '+catClean(r.chip)+' '+catClean(r.family)+' '+catClean(r.source)+' '+catClean(r.id)).toLowerCase();
+}
+function catFiltered(){
+  const q=catQ.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
+  return catAll().filter(function(r){
+    if(catFam!=='all' && String(r.family||'other')!==catFam) return false;
+    if(!words.length) return true;
+    const hay=catHay(r);
+    return words.every(function(w){ return hay.indexOf(w)>=0; });
+  });
+}
+function catCard(r){
+  const st=CAT_LINK[r.link||'unknown']||CAT_LINK.unknown;
+  const models=(r.models||[]).map(catClean).filter(Boolean);
+  const name=models[0]||'بدون اسم موديل';
+  const more=models.length>1?(' <i dir="ltr">+'+(models.length-1)+'</i>'):'';
+  const bits=[catClean(r.brand),catClean(r.chip),catSize(r.size),(r.fetched_at||'')];
+  const src=catClean(r.source);
+  const sha=String(r.sha256||'').slice(0,16);
+  const open=r.open_url||r.source_page||'';
+  const page=r.source_page&&r.source_page!==r.open_url?r.source_page:'';
+  return '<div class="loader catcard"><div class="head"><span class="nm">'+esc(name)+more+'</span>'+
+    '<span class="badge">'+esc(CAT_KIND[r.kind]||r.kind||'ملف')+' · '+esc(String(r.format||'').toUpperCase())+'</span></div>'+
+    '<div class="does">'+bits.filter(Boolean).map(esc).join(' · ')+'</div>'+
+    '<div class="catrow"><span class="catst '+st[0]+'">'+st[1]+'</span><span class="catsrc">'+esc(src)+'</span></div>'+
+    (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+
+    '<div class="updbtns" style="margin-top:10px">'+
+      (r.dl?'<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'">⬇ حمّل الملف</button>':'')+
+      (open?'<a class="btn '+(r.dl?'btn-sec':'btn-primary')+'" href="'+esc(open)+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>':'<span class="badge">مفيش لينك</span>')+
+      (page?'<a class="btn btn-sec" href="'+esc(page)+'" target="_blank" rel="noopener noreferrer">صفحة المصدر</a>':'')+
+    '</div></div>';
+}
+function viewFiles(){
+  const all=catAll();
+  const d=catData()||{};
+  const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account').length;
+  const head='<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
+    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الكتالوج ده لينكات لمصادرها بس — إحنا مش مستضيفين أي ملف عندنا، '+
+    'والملف بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
+    '<div class="card"><h2>ملفات الرسيفرات<span class="sub">'+
+      (all.length?(all.length+' ملف من مصادرها — '+alive+' لينك شغال و'+acc+' محتاج حساب'):'الكتالوج لسه ما اتحمّلش')+
+      (d.generated?(' — تحديث '+esc(d.generated)):'')+'</span></h2>'+
+    '<div class="binsearch"><input type="text" id="catQ" placeholder="اكتب الموديل أو المعالج (مثال: 1506 أو GX6605S أو Tiger)" value="'+esc(catQ)+'" aria-label="بحث في ملفات الرسيفرات"></div>'+
+    '<div class="choices" id="catFam">'+CAT_FAMS.map(f=>'<button type="button" data-catfam="'+f[0]+'" class="'+(catFam===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
+    '<div class="ctsum" id="catSum">—</div></div>';
+  const body=all.length?'<div id="catList"></div>':
+    '<div class="card"><div class="caption">الكتالوج مش موجود في النسخة دي. لو النت شغال، اعمل تحديث للبرنامج وهيتحمّل معاه.</div></div>';
+  return head+body;
+}
+function catPaint(){
+  const box=$('#catList'); if(!box) return;
+  const list=catFiltered();
+  const sum=$('#catSum');
+  if(sum) sum.innerHTML='<b dir="ltr">'+list.length+'</b> ملف مطابق'+(catQ.trim()?(' لكلمة «'+esc(catQ.trim())+'»'):'')+' · بتظهر '+Math.min(list.length,catLimit);
+  if(!list.length){
+    box.innerHTML='<div class="card"><div class="caption">مفيش ملف مطابق. جرّب رقم معالج (1506 · 3510 · 6605) أو اسم موديل تاني.</div></div>';
+    return;
+  }
+  let h='<div class="card">'+list.slice(0,catLimit).map(catCard).join('');
+  if(list.length>catLimit) h+='<button type="button" class="btn btn-sec sm" id="catMore" style="margin-top:8px">عرض '+Math.min(40,list.length-catLimit)+' ملف كمان (فيه '+list.length+')</button>';
+  box.innerHTML=h+'</div>';
+  const m=$('#catMore');
+  if(m) m.addEventListener('click',function(){ catLimit+=40; catPaint(); });
+}
+/* ---- تحميل ملف من الكتالوج: تنزيل + تحقق sha256 قبل الحفظ ---- */
+function catHuman(n){
+  n=Number(n)||0;
+  if(!n) return '—';
+  if(n>=1048576) return (n/1048576).toFixed(1)+' م.ب';
+  if(n>=1024) return Math.round(n/1024)+' ك.ب';
+  return n+' بايت';
+}
+function catSaveName(r){
+  var m=catClean((r.models||[])[0]||r.id).replace(/[^\u0600-\u06FF\w\- ]+/g,' ').trim().replace(/\s+/g,'_');
+  if(!m) m=String(r.id||'file');
+  return m.slice(0,60)+'.'+String(r.format||'bin').toLowerCase();
+}
+function catShaHex(buf){
+  if(!(window.crypto&&crypto.subtle&&crypto.subtle.digest)) return Promise.reject(new Error('no-crypto'));
+  return crypto.subtle.digest('SHA-256',buf).then(function(h){
+    var a=new Uint8Array(h), s='', i;
+    for(i=0;i<a.length;i++) s+=('0'+a[i].toString(16)).slice(-2);
+    return s;
+  });
+}
+function catDownload(id){
+  var r=catById(id);
+  if(!r){ toast('الملف مش موجود في الكتالوج'); return; }
+  if(catBlocked().indexOf(id)>=0){ toast('الملف ده اتشال من الكتالوج'); return; }
+  var url=r.dl||'';
+  if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
+  var name=(r.dl_name||catSaveName(r)), want=String(r.dl_sha256||r.sha256||'').toLowerCase(), aborted=false;
+  var body='<div class="callout note"><b>بيتحمّل من المصدر</b>'+esc(catClean(r.source)||'')+
+    ' — بعد التحميل البرنامج بيحسب بصمة الملف ويتحقق منها قبل أي حفظ.</div>'+
+    '<div class="ctsum" id="dlStat">بيبدأ التحميل…</div>'+
+    '<div class="dlbar"><i id="dlFill"></i></div>'+
+    '<div class="catsha" dir="ltr">sha256 المتوقع: '+esc(want?(want.slice(0,24)+'…'):'مش مسجّل')+'</div>'+
+    '<div class="catsha" dir="ltr">الحجم: '+esc(catHuman(r.dl_size||r.size))+'</div>';
+  openModal('تحميل الملف', body, 'إلغاء', function(){ aborted=true; return true; });
+  function st(t){ var e=document.getElementById('dlStat'); if(e) e.innerHTML=t; }
+  function fill(p){ var e=document.getElementById('dlFill'); if(e) e.style.width=Math.max(0,Math.min(100,p))+'%'; }
+  function closeBtn(label){ var b=document.querySelector('#modalRoot [data-mok]'); if(b) b.textContent=label; }
+  function save(buf){
+    var bytes=new Uint8Array(buf);
+    try{ binWrite(bytes,name); }catch(e){ st('مشكلة في الحفظ: '+esc(String(e&&e.message||e))); return; }
+    fill(100);
+    st('<b>اتحفظ الملف ✔</b> '+esc(name)+' · '+esc(catHuman(bytes.length)));
+    closeBtn('تمام');
+    toast('اتحمّل واتحفظ: '+name);
+  }
+  function verifyAndSave(buf){
+    catShaHex(buf).then(function(hex){
+      if(want && hex!==want){
+        fill(100);
+        st('<b>الملف مش مطابق — مش هيتحفظ</b>'+
+           '<div class="catsha" dir="ltr">المتوقع: '+esc(want)+'</div>'+
+           '<div class="catsha" dir="ltr">اللي نزل: '+esc(hex)+'</div>'+
+           '<div class="caption">الملف اللي نزل مش هو اللي مسجّل في الكتالوج (ممكن يكون اتغيّر على المصدر أو التحميل اتقطع). جرّب تاني، ولو نفس النتيجة كلّمنا قبل ما تشحنه.</div>');
+        closeBtn('تمام');
+        return;
+      }
+      if(!want) st('<div class="caption">مفيش بصمة مسجّلة للملف ده — اتحفظ من غير تحقق.</div>');
+      save(buf);
+    }).catch(function(){
+      st('<div class="caption">التحقق من البصمة مش متاح على الاتصال ده (محتاج HTTPS) — اتحفظ من غير تحقق.</div>');
+      save(buf);
+    });
+  }
+  var ctrl=(window.AbortController?new AbortController():null);
+  fetch(url,ctrl?{signal:ctrl.signal}:{}).then(function(res){
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    var total=Number(res.headers.get('content-length'))||Number(r.dl_size||r.size)||0;
+    if(!res.body||!res.body.getReader){ return res.arrayBuffer(); }
+    var reader=res.body.getReader(), chunks=[], got=0;
+    function pump(){
+      return reader.read().then(function(step){
+        if(aborted){ try{ reader.cancel(); }catch(e){} throw new Error('اتلغى'); }
+        if(step.done) return;
+        chunks.push(step.value); got+=step.value.length;
+        var pct=total?Math.round(got*100/total):0;
+        fill(pct);
+        st('بيتحمّل: '+esc(catHuman(got))+(total?(' من '+esc(catHuman(total))+' ('+pct+'%)'):''));
+        return pump();
+      });
+    }
+    return pump().then(function(){
+      var out=new Uint8Array(got), o=0, i;
+      for(i=0;i<chunks.length;i++){ out.set(chunks[i],o); o+=chunks[i].length; }
+      return out.buffer;
+    });
+  }).then(function(buf){ if(!aborted) verifyAndSave(buf); })
+    .catch(function(e){
+      if(aborted) return;
+      st('<b>فشل التحميل</b><div class="caption">'+esc(String(e&&e.message||e))+' — اتأكد من النت وجرّب تاني.</div>');
+      closeBtn('تمام');
+    });
+}
+
+let catBound=false;
+function bindFiles(){
+  if(!catBound){
+    catBound=true;
+    document.addEventListener('input',function(e){
+      var q=e.target&&e.target.closest?e.target.closest('#catQ'):null;
+      if(!q) return;
+      catQ=q.value; catLimit=30; catPaint();
+    });
+    document.addEventListener('click',function(e){
+      var dbtn=e.target&&e.target.closest?e.target.closest('[data-catdl]'):null;
+      if(dbtn){ catDownload(dbtn.getAttribute('data-catdl')); return; }
+      var b=e.target&&e.target.closest?e.target.closest('#catFam [data-catfam]'):null;
+      if(!b) return;
+      catFam=b.getAttribute('data-catfam'); catLimit=30;
+      var all=document.querySelectorAll('#catFam [data-catfam]');
+      for(var i=0;i<all.length;i++) all[i].classList.toggle('on',all[i]===b);
+      catPaint();
+    });
+  }
+  catPaint();
+}
 /* ================= editor data ================= */
 const CATS=['الكل','ديني','أطفال','رياضي','دراما','أخبار','أفلام','موسيقى','وثائقي','ترفيه','تعليم','دولي','محلي','أخرى'];
 const FORMATS=[
@@ -802,8 +1011,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.6.5';
-const APP_BUILD='v71 · 3/12/2026';
+const APP_VER='3.6.6';
+const APP_BUILD='v72 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/editor',  label:'المحرر' },
@@ -813,6 +1022,7 @@ const TABS=[
   { path:'/maint',   label:'الصيانة' },
   { path:'/sim',     label:'القياسات والاختبارات' },
   { path:'/updates', label:'التحديثات' },
+  { path:'/files',   label:'ملفات الرسيفرات' },
   { path:'/convert', label:'التحويل' },
   { path:'/about',   label:'حول البرنامج' },
 ];
@@ -2422,6 +2632,7 @@ function render(){
   if(p==='/library'){ view.innerHTML='<div class="narrow">'+viewLibrary()+'</div>'; bindLibrary(); }
   else if(p==='/loaders'){ view.innerHTML='<div class="narrow">'+viewLoaders()+'</div>'; bindLoaders(); }
   else if(p==='/updates'){ view.innerHTML='<div class="narrow">'+viewUpdates()+'</div>'; bindUpdates(); }
+  else if(p==='/files'){ view.innerHTML='<div class="narrow">'+viewFiles()+'</div>'; bindFiles(); }
   else if(p==='/maint'){ view.innerHTML='<div class="narrow">'+viewMaint()+'</div>'; bindMaint(); }
   else if(p==='/sim'){ view.innerHTML='<div class="wide">'+viewSim()+'</div>'; bindSim(); }
   else if(p==='/convert'){ view.innerHTML='<div class="narrow">'+viewConvert()+'</div>'; }
@@ -3350,7 +3561,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v71';
+var AJS_BUILD='v72';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3444,6 +3655,7 @@ $('#tabs').addEventListener('click',e=>{
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
 })();
 </script>
-<script src="chans.js?v=14"></script>
+<script src="catalog.js?v=1"></script>
+<script src="chans.js?v=21"></script>
 </body>
 </html>

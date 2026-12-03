@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}#fr{width:360px;height:900px;border:0}#out{position:fixed;top:-9999px}</style></head><body>
+<iframe id="fr" src="/index.html"></iframe><pre id="out"></pre>
+<script>
+const fr=document.getElementById('fr'),out=[];const L=s=>{out.push(s);document.getElementById('out').textContent=out.join('\n');};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let started=false;
+fr.onload=async()=>{if(started)return;started=true;const w=fr.contentWindow,d=fr.contentDocument;
+ try{
+  w.location.hash='#/files'; await sleep(900);
+  L('D typeofCatPaint='+typeof w.catPaint+' typeofBind='+typeof w.bindFiles+' catQ='+w.catQ+' catFam='+w.catFam);
+  const q=d.getElementById('catQ'); q.value='1506'; q.dispatchEvent(new w.Event('input',{bubbles:true})); await sleep(300);
+  L('D afterInput catQ='+w.catQ+' filtered='+w.catFiltered().length+' sum='+d.getElementById('catSum').innerText.replace(/\s+/g,' '));
+  w.catPaint(); await sleep(200);
+  L('D afterManualPaint sum='+d.getElementById('catSum').innerText.replace(/\s+/g,' ')+' cards='+d.querySelectorAll('#catList .loader').length);
+  d.querySelector('[data-catfam="gx"]').click(); await sleep(300);
+  L('D afterTab catFam='+w.catFam+' filtered='+w.catFiltered().length+' sum='+d.getElementById('catSum').innerText.replace(/\s+/g,' '));
+  L('D DONE');
+ }catch(e){L('D ERR '+e.message);}
+};
+</script></body></html>

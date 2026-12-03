@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}#fr{width:360px;height:900px;border:0}#out{position:fixed;top:-9999px}</style></head><body>
+<iframe id="fr" src="/index.html"></iframe><pre id="out"></pre>
+<script>
+const fr=document.getElementById('fr'),out=[];
+const L=s=>{out.push(s);document.getElementById('out').textContent=out.join('\n');};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const D=()=>fr.contentDocument, W=()=>fr.contentWindow;
+const waitFor=async(fn,ms=15000)=>{const t0=Date.now();while(Date.now()-t0<ms){try{if(fn())return true;}catch(e){}await sleep(150);}return false;};
+(async()=>{
+ await waitFor(()=>D()&&D().getElementById('view'));
+ await sleep(600);
+ // handle the one-time SW reload
+ await waitFor(()=>{ try{ return W().location.hash==='#/files' && D().getElementById('catSum'); }catch(e){ return false; } },12000);
+ if(!W().location.hash.includes('/files')){ W().location.hash='#/files'; await sleep(800); }
+ await waitFor(()=>D().getElementById('catSum'),8000);
+ await sleep(400);
+ try{
+  L('C catalogN='+(W().AJS_CATALOG?W().AJS_CATALOG.count:'-'));
+  L('C sum0='+D().getElementById('catSum').innerText.replace(/\s+/g,' '));
+  const q=D().getElementById('catQ'); q.value='1506'; q.dispatchEvent(new (W().Event)('input',{bubbles:true}));
+  await sleep(400);
+  L('C sum1506='+D().getElementById('catSum').innerText.replace(/\s+/g,' '));
+  L('C cards1506='+D().querySelectorAll('#catList .loader').length);
+  q.value=''; q.dispatchEvent(new (W().Event)('input',{bubbles:true})); await sleep(300);
+  D().querySelector('[data-catfam="gx"]').click(); await sleep(400);
+  L('C sumGX='+D().getElementById('catSum').innerText.replace(/\s+/g,' ')+' cards='+D().querySelectorAll('#catList .loader').length);
+  D().querySelector('[data-catfam="ali"]').click(); await sleep(400);
+  L('C sumALI='+D().getElementById('catSum').innerText.replace(/\s+/g,' ')+' cards='+D().querySelectorAll('#catList .loader').length);
+  D().querySelector('[data-catfam="all"]').click(); await sleep(300);
+  const sts=[].slice.call(D().querySelectorAll('#catList .catst')).map(x=>x.textContent);
+  L('C needs='+sts.filter(s=>s.indexOf('محتاج')>=0).length+' alive='+sts.filter(s=>s==='شغال').length);
+  L('C DONE');
+ }catch(e){L('C ERR '+e.message);}
+})();
+</script></body></html>
