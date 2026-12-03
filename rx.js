@@ -394,7 +394,8 @@ function remData(){
   return {schema:base.schema, th:base.th,
     codes:base.codes.concat(tag(om.codes)),
     groups:base.groups.concat(tag(om.groups)),
-    pairs:base.pairs.concat(tag(om.pairs))};
+    pairs:base.pairs.concat(tag(om.pairs)),
+    brand_codes:(base.brand_codes||[]).concat(tag(om.brand_codes))};
 }
 function remSrcOf(r){ return r.o?'<div class="caption rxsrc-omar">المصدر: عمر — فني (ثقة أعلى من المنتدى)</div>':remSrcs(r.s); }
 function remOmarBadge(r){ return r.o?'<span class="badge badge-omar">من عمر</span>':''; }
@@ -413,12 +414,18 @@ function remSearch(q,kind){
   function has(s){ var h=cl(s).toLowerCase(); for(var i=0;i<w.length;i++) if(h.indexOf(w[i])<0) return false; return true; }
   function inKind(r){ return kind?((!!r.tv)===tv):true; }
   var codes=R.codes.filter(function(c){ return inKind(c)&&(c.c===String(q).trim()||c.d.some(has)); });
+  var brands=tv?[]:(R.brand_codes||[]).filter(function(bc){ return has(bc.b)||(String(q).trim().length===3&&bc.cs.indexOf(String(q).trim())>=0); });
   var devs=[];
   function find(name){ for(var i=0;i<devs.length;i++) if(devs[i].name===name) return devs[i]; var o={name:name,mates:[],alts:[],codes:[]}; devs.push(o); return o; }
   if(!tv) R.groups.forEach(function(g){ g.d.forEach(function(d){ if(has(d)) find(d).mates.push(g); }); });
   R.pairs.forEach(function(p){ if(!inKind(p)) return; p.w.forEach(function(d){ if(has(d)) find(d).alts.push(p); }); });
   R.codes.forEach(function(c){ if(!inKind(c)) return; c.d.forEach(function(d){ if(has(d)) find(d).codes.push(c); }); });
-  return {codes:codes,devs:devs};
+  return {codes:codes,devs:devs,brands:brands};
+}
+function remSrcBrandOmar(b){ return '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص '+b.p+'</div>'; }
+function remBrandCard(b){
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود ماركة — <span dir="ltr">'+E(b.b)+'</span></span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
+  '<div class="does" dir="ltr">'+b.cs.map(E).join(' · ')+'</div>'+remSrcBrandOmar(b)+'</div>';
 }
 function remCodeCard(c){
   return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود <span dir="ltr">'+E(c.c)+'</span></span>'+remOmarBadge(c)+(c.d.length?'<span class="badge">'+c.d.length+' جهاز</span>':'')+'</div>'+
@@ -454,14 +461,15 @@ function viewRem(){
   var R=remData(), tv=S.remk==='tv';
   var codes=R.codes.filter(function(c){ return (!!c.tv)===tv; });
   var pairs=R.pairs.filter(function(p){ return (!!p.tv)===tv; });
-  var h='<div class="card"><h2>بدائل الريموت<span class="sub">'+R.codes.length+' كود · '+R.groups.length+' مجموعة · '+R.pairs.length+' بديل — كلها بمصادرها</span></h2>'+
+  var h='<div class="card"><h2>بدائل الريموت<span class="sub">'+R.codes.length+' كود · '+(R.brand_codes||[]).length+' ماركة · '+R.groups.length+' مجموعة · '+R.pairs.length+' بديل — كلها بمصادرها</span></h2>'+
     '<div class="binsearch"><input type="text" id="rxRemQ" placeholder="اكتب الكود أو اسم الجهاز أو الماركة (مثال: 137 · ترومان 250 · يونيون اير)" value="'+E(S.rmq||'')+'" aria-label="بحث في بدائل الريموت"></div>'+
     '<div class="choices rxtabs">'+[['rx','رسيفرات'],['tv','شاشات']].map(function(x2){ return '<button type="button" data-rx="remk" data-v="'+x2[0]+'" class="'+(S.remk===x2[0]?'on':'')+'">'+x2[1]+' ('+(x2[0]==='tv'?(R.codes.filter(function(c){return c.tv;}).length+R.pairs.filter(function(p){return p.tv;}).length):(R.codes.filter(function(c){return !c.tv;}).length+R.groups.length+R.pairs.filter(function(p){return !p.tv;}).length))+')</button>'; }).join('')+'</div>';
   var q=cl(S.rmq||'').trim();
   if(q){
-    var r=remSearch(q,S.remk), n=r.codes.length+r.devs.length;
+    var r=remSearch(q,S.remk), n=r.codes.length+r.devs.length+r.brands.length;
     if(!n) return h+empty('مفيش نتيجة مطابقة لـ «'+E(q)+'» في '+(tv?'الشاشات':'الرسيفرات')+'. جرّب الفرع التاني أو اسم أو كود مختلف.')+'</div>';
     r.codes.forEach(function(c){ h+=remCodeCard(c); });
+    r.brands.forEach(function(bc){ h+=remBrandCard(bc); });
     r.devs.forEach(function(o){ h+=remDevCard(o); });
     return h+'<div class="caption">'+n+' نتيجة — كل واحدة بمصدرها الموثق.</div></div>';
   }
@@ -481,8 +489,12 @@ function viewRem(){
     '<div class="caption">الأكواد بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>';
   h+='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">إزاي تبرمج الريموت المتعدد؟</span></div>'+
     '<div class="does">لو عارف الكود: اضغط سيت + بور مع بعض، اللمبة الحمرا تنوّر، وبعدين تدخل الـ ٣ أرقام. ولو مش عارف الكود: اضغط بور مع سيت لحد ما اللمبة تنوّر ووجّه الريموت ناحية الرسيفر، واضغط بور تاني — أول ما الرسيفر يستجيب اضغط سيت بسرعة (بحث تلقائي عن الكود).</div>'+
-    remSrcs(['347300','2506652'])+'</div>';
+    remSrcs(['347300','2506652'])+
+    '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص ٧: «الاستخدام: SET+POWER+CODE»</div></div>';
   codes.forEach(function(c){ h+=remCodeCard(c); });
+  h+='</div><div class="rxsec"><div class="rxsech">أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر (٢٢٢٢+ رسيفر)</div>'+
+    '<div class="caption">اكتب اسم الماركة بالإنجليزي في البحث فوق — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>';
+  (R.brand_codes||[]).forEach(function(bc){ h+=remBrandCard(bc); });
   h+='</div><div class="rxsec"><div class="rxsech">مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد</div>';
   R.groups.forEach(function(g){ h+=remGroupCard(g); });
   h+='</div><div class="rxsec"><div class="rxsech">ريموتات بديلة موثقة ('+pairs.length+')</div>';
