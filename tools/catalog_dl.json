@@ -1,116 +1,116 @@
 {
- "note": "روابط أرشيف الإنترنت — الدفعة الأولى",
+ "note": "روابط أرشيف الإنترنت عبر /cors/ (بتسمح بـCORS للتحقق من البصمة)",
  "files": {
   "e3fc72921a3d2ac3": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/Dump_Flash_Samtel_SL1100_ALI3601S.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/Dump_Flash_Samtel_SL1100_ALI3601S.zip",
    "dl_name": "Dump_Flash_Samtel_SL1100_ALI3601S.zip",
    "dl_sha256": "0bba39f62e1b92c794da009db865d050da2f53e67645303bb1e48bda4da3d540",
    "dl_size": 705447
   },
   "3998c204fa79c534": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/DUMP_FLASH_NEOSAT_555HD_ALI3601S-AV012.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/DUMP_FLASH_NEOSAT_555HD_ALI3601S-AV012.zip",
    "dl_name": "DUMP_FLASH_NEOSAT_555HD_ALI3601S-AV012.zip",
    "dl_sha256": "e4549a33c1f1a7fa72cb7c819a697dd70da46711cd2ad786878057c0268cd515",
    "dl_size": 1446091
   },
   "62914726a7832982": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/DUMP_FLASH_VIZIO_999HD_GD25Q32_%283510-RDA5815M-S13136%29.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/DUMP_FLASH_VIZIO_999HD_GD25Q32_%283510-RDA5815M-S13136%29.zip",
    "dl_name": "DUMP_FLASH_VIZIO_999HD_GD25Q32_(3510-RDA5815M-S13136).zip",
    "dl_sha256": "2627c8d2c78f13b9c339bdbd4db1fbd14e9b55ab9c6882178c2ebe49d9aab217",
    "dl_size": 2058902
   },
   "c94e5a062b345b4d": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/DUMP_FLASH_ALI3510A_SW_FTA_200_DELUX_HD_2_WITHOUT_WIFI.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/DUMP_FLASH_ALI3510A_SW_FTA_200_DELUX_HD_2_WITHOUT_WIFI.zip",
    "dl_name": "DUMP_FLASH_ALI3510A_SW_FTA_200_DELUX_HD_2_WITHOUT_WIFI.zip",
    "dl_sha256": "383005c9215c9463c214dfe9ef2e1cb229b7fff20ebe5ee6a8e1c8111f256161",
    "dl_size": 2682341
   },
   "d82d6cf400792599": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/DUMP_FLASH_V5312_2018-01-17ALI3510C_HW102.02.033.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/DUMP_FLASH_V5312_2018-01-17ALI3510C_HW102.02.033.zip",
    "dl_name": "DUMP_FLASH_V5312_2018-01-17ALI3510C_HW102.02.033.zip",
    "dl_sha256": "1fad80bb3b01ad12a8aa272f69e8a27e219e7554aa456e25c8cdde0d77fc610e",
    "dl_size": 2921915
   },
   "d7394f5d51e2701b": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/DUMP_FLASH_ALI3510C-_PINK_MENU.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/DUMP_FLASH_ALI3510C-_PINK_MENU.zip",
    "dl_name": "DUMP_FLASH_ALI3510C-_PINK_MENU.zip",
    "dl_sha256": "031cdebeea4a720fc463c92f939dcff565189c8687c02c6d8c07c1825fdf0883",
    "dl_size": 2936951
   },
   "aea49efbbf90c8e0": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-ali-v1/Dump_Neosat_550HD_Ali_3612__0E000600.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-ali-v1/Dump_Neosat_550HD_Ali_3612__0E000600.zip",
    "dl_name": "Dump_Neosat_550HD_Ali_3612__0E000600.zip",
    "dl_sha256": "10d455c906ede013edabb98af4a4d63847f193b5a993d4d262d53a7c2801f226",
    "dl_size": 3344610
   },
   "de08b26402363e56": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_EL-6868_V1.0_S1506_2018_D2_G25Q32.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_EL-6868_V1.0_S1506_2018_D2_G25Q32.zip",
    "dl_name": "DUMP_FLASH_EL-6868_V1.0_S1506_2018_D2_G25Q32.zip",
    "dl_sha256": "97f52be155459bf681aaee3f8923e110fcd77a11ac29936da96bce82387e08bf",
    "dl_size": 3319918
   },
   "b03f077e1d897839": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_STARTREK_SR-9990_MAGIC_1506G.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_STARTREK_SR-9990_MAGIC_1506G.zip",
    "dl_name": "DUMP_FLASH_STARTREK_SR-9990_MAGIC_1506G.zip",
    "dl_sha256": "b56cbb16b504d9616980cacbd638b0f0a6d359d398fff18cce55dc80429ce689",
    "dl_size": 3428225
   },
   "8ca20266072f2bd8": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_AO-SO6T-B501__SUNPLUS_1506F_1506T_svn112.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_AO-SO6T-B501__SUNPLUS_1506F_1506T_svn112.zip",
    "dl_name": "DUMP_FLASH_AO-SO6T-B501__SUNPLUS_1506F_1506T_svn112.zip",
    "dl_sha256": "61ddb3a9089652b9cc01cda97e25811a698ed0ceea80d653e5b1de1e0d59f504",
    "dl_size": 3552594
   },
   "a97fd0a4f3494d9f": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/Dump%2B8mb%2BGOTO%2B1506c%2B2018%2Bd2%2Bv1.1.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/Dump%2B8mb%2BGOTO%2B1506c%2B2018%2Bd2%2Bv1.1.zip",
    "dl_name": "Dump+8mb+GOTO+1506c+2018+d2+v1.1.zip",
    "dl_sha256": "2aa2cabbdebc057bd2ca8732578b7de49ce5c095219d44a2c24c8795bdb84479",
    "dl_size": 3602691
   },
   "50f90f68de681a63": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_NEOSAT_SX8888_HD_ALI_3510C_S15073.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_NEOSAT_SX8888_HD_ALI_3510C_S15073.zip",
    "dl_name": "DUMP_FLASH_NEOSAT_SX8888_HD_ALI_3510C_S15073.zip",
    "dl_sha256": "8874eb7a23dfb6a8f2011c3ba32e5562756765d0b0091c5846e8de2e0da324cc",
    "dl_size": 3859224
   },
   "df34ec5cdd59a9f7": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/Dump_Flash_Neosat-9900__HD_sphe1506g-v1.6.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/Dump_Flash_Neosat-9900__HD_sphe1506g-v1.6.zip",
    "dl_name": "Dump_Flash_Neosat-9900__HD_sphe1506g-v1.6.zip",
    "dl_sha256": "9808d94383babfcacf565862f162a850933f4a84ac5ecaaf8303b9594c8062d8",
    "dl_size": 4266578
   },
   "b010b153c32a9945": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/Dump_Flash_Openbox_X33_Sp210_1506C_v3.6.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/Dump_Flash_Openbox_X33_Sp210_1506C_v3.6.zip",
    "dl_name": "Dump_Flash_Openbox_X33_Sp210_1506C_v3.6.zip",
    "dl_sha256": "71b2b2b4d9ffc330f35781be2283a7654113991623dbf33d05fa1e50f94be8d7",
    "dl_size": 5717421
   },
   "76cc02350f54b5d7": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_SP210-1506C-V3.6-EL_8mb.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_SP210-1506C-V3.6-EL_8mb.zip",
    "dl_name": "DUMP_FLASH_SP210-1506C-V3.6-EL_8mb.zip",
    "dl_sha256": "2b75c0f61757c894253e8a447099e02ab64357456dcb8e3246b9addeacf68c29",
    "dl_size": 6126914
   },
   "3ccc82aa26a25be5": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_ECHOLINK-EL-888D-SP210-1506C-3.6-GD25Q64_20170919.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_ECHOLINK-EL-888D-SP210-1506C-3.6-GD25Q64_20170919.zip",
    "dl_name": "DUMP_FLASH_ECHOLINK-EL-888D-SP210-1506C-3.6-GD25Q64_20170919.zip",
    "dl_sha256": "5d7c06368c430187b127a9349b71b6ad554d7dd313d9a196782f29c59416a5d7",
    "dl_size": 6126939
   },
   "d9dbe7a1efc8555b": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_ECHOLINK_EL-880_SP210-1506-3_8MB.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-sunplus-v1/DUMP_FLASH_ECHOLINK_EL-880_SP210-1506-3_8MB.zip",
    "dl_name": "DUMP_FLASH_ECHOLINK_EL-880_SP210-1506-3_8MB.zip",
    "dl_sha256": "3728c43149e15e222ab9c1a5d4673f664618d2ab64137e7444e0fdd85a77b824",
    "dl_size": 7109200
   },
   "2df8cd276ac8fac9": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-daky-v1/MM1-AVL1506T-FW-ZZQ_1.0_1506LV_8MB_BOARD_TYPE_FLASH_FILE.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-daky-v1/MM1-AVL1506T-FW-ZZQ_1.0_1506LV_8MB_BOARD_TYPE_FLASH_FILE.zip",
    "dl_name": "MM1-AVL1506T-FW-ZZQ_1.0_1506LV_8MB_BOARD_TYPE_FLASH_FILE.zip",
    "dl_sha256": "f533c7c6ca72e8de220e5a4b3ceeb7c2e646e4b955254736460df14841c7e38e",
    "dl_size": 3952514
   },
   "69a0117c55776608": {
-   "dl": "https://archive.org/download/abujabalsat-receivers-montage-v1/DUMP_FLASH_TRACK_STAR_7000_SUPER_M3105D-AV2012_MPEG4.zip",
+   "dl": "https://archive.org/cors/abujabalsat-receivers-montage-v1/DUMP_FLASH_TRACK_STAR_7000_SUPER_M3105D-AV2012_MPEG4.zip",
    "dl_name": "DUMP_FLASH_TRACK_STAR_7000_SUPER_M3105D-AV2012_MPEG4.zip",
    "dl_sha256": "1804f348467c2747524547a41b664bf9fa81901f8598e90ef4a3f043bc6e83b8",
    "dl_size": 1272668

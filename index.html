@@ -800,8 +800,10 @@ function catDownload(id){
   var url=r.dl||'';
   if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
   var name=(r.dl_name||catSaveName(r)), want=String(r.dl_sha256||r.sha256||'').toLowerCase(), aborted=false;
-  var body='<div class="callout note"><b>بيتحمّل من المصدر</b>'+esc(catClean(r.source)||'')+
-    ' — بعد التحميل البرنامج بيحسب بصمة الملف ويتحقق منها قبل أي حفظ.</div>'+
+  var hosted=/archive\.org/.test(url);
+  var body='<div class="callout note"><b>'+(hosted?'بيتحمّل من نسخة محفوظة عندنا على أرشيف الإنترنت':'بيتحمّل من المصدر')+'</b>'+
+    (hosted?('المصدر الأصلي: '+esc(catClean(r.source)||'—')+' — '):esc(catClean(r.source)||'')+' — ')+
+    'بعد التحميل البرنامج بيحسب بصمة الملف ويتحقق منها قبل أي حفظ.</div>'+
     '<div class="ctsum" id="dlStat">بيبدأ التحميل…</div>'+
     '<div class="dlbar"><i id="dlFill"></i></div>'+
     '<div class="catsha" dir="ltr">sha256 المتوقع: '+esc(want?(want.slice(0,24)+'…'):'مش مسجّل')+'</div>'+
