@@ -154,6 +154,17 @@ a{color:var(--teal)}
 .field>label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:5px}
 .field input[type=text],.field input[type=number],.field input:not([type]),.field select{width:100%;background:#0b1425;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;min-height:42px}
 .field input:focus,.field select:focus{outline:none;border-color:var(--teal)}
+/* ===== سلايدر بدل خانة الرقم: 46px ارتفاع ومقبض 30px يتلمس بالصباع ===== */
+.field .rngrow{display:flex;align-items:center;gap:10px}
+.field .rngrow input[type=range]{flex:1;width:auto;min-width:0;-webkit-appearance:none;appearance:none;height:46px;margin:0;background:transparent;border:0;padding:0;touch-action:pan-y}
+.field .rngrow input[type=range]:focus{outline:none;border:0}
+.field .rngrow input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--teal2),var(--teal)) 0 0/var(--fill,50%) 100% no-repeat,#132241}
+.field .rngrow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--teal);border:3px solid #0a1122;box-shadow:0 2px 8px rgba(0,0,0,.55);margin-top:-10px}
+.field .rngrow input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:#132241}
+.field .rngrow input[type=range]::-moz-range-progress{height:10px;border-radius:99px;background:var(--teal)}
+.field .rngrow input[type=range]::-moz-range-thumb{width:30px;height:30px;border:3px solid #0a1122;border-radius:50%;background:var(--teal)}
+.field .rngrow input.rngval{width:64px!important;min-width:64px;min-height:44px!important;text-align:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;background:#132241;border:1px solid var(--line2);border-radius:99px;padding:6px 4px!important;-moz-appearance:textfield}
+.field .rngrow input.rngval::-webkit-outer-spin-button,.field .rngrow input.rngval::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
 .btn.big{padding:12px 18px;font-size:15px;min-height:48px;border-radius:12px}
 .labbanner{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;margin-bottom:14px;background:linear-gradient(120deg,#0f1f42,#132a5c 55%,#3b2a10);border:1px solid var(--line)}
@@ -770,8 +781,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.5.7';
-const APP_BUILD='v63 · 2/12/2026';
+const APP_VER='3.5.8';
+const APP_BUILD='v64 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/editor',  label:'المحرر' },
@@ -3161,7 +3172,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v63';
+var AJS_BUILD='v64';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً

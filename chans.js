@@ -413,10 +413,14 @@ function chanToolLen(){
     '<div class="field"><label>الوضع</label><div class="choices" id="lenMode">'+
       '<button type="button" data-lenmode="strip" class="on">إزالة التطويل</button>'+
       '<button type="button" data-lenmode="fixed">طول ثابت بالحرف</button>'+
-      '<button type="button" data-lenmode="nasci">تطويل نسي</button>'+
+      '<button type="button" data-lenmode="nasci">تطويل نسخ</button>'+
     '</div></div>'+
-    '<div class="field"><label>الطول المطلوب (حرف) — من 8 لـ 39</label><input type="number" id="lenTarget" min="8" max="39" value="'+state.target+'"></div>'+
-    '<div class="field"><label>درجة التطويل (للوضع النسي)</label><input type="number" id="lenDeg" min="1" max="3" value="1"></div>'+
+    '<div class="field"><label>الطول المطلوب (حرف) — من 8 لـ 39</label>'+
+      '<div class="rngrow"><input type="range" id="lenTarget" min="8" max="39" step="1" value="'+state.target+'" aria-label="الطول المطلوب بالحرف">'+
+      '<input type="number" class="rngval" id="lenTargetV" min="8" max="39" step="1" value="'+state.target+'" aria-label="الطول المطلوب (كتابة)"></div></div>'+
+    '<div class="field"><label>السمك (درجة التطويل — للوضع النسخ)</label>'+
+      '<div class="rngrow"><input type="range" id="lenDeg" min="0" max="3" step="1" value="'+state.degree+'" aria-label="السمك — درجة التطويل">'+
+      '<input type="number" class="rngval" id="lenDegV" min="0" max="3" step="1" value="'+state.degree+'" aria-label="السمك — درجة التطويل (كتابة)"></div></div>'+
     '<div class="ctsum" id="lenSum">—</div>'+
     '<div class="ctlist" id="lenRows"></div>';
   openModal('التطويل وتوحيد الطول',body,'طبّق على المحدد',function(){
@@ -455,10 +459,42 @@ function chanToolLen(){
       Array.prototype.forEach.call(mb.querySelectorAll('[data-lenmode]'),function(x){ x.classList.toggle('on',x===b); });
       rows=calc(); paint();
     });
-    var tg=document.getElementById('lenTarget');
-    if(tg) tg.addEventListener('change',function(){ var v=parseInt(tg.value,10); if(v>=8&&v<=39){ state.target=v; chanSetMax(v); rows=calc(); paint(); } });
-    var dg=document.getElementById('lenDeg');
-    if(dg) dg.addEventListener('change',function(){ var v=parseInt(dg.value,10); if(v>=1&&v<=3){ state.degree=v; rows=calc(); paint(); } });
+    /* السلايدرات: الاسم بيتغير وأنت بتسحب — بنسمع على input (مش change)
+       وبنطبّق على طول مع كل حركة عشان الاسم يتحدّث تحت صباع المستخدم */
+    function setFill(el){
+      if(!el) return;
+      var mn=parseFloat(el.min)||0, mx=parseFloat(el.max)||100, v=parseFloat(el.value)||0;
+      el.style.setProperty('--fill', Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100))+'%');
+    }
+    function applyTarget(v){
+      if(!(v>=8&&v<=39)) return;
+      state.target=v;
+      var tv=document.getElementById('lenTargetV'); if(tv&&parseInt(tv.value,10)!==v) tv.value=v;
+      rows=calc(); paint();
+    }
+    function applyDeg(v){
+      if(!(v>=0&&v<=3)) return;
+      state.degree=v;
+      var dv=document.getElementById('lenDegV'); if(dv&&parseInt(dv.value,10)!==v) dv.value=v;
+      rows=calc(); paint();
+    }
+    function live(el,fn){
+      if(!el) return;
+      setFill(el);
+      /* بنطبّق على طول مع كل حركة — الاسم بيتغير تحت صباع المستخدم */
+      el.addEventListener('input',function(){ setFill(el); fn(parseInt(el.value,10)); });
+      el.addEventListener('change',function(){ setFill(el); fn(parseInt(el.value,10)); });
+    }
+    var tg=document.getElementById('lenTarget'), dg=document.getElementById('lenDeg');
+    var tv=document.getElementById('lenTargetV'), dv=document.getElementById('lenDegV');
+    live(tg, applyTarget); live(dg, applyDeg);
+    if(tg) tg.addEventListener('change',function(){ chanSetMax(parseInt(tg.value,10)); });
+    /* خانة الرقم جنب السلايدر: الكتابة فيها بتحرّك السلايدر والقايمة */
+    if(tv){
+      tv.addEventListener('input',function(){ var v=parseInt(tv.value,10); if(v>=8&&v<=39){ if(tg){ tg.value=v; setFill(tg); } applyTarget(v); } });
+      tv.addEventListener('change',function(){ var v=parseInt(tv.value,10); if(v>=8&&v<=39) chanSetMax(v); });
+    }
+    if(dv) dv.addEventListener('input',function(){ var v=parseInt(dv.value,10); if(v>=0&&v<=3){ if(dg){ dg.value=v; setFill(dg); } applyDeg(v); } });
     var rb=document.getElementById('lenRows');
     if(rb) rb.addEventListener('change',function(e){
       var cb=e.target.closest('[data-leni]'); if(!cb) return;
