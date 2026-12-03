@@ -552,9 +552,9 @@ body.boldtable table.grid td{font-weight:700}
 .rxrow:hover{border-color:var(--teal2)}
 .rxtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .rxstart{display:flex;flex-direction:column;gap:8px;margin:10px 0 8px}
-.rxbig{align-items:flex-start;text-align:right;flex-direction:column;gap:2px;padding:12px 14px}
-.rxbig b{font-size:15px}
-.rxbig i{font-style:normal;font-size:11.5px;opacity:.75}
+.rxbig{display:flex;align-items:flex-start;text-align:right;flex-direction:column;gap:2px;padding:12px 14px}
+.rxbig b{font-size:16px;font-weight:700}
+.rxbig i{font-style:normal;font-size:11.5px;opacity:.7}
 .rxgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rxb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;text-align:center}
 .rxb b{color:var(--gold);font-size:14px;overflow-wrap:anywhere}.rxb i{font-style:normal;font-size:11.5px;color:var(--mut)}
@@ -1038,8 +1038,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.0';
-const APP_BUILD='v76 · 3/12/2026';
+const APP_VER='3.7.1';
+const APP_BUILD='v77 · 3/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3590,7 +3590,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v76';
+var AJS_BUILD='v77';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3694,9 +3694,9 @@ $('#tabs').addEventListener('click',e=>{
 })();
 </script>
 <script src="catalog.js?v=1"></script>
-<script src="faults.js?v=1"></script>
+<script src="faults.js?v=2"></script>
 <script src="cpu.js?v=2"></script>
-<script src="rx.js?v=4"></script>
+<script src="rx.js?v=5"></script>
 <script src="chans.js?v=21"></script>
 </body>
 </html>

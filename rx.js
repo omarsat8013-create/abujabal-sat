@@ -163,8 +163,8 @@ function viewHome(){
   var vb=''; try{ var bv=(typeof AJS_BUILD!=='undefined'?AJS_BUILD:''); var vv=(typeof APP_VER!=='undefined'?APP_VER:''); if(bv||vv) vb='<span class="verbadge" dir="ltr">'+E(bv+(vv?' · '+vv:''))+'</span>'; }catch(e){}
   var h='<div class="card"><h2>الرسيفرات'+vb+'<span class="sub">'+a.length+' سجل · '+dlc+' للتحميل المباشر جوه البرنامج</span></h2>'+searchBox()+
     '<div class="rxstart">'+
-    '<button type="button" class="btn btn-primary rxbig" data-rx="chips"><b>تصفح بالمعالج</b><i>ابدأ من GX / Sunplus / ALI — التقسيم الرسمي</i></button>'+
-    '<button type="button" class="btn btn-ghost rxbig" data-rx="brands"><b>تصفح بالماركة</b><i>ابدأ من اسم الجهاز (Tiger · Truman · Qmax …)</i></button></div>'+
+    '<button type="button" class="btn btn-primary rxbig" data-rx="chips"><b>تصفح بالمعالج</b><i>ابدأ من <span dir="ltr">GX / Sunplus / ALI</span> — التقسيم الرسمي</i></button>'+
+    '<button type="button" class="btn btn-ghost rxbig" data-rx="brands"><b>تصفح بالماركة</b><i>ابدأ من اسم الجهاز <span dir="ltr">(Tiger · Truman · Qmax …)</span></i></button></div>'+
     '<div class="grid2 rxtiles">'+
     '<button type="button" class="btn btn-sec" data-rx="dlonly">جاهز للتحميل ('+dlc+')</button>'+
     '<button type="button" class="btn btn-sec" data-rx="cpu">معرفة المعالج من ملف</button>'+
@@ -299,7 +299,7 @@ function viewModel(){
   if(sib.length) h+='<div class="card"><h2>موديلات بنفس الماركة والمعالج</h2>'+sib.map(rowCard).join('')+'</div>';
   return h;
 }
-function faults(){ var F=(self.AJS_FAULTS&&self.AJS_FAULTS.faults)||[]; return F; }
+function faults(){ var F=(self.AJS_FAULTS&&self.AJS_FAULTS.faults)||[]; var O=self.AJS_FAULTS_OWN; if(O&&O.length) F=F.concat(O); return F; }
 function faultHay(f){ return cl([f.sym].concat(f.alt||[]).concat([f.cat||'']).concat((f.causes||[]).map(function(c){return c.n;})).join(' ')).toLowerCase(); }
 function faultById(id){ var F=faults(); for(var i=0;i<F.length;i++) if(F[i].id===id) return F[i]; return null; }
 function viewFix(){
@@ -328,6 +328,8 @@ function viewFault(){
   h+='<div class="rxsec"><div class="rxsech">أكواد الأعطال</div>'+(codes.length?'<div class="caption">'+codes.map(E).join(' · ')+'</div>':'<div class="caption">مفيش أكواد مسجلة للعطل ده لسه — مش هخترع أرقام.</div>')+'</div>';
   var fl=(f.files||[]);
   if(fl.length) h+='<div class="rxsec"><div class="rxsech">ملفات مرتبطة</div>'+fl.map(function(x){ return '<div class="does"><b>'+E(x.k)+'</b> — '+E(x.n)+'</div>'; }).join('')+'</div>';
+  var srcs=f.src?[].concat(f.src):[];
+  if(srcs.length) h+='<div class="rxsec"><div class="rxsech">المصدر الموثق</div>'+srcs.map(function(x){ return '<div class="does"><b>'+E(x.f)+'</b> — <a href="'+E(x.u)+'" target="_blank" rel="noopener">'+E(x.t)+'</a></div>'; }).join('')+'<div class="caption">كل عطل هنا متفكك من موضوع صيانة حقيقي — مفيش تأليف.</div></div>';
   return h+'</div>';
 }
 function viewSoon(){
