@@ -2,11 +2,7 @@
    القاعدة: صفحة HTML عمرها ما تيجي من الكاش لو النت شغال.
    كاش بس للملفات الثابتة وللعرض وقت انقطاع النت. */
 const CACHE='abujabal-sat-v80';
-<<<<<<< HEAD
 const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=3','rx.js?v=8','cpu.js?v=2','faults.js?v=2','remotes.js?v=2','dl/remotes/timer.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
-=======
-const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=3','rx.js?v=8','cpu.js?v=2','faults.js?v=2','remotes.js?v=1','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
->>>>>>> 5c32571 (v79 / 3.7.3: ملفات القنوات (kind=channels): 195 موضوع من مصراوي سات + 25 ملف صغير متحمّل بـ sha256 على dl/ch)
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
