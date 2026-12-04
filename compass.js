@@ -162,7 +162,7 @@ self.SATELLITES_DATA=[{"id": "nilesat7w", "name_ar": "نايل سات 7W", "name
     el.appendChild(h('h2', {}, 'بوصلة الأقمار'));
     el.insertAdjacentHTML('beforeend',
       '<label>القمر</label><select id="scSatSel"></select>' +
-      '<label>الموقع</label><div class="row"><button id="scGps" class="pri">موقعي (GPS)</button><select id="scCity"><option value="">اختر مدينة</option></select></div>' +
+      '<label>الموقع</label><div class="scrow"><button id="scGps" class="pri">موقعي (GPS)</button><select id="scCity"><option value="">اختر مدينة</option></select></div>' +
       '<div class="stat" id="scSiteStat">لم يتم تحديد الموقع</div>' +
       '<div class="alert bad" id="scNoSensor" style="display:none"></div>' +
       '<div class="big"><b id="scAz">--</b><small>الاتجاه (Azimuth) بالنسبة للشمال الحقيقي</small></div>' +
@@ -170,7 +170,7 @@ self.SATELLITES_DATA=[{"id": "nilesat7w", "name_ar": "نايل سات 7W", "name
       '<div class="disc">' + discSVG() + '</div>' +
       '<div class="grid3"><div class="cell"><b id="scEl">--</b><span>الارتفاع Elevation</span></div><div class="cell"><b id="scSk">--</b><span>ميل LNB Skew</span></div><div class="cell"><b id="scHd">--</b><span>اتجاه الموبايل</span></div></div>' +
       '<div class="stat" id="scNote"></div>' +
-      '<div class="row"><button id="scStart" class="pri">تشغيل البوصلة</button><button id="scCal">معايرة</button></div>' +
+      '<div class="scrow"><button id="scStart" class="pri">تشغيل البوصلة</button><button id="scCal">معايرة</button></div>' +
       '<div class="stat" id="scDeclStat">الانحراف المغناطيسي: يُحسب تلقائيًا بعد تحديد الموقع (WMM2025).</div>' +
       '<details style="margin:4px 0"><summary class="stat" style="cursor:pointer;min-height:44px;display:flex;align-items:center">إعدادات متقدمة</summary><label>تعديل يدوي للانحراف (درجات، شرق +). اتركه فارغًا للحساب التلقائي</label><input id="scDecl" type="number" step="0.1" inputmode="decimal" placeholder="تلقائي"></details>' +
       '<div class="alert">البوصلة بتتأثر بالمعادن والقضبان والموتور. ابعد الموبايل متر تقريبًا عن الطبق والسطج الحديد، واستخدم الزاوية الرقمية للتأكد.</div>' +
@@ -275,7 +275,7 @@ var CSS=`.sc{--bg:#0b1220;--card:#111b30;--line:#1f2d4a;--tq:#2dd4bf;--tx:#e6edf
 .sc h2{font-size:18px;margin:0 0 10px;color:var(--tq)}
 .sc label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .sc select,.sc input{width:100%;min-height:44px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:15px}
-.sc .row{display:flex;gap:8px}.sc .row>*{flex:1;min-width:0}
+.sc .scrow{display:flex;gap:8px}.sc .scrow>*{flex:1;min-width:0}
 .sc button{min-height:44px;border-radius:10px;border:1px solid var(--tq);background:transparent;color:var(--tq);font-size:14px;padding:0 10px;cursor:pointer}
 .sc button.pri{background:var(--tq);color:#042f2e;font-weight:700}
 .sc .stat{font-size:13px;color:var(--mut);margin:6px 0;min-height:16px}
