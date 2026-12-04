@@ -593,7 +593,7 @@ body.boldtable table.grid td{font-weight:700}
 .rxphoto img{max-width:150px;max-height:150px;border-radius:10px;display:block;margin:0 auto 4px}
 .rxsec{margin:12px 0 4px}.rxsech{font-size:12.5px;color:var(--teal);font-weight:700;margin:0 2px 6px;direction:ltr;text-align:right}
 </style>
-<link rel="stylesheet" href="ui84.css?v=12">
+<link rel="stylesheet" href="ui84.css?v=13">
 </head>
 <body>
 <header class="apphead">
@@ -759,6 +759,21 @@ function catBlocked(){ const d=catData(); return (d&&Array.isArray(d.blocked))?d
 function catAll(){ const d=catData(); const r=(d&&Array.isArray(d.records))?d.records:[]; const b=catBlocked(); return b.length?r.filter(function(x){ return b.indexOf(x.id)<0; }):r; }
 /* مصدر واحد لرقم التحميل المباشر: السجل بيتحسب لو عنده ملف واحد (dl) أو مجموعة ملفات (dls) */
 function ajsHasDirect(r){ return !!(r&&(r.dl||(Array.isArray(r.dls)&&r.dls.length))); }
+
+/* v101: ملفات GitHub Releases بتتحمّل برابط عادي (fetch مش بيشتغل عليها: مفيش CORS). باقي المصادر (أرشيف الإنترنت) على مسار fetch + التحقق */
+function ajsGh(u){ return /^https:\/\/github\.com\/omarsat8013-create\/abujabal-files\/releases\/download\//.test(String(u||'')); }
+function ajsDlRow(r,d,i,sm,legacy){
+  if(!ajsGh(d.url)) return legacy(d,i);
+  var nm=String(d.name||'').replace(/\s+/g,' ').trim(), sha=String(d.sha256||'').slice(0,12);
+  return '<div class="dlrow"><a class="btn btn-primary'+(sm?' sm':'')+'" href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer" download>⬇ حمّل<span dir="auto" class="dlnm">'+esc(nm.length>70?nm.slice(0,67)+'…':nm)+' · '+esc(catSize(d.size))+'</span></a>'+
+    (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+'</div>';
+}
+function ajsDlList(r,sm,legacy){
+  var a=(r.dls||[]), h='', LIM=6, i;
+  for(i=0;i<a.length&&i<LIM;i++) h+=ajsDlRow(r,a[i],i,sm,legacy);
+  if(a.length>LIM){ h+='<details class="dlmore"><summary>و '+(a.length-LIM)+' ملف كمان</summary>'; for(i=LIM;i<a.length;i++) h+=ajsDlRow(r,a[i],i,sm,legacy); h+='</details>'; }
+  return h;
+}
 function ajsDirectCount(list){ const a=list||((self.AJS_CATALOG&&self.AJS_CATALOG.records)||[]); return a.filter(ajsHasDirect).length; }
 function ajsCatalogTotal(){ return ((self.AJS_CATALOG&&self.AJS_CATALOG.records)||[]).length; }
 function catById(id){ const r=catAll(); for(let i=0;i<r.length;i++){ if(r[i].id===id) return r[i]; } return null; }
@@ -779,7 +794,7 @@ function catFiltered(){
 }
 function catCard(r,opt){
   opt=opt||{};
-  const st=CAT_LINK[r.link||'unknown']||CAT_LINK.unknown;
+  const st=ajsHasDirect(r)?['ok','تحميل مباشر']:(CAT_LINK[r.link||'unknown']||CAT_LINK.unknown);
   const models=(r.models||[]).map(catClean).filter(Boolean);
   const rawName=models[0]||'بدون اسم موديل';
   const name=(typeof window.__modelDisplay==='function')?(window.__modelDisplay(rawName).name||rawName):rawName;
@@ -797,7 +812,7 @@ function catCard(r,opt){
     (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+
     '<div class="updbtns" style="margin-top:10px">'+
       (r.dl?'<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'">⬇ حمّل الملف</button>':'')+
-      (r.dls?r.dls.map(function(d,i){ return '<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'" data-i="'+i+'">⬇ '+esc(String(d.name).slice(0,40))+' ('+esc(catSize(d.size))+')</button>'; }).join(''):'')+
+      (r.dls?ajsDlList(r,false,function(d,i){ return '<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'" data-i="'+i+'">⬇ '+esc(String(d.name).slice(0,40))+' ('+esc(catSize(d.size))+')</button>'; }):'')+
       (open?'<a class="btn '+(r.dl?'btn-sec':'btn-primary')+'" href="'+esc(open)+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>':'<span class="badge">مفيش لينك</span>')+
       (page?'<a class="btn btn-sec" href="'+esc(page)+'" target="_blank" rel="noopener noreferrer">صفحة المصدر</a>':'')+
     '</div></div>';
@@ -805,13 +820,12 @@ function catCard(r,opt){
 function viewFiles(){
   const all=catAll();
   const d=catData()||{};
-  const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account').length;
+  const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account'&&!ajsHasDirect(r)).length;
   const dlc=ajsDirectCount(all);
   const head='<div class="callout note"><b>ده كتالوج الملفات المسطّح</b>للبحث السريع في كل الملفات. التقسيم بالمعالج والماركة والأعطال في تاب <b>الرسيفرات</b>.'+
     '<button type="button" class="btn btn-sec sm" style="margin-top:8px" onclick="go(\'/rx\')">افتح الرسيفرات</button></div>'+
     '<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
-    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الملفات اللي عليها زر «حمّل الملف» محفوظة عندنا على أرشيف الإنترنت '+
-    '(نسخة منقولة من مصادرها العامة)، والباقي بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
+    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الملفات اللي عليها زر «حمّل» محفوظة عندنا (على أرشيف الإنترنت أو GitHub، نسخة منقولة من مصادرها العامة)، والباقي بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
     '<div class="card"><h2>كتالوج الملفات<span class="sub">'+
       (all.length?(all.length+' ملف من مصادرها — '+alive+' لينك شغال و'+acc+' محتاج حساب'+(dlc?(' · '+dlc+' للتحميل المباشر'):'')):'الكتالوج لسه ما اتحمّلش')+
       (d.generated?(' — تحديث '+esc(d.generated)):'')+'</span></h2>'+
@@ -1080,8 +1094,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.24';
-const APP_BUILD='v100 · 4/12/2026';
+const APP_VER='3.7.25';
+const APP_BUILD='v101 · 4/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3682,7 +3696,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v100';
+var AJS_BUILD='v101';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3959,6 +3973,7 @@ $('#view').addEventListener('click',e=>{
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=3"></script>
 <script src="sections.js?v=2"></script>
+<script src="catalog-hosted.js?v=1"></script>
 <script src="remotes.js?v=5"></script>
 <script src="cpu.js?v=2"></script>
 <script src="rx.js?v=31"></script>

@@ -449,11 +449,11 @@ function chCard(r){
   var page=r.source_page||r.open_url||'';
   var btns='';
   if(r.dl) btns+='<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'">⬇ حمّل الملف</button>';
-  dls.forEach(function(d,i){
+  if(dlN){ btns+=ajsDlList(r,true,function(d,i){
     var fnm=String(d.name||'').replace(/\s+/g,' ').trim();
     var lbl=(dlN>1)?('⬇ حمّل الملف<span dir="auto" style="display:block;font-size:11px;line-height:1.5;opacity:.9;unicode-bidi:plaintext;word-break:break-all;margin-top:2px">'+E(fnm)+'</span>'):'⬇ حمّل الملف';
-    btns+='<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'" data-i="'+i+'">'+lbl+'</button>';
-  });
+    return '<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'" data-i="'+i+'">'+lbl+'</button>';
+  }); }
   return '<div class="loader catcard"><div class="head"><span class="nm">'+E(nm)+'</span>'+
     '<span class="badge">'+(chIsReq(r)?'موضوع طلب · ':'')+E(String(r.format||'').toUpperCase()||'ملف')+(fc?(' · '+fc+' ملف'):'')+'</span></div>'+
     '<div class="does">'+bits.map(E).join(' · ')+'</div>'+

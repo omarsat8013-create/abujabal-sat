@@ -270,3 +270,12 @@ body.dslock{overflow:hidden}
 .vm-grid .vm-host>.rxr2 .rinfo{justify-content:center}
 .vm-grid .vm-host>.rxr2 .does{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .vm-grid .vm-host>.loader .head{flex-direction:column;align-items:flex-start}
+
+/* v101 صفوف تحميل GitHub في كروت الكتالوج */
+.dlrow{width:100%;margin-top:6px}
+.dlrow .btn{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;text-align:center}
+.dlrow .dlnm{display:block;font-size:11px;line-height:1.5;opacity:.92;unicode-bidi:plaintext;word-break:break-all;font-weight:400}
+.dlrow .catsha{margin-top:2px}
+.dlmore{width:100%;margin-top:8px}
+.dlmore>summary{cursor:pointer;color:var(--teal2,#2dd4bf);font-size:13px;padding:6px 0}
+.dlrow .btn,.dlrow .btn:hover{text-decoration:none}
