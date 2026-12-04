@@ -1,0 +1,76 @@
+/* v105 الحماية: (1) تفعيل بكود موقّع مربوط بالجهاز، (2) منع تحديد/نسخ النص في الكروت.
+   مقفولة افتراضيًا: مفيش حاجة بتشتغل غير لما عمر يفعّل الإعدادات تحت (license / nocopy) ويحط المفتاح العام.
+   صدق: ده رادع مش حماية حقيقية. الكود جافاسكريبت على جهاز المستخدم وممكن يتعدّل، والموقع نفسه والبيانات علنية على GitHub Pages.
+   مفيش أي بيانات بتخرج من الجهاز، والتحقق كله محلي (WebCrypto). */
+(function(){
+var CFG=window.AJS_PROTECT_CFG||{
+  license:false,          /* true = يطلب كود تفعيل */
+  nocopy:false,           /* true = يمنع تحديد ونسخ النص في الكروت */
+  pub:null                /* المفتاح العام (JWK ECDSA P-256) من tools/license-admin.html */
+};
+var KEY_ID='ajs_dev_id', KEY_CODE='ajs_lic_code';
+function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+function rnd(){ var a=new Uint8Array(10); (self.crypto||{}).getRandomValues(a); var s=''; var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for(var i=0;i<a.length;i++) s+=A[a[i]%32]; return s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8,10)+rnd2(); }
+function rnd2(){ var a=new Uint8Array(2),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; crypto.getRandomValues(a); return A[a[0]%32]+A[a[1]%32]; }
+function devId(){
+  try{ if(self.AJSNative&&AJSNative.deviceId){ var n=String(AJSNative.deviceId()||''); if(n) return n; } }catch(e){}
+  var id=ls(KEY_ID); if(!id){ id=rnd(); ls(KEY_ID,id); } return id;
+}
+function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var b=atob(s),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
+function verify(code){
+  code=String(code||'').replace(/\s+/g,'');
+  var p=code.split('.'); if(p.length!==2) return Promise.resolve({ok:false,why:'شكل الكود غلط'});
+  var payload,sig; try{ payload=b64u(p[0]); sig=b64u(p[1]); }catch(e){ return Promise.resolve({ok:false,why:'شكل الكود غلط'}); }
+  var info; try{ info=JSON.parse(new TextDecoder().decode(payload)); }catch(e){ return Promise.resolve({ok:false,why:'شكل الكود غلط'}); }
+  if(!CFG.pub) return Promise.resolve({ok:false,why:'مفيش مفتاح عام متسجل في التطبيق'});
+  return crypto.subtle.importKey('jwk',CFG.pub,{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
+   .then(function(k){ return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,sig,payload); })
+   .then(function(ok){
+     if(!ok) return {ok:false,why:'الكود مش صحيح'};
+     if(info.d!==devId()) return {ok:false,why:'الكود ده لجهاز تاني'};
+     if(info.e && Date.now()>new Date(info.e).getTime()) return {ok:false,why:'الكود انتهى'};
+     return {ok:true,info:info};
+   }).catch(function(){ return {ok:false,why:'التحقق مش شغال على المتصفح ده'}; });
+}
+self.AJS_LICENSE={devId:devId,verify:verify};
+
+/* منع التحديد والنسخ في الكروت (الحقول وخانات الإدخال مستثناة) */
+function nocopy(){
+  var st=document.createElement('style');
+  st.textContent='.card,.card *,.fcard,.fcard *,.bub,.bub *,[class*="card"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable],.allowsel,.allowsel *{-webkit-user-select:text;user-select:text}';
+  document.head.appendChild(st);
+  function inCard(t){ if(!t||!t.closest) return false; if(t.closest('input,textarea,select,[contenteditable],.allowsel')) return false; return !!t.closest('.card,.fcard,.bub,[class*="card"]'); }
+  ['copy','cut','dragstart','selectstart','contextmenu'].forEach(function(ev){
+    document.addEventListener(ev,function(e){ var t=e.target; if(t&&t.nodeType===3) t=t.parentElement; if(inCard(t)) e.preventDefault(); },true);
+  });
+}
+
+/* بوابة التفعيل */
+function gate(){
+  var d=document.createElement('div'); d.id='licgate'; d.setAttribute('dir','rtl');
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1226;color:#e7edfa;display:flex;align-items:center;justify-content:center;padding:18px;font-family:Tajawal,sans-serif';
+  d.innerHTML='<div style="max-width:420px;width:100%;background:#131c36;border:1px solid #26335c;border-radius:18px;padding:20px;text-align:center">'+
+   '<svg width="44" height="44" viewBox="0 0 24 24" fill="#14b8a6"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3z"/></svg><h2 style="margin:6px 0">تفعيل ابوجبل سات</h2>'+
+   '<p style="font-size:14px;line-height:1.7;color:#b9c4de">ابعت «رقم الجهاز» لعمر وهيبعتلك كود التفعيل.</p>'+
+   '<div style="margin:10px 0;font-size:12px;color:#8b98b8">رقم الجهاز</div>'+
+   '<div id="licdev" dir="ltr" style="font-size:20px;font-weight:800;letter-spacing:1px;background:#0b1226;border:1px dashed #3a4a7c;border-radius:10px;padding:10px;user-select:all;-webkit-user-select:all"></div>'+
+   '<textarea id="liccode" rows="3" dir="ltr" placeholder="الصق كود التفعيل هنا" style="width:100%;margin-top:12px;border-radius:10px;border:1px solid #3a4a7c;background:#0b1226;color:#e7edfa;padding:10px;font-size:13px;box-sizing:border-box"></textarea>'+
+   '<div id="licmsg" style="min-height:22px;margin:6px 0;font-size:13px;color:#fca5a5"></div>'+
+   '<button id="licgo" style="background:#14b8a6;color:#04201c;border:0;border-radius:12px;padding:11px 26px;font-size:15px;font-weight:800;font-family:inherit">فعّل</button>'+
+   '<p style="font-size:11.5px;color:#8b98b8;margin-top:12px;line-height:1.6">التحقق بيتم على الجهاز نفسه ومفيش حاجة بتتبعت لأي حد.</p></div>';
+  document.body.appendChild(d);
+  d.querySelector('#licdev').textContent=devId();
+  d.querySelector('#licgo').onclick=function(){
+    var c=d.querySelector('#liccode').value;
+    verify(c).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/\s+/g,'')); d.remove(); } else d.querySelector('#licmsg').textContent=r.why; });
+  };
+}
+function boot(){
+  if(CFG.nocopy) nocopy();
+  if(CFG.license){
+    var saved=ls(KEY_CODE);
+    if(saved) verify(saved).then(function(r){ if(!r.ok) gate(); }); else gate();
+  }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
