@@ -258,3 +258,15 @@ body.dslock{overflow:hidden}
   .hometag{font-size:12px}
   .card{padding:16px}
 }
+
+/* v98 عرض الشبكة */
+.vmchip{cursor:pointer;background:transparent;font:inherit;font-size:11px;display:inline-flex;align-items:center;gap:5px}
+.vmchip svg{display:block}
+.vm-grid .vm-host{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.vm-grid .vm-host>*{grid-column:1/-1}
+.vm-grid .vm-host>.loader,.vm-grid .vm-host>.partcard,.vm-grid .vm-host>.hcard,.vm-grid .vm-host>.toolcard,.vm-grid .vm-host>.fam{grid-column:auto;margin:0;min-width:0;overflow-wrap:anywhere}
+.vm-grid .vm-host>.rxr2{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:8px;padding:12px 8px}
+.vm-grid .vm-host>.rxr2 .rtxt{align-items:center;width:100%}
+.vm-grid .vm-host>.rxr2 .rinfo{justify-content:center}
+.vm-grid .vm-host>.rxr2 .does{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vm-grid .vm-host>.loader .head{flex-direction:column;align-items:flex-start}

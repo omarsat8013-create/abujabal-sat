@@ -75,3 +75,81 @@ function counts(){
 }
 self.AJS_UI={icons:ICONS,navIcons:NAVI,groups:GROUPS,chip:chip,counts:counts,catState:catState,kidsOf:kidsOf,rxGroups:rxGroups};
 })();
+
+/* v98 زرار عرض شبكة/قائمة لكل صفحات القوائم — يتفكر في الجهاز (localStorage) */
+(function(){
+var KEY='ajs_viewmode', ITEM='.loader,.partcard,.hcard,.toolcard,.fam', mode='list', pend=0;
+try{ if(localStorage.getItem(KEY)==='grid') mode='grid'; }catch(e){}
+function mark(){
+  pend=0;
+  var v=document.getElementById('view'); if(!v) return;
+  var items=v.querySelectorAll(ITEM), hosts=[], i, p;
+  for(i=0;i<items.length;i++){ p=items[i].parentNode; if(p&&p._vmN===undefined){ p._vmN=0; hosts.push(p); } if(p) p._vmN++; }
+  for(i=0;i<hosts.length;i++){ p=hosts[i]; if(p._vmN>=2) p.classList.add('vm-host'); else p.classList.remove('vm-host'); p._vmN=undefined; }
+}
+function sched(){ if(!pend){ pend=1; setTimeout(mark,40); } }
+function apply(){
+  document.body.classList.toggle('vm-grid',mode==='grid');
+  var b=document.getElementById('vmchip'); if(!b) return;
+  b.setAttribute('aria-pressed',mode==='grid'?'true':'false');
+  b.innerHTML=(mode==='grid'
+    ? '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.6"/></svg>'
+    : '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor"><rect x="2" y="3" width="16" height="3.6" rx="1.4"/><rect x="2" y="8.2" width="16" height="3.6" rx="1.4"/><rect x="2" y="13.4" width="16" height="3.6" rx="1.4"/></svg>');
+  b.setAttribute('aria-label',mode==='grid'?'عرض شبكة':'عرض قائمة'); b.title=mode==='grid'?'العرض الحالي: شبكة. اضغط للقائمة العمودية':'العرض الحالي: قائمة. اضغط للشبكة';
+}
+function init(){
+  var u=document.getElementById('updchip'), v=document.getElementById('view'); if(!u||!v) return false;
+  if(!document.getElementById('vmchip')){
+    var b=document.createElement('button'); b.type='button'; b.id='vmchip'; b.className='verchip vmchip';
+    u.parentNode.insertBefore(b,u.nextSibling);
+    b.addEventListener('click',function(){ mode=(mode==='grid')?'list':'grid'; try{ localStorage.setItem(KEY,mode); }catch(e){} apply(); });
+  }
+  apply(); mark();
+  new MutationObserver(sched).observe(v,{childList:true,subtree:true});
+  return true;
+}
+function go(){ if(!init()) setTimeout(go,150); }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+self.AJS_VIEWMODE={get:function(){return mode;}};
+})();
+
+/* v98 سحب لفتح/قفل الدرج الجانبي (RTL: الدرج على اليمين) — الزرار شغال زي ما هو */
+(function(){
+var EDGE=24, MINX=56, st=null;
+function sheet(){ return document.getElementById('dsheet'); }
+function isOpen(){ var d=sheet(); return !!(d&&d.classList.contains('open')); }
+function hScroller(el){
+  while(el&&el!==document.body&&el.nodeType===1){
+    if(el.scrollWidth>el.clientWidth+4){ var o=getComputedStyle(el).overflowX; if(o==='auto'||o==='scroll') return true; }
+    el=el.parentNode;
+  }
+  return false;
+}
+function blocked(t){
+  if(!t||!t.closest) return false;
+  if(t.closest('input,textarea,select,[contenteditable],input[type=range],canvas,.labside,.modal,.dback,.dzoom')) return true;
+  return false;
+}
+document.addEventListener('touchstart',function(e){
+  st=null; if(e.touches.length!==1) return;
+  var t=e.touches[0], W=window.innerWidth, open=isOpen(), tg=e.target;
+  if(open){
+    var d=sheet(), s=document.getElementById('dscrim');
+    if(!(d&&d.contains(tg))&&!(s&&(tg===s||s.contains(tg)))) return;
+    st={x:t.clientX,y:t.clientY,mode:'close',t:Date.now()};
+  } else {
+    if(W-t.clientX>EDGE) return;
+    if(blocked(tg)||hScroller(tg)||document.body.classList.contains('dslock')) return;
+    st={x:t.clientX,y:t.clientY,mode:'open',t:Date.now()};
+  }
+},{passive:true});
+document.addEventListener('touchend',function(e){
+  if(!st) return;
+  var t=e.changedTouches[0], dx=t.clientX-st.x, dy=t.clientY-st.y, m=st.mode, ms=Date.now()-st.t; st=null;
+  if(Math.abs(dx)<MINX||Math.abs(dx)<Math.abs(dy)*1.6||ms>900) return;
+  var b=document.getElementById('menubtn'); if(!b) return;
+  if(m==='open'&&dx<0&&!isOpen()) b.click();
+  else if(m==='close'&&dx>0&&isOpen()) b.click();
+},{passive:true});
+document.addEventListener('touchcancel',function(){ st=null; },{passive:true});
+})();
