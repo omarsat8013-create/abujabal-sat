@@ -86,22 +86,22 @@ function mark(){
   var items=v.querySelectorAll(ITEM), hosts=[], i, p;
   for(i=0;i<items.length;i++){ p=items[i].parentNode; if(p&&p._vmN===undefined){ p._vmN=0; hosts.push(p); } if(p) p._vmN++; }
   for(i=0;i<hosts.length;i++){ p=hosts[i]; if(p._vmN>=2) p.classList.add('vm-host'); else p.classList.remove('vm-host'); p._vmN=undefined; }
+  var bar=document.getElementById('vmbar'); if(bar) bar.hidden=!v.querySelector('.vm-host');
 }
 function sched(){ if(!pend){ pend=1; setTimeout(mark,40); } }
 function apply(){
   document.body.classList.toggle('vm-grid',mode==='grid');
   var b=document.getElementById('vmchip'); if(!b) return;
   b.setAttribute('aria-pressed',mode==='grid'?'true':'false');
-  b.innerHTML=(mode==='grid'
-    ? '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.6"/></svg>'
-    : '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor"><rect x="2" y="3" width="16" height="3.6" rx="1.4"/><rect x="2" y="8.2" width="16" height="3.6" rx="1.4"/><rect x="2" y="13.4" width="16" height="3.6" rx="1.4"/></svg>');
+  b.innerHTML=(mode==='grid'?'<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.6"/></svg>':'<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor"><rect x="2" y="3" width="16" height="3.6" rx="1.4"/><rect x="2" y="8.2" width="16" height="3.6" rx="1.4"/><rect x="2" y="13.4" width="16" height="3.6" rx="1.4"/></svg>')+' '+(mode==='grid'?'عرض: شبكة':'عرض: قائمة');
   b.setAttribute('aria-label',mode==='grid'?'عرض شبكة':'عرض قائمة'); b.title=mode==='grid'?'العرض الحالي: شبكة. اضغط للقائمة العمودية':'العرض الحالي: قائمة. اضغط للشبكة';
 }
 function init(){
-  var u=document.getElementById('updchip'), v=document.getElementById('view'); if(!u||!v) return false;
+  var v=document.getElementById('view'); if(!v||!v.parentNode) return false;
   if(!document.getElementById('vmchip')){
-    var b=document.createElement('button'); b.type='button'; b.id='vmchip'; b.className='verchip vmchip';
-    u.parentNode.insertBefore(b,u.nextSibling);
+    var bar=document.createElement('div'); bar.id='vmbar'; bar.hidden=true;
+    var b=document.createElement('button'); b.type='button'; b.id='vmchip'; b.className='vmchip';
+    bar.appendChild(b); v.parentNode.insertBefore(bar,v);
     b.addEventListener('click',function(){ mode=(mode==='grid')?'list':'grid'; try{ localStorage.setItem(KEY,mode); }catch(e){} apply(); });
   }
   apply(); mark();

@@ -260,7 +260,9 @@ body.dslock{overflow:hidden}
 }
 
 /* v98 عرض الشبكة */
-.vmchip{cursor:pointer;background:transparent;font:inherit;font-size:11px;display:inline-flex;align-items:center;gap:5px}
+#vmbar{max-width:1280px;margin:0 auto;padding:10px 14px 0;direction:ltr;display:flex;justify-content:flex-start}
+#vmbar[hidden]{display:none}
+.vmchip{cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--hair);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;direction:rtl}
 .vmchip svg{display:block}
 .vm-grid .vm-host{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
 .vm-grid .vm-host>*{grid-column:1/-1}
