@@ -33,7 +33,7 @@ var BR=[ /* [regex, EN, AR] — بالترتيب: الأخص الأول */
   [/neosat/i,'Neosat','نيو سات']
 ];
 var FAMN={sunplus:'صن بلص',daky:'داكي',montage:'مونتاج',vanilla:'فانيلا',ali:'علي',gx:'جي اكس',other:'غير محدد'};
-var S={grp:'',screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24,fk:'soft',fq:'',sec:'',rmq:'',remk:'rx'};
+var S={grp:'',screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOnly:false,limit:24,fk:'soft',fq:'',sec:'',rmq:'',remk:'rx',chf:'all',remt:'brands',rlim:24};
 /* تقسيم المعالجات بترتيب مصراوي سات (قسم «الريسيفرات» في المنتدى: جي اكس ← صن بلص ← علي ← مونتاج ← نوفاتيك ← هاي سيلكون ← TDX).
    مصراوي بيقسّم الأنواع من تحت: «Sunplus 1506 HD» و«1507 HD» و«1512 HD» والكومبو والأجهزة الجديدة (2517D / 2517 / 2507 / 2569)،
    ونوع المعالج بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في موسوعة الريسيفرات على صفحة كل جهاز. */
@@ -464,20 +464,21 @@ function chCard(r){
     '</div>';
 }
 function channelsBody(m){
-  var recs=catChannels(), f=S.ch||'all';
+  var recs=catChannels(), f=S.ch||'all', fm=S.chf||'all';
   var mm=chMatch(m,recs);
-  var ex=mm.exact.filter(function(r){ return chPass(r,f); });
-  var sm=mm.same.filter(function(r){ return chPass(r,f); });
+  var ex=mm.exact.filter(function(r){ return chPass(r,f)&&chFmt(r,fm); });
+  var sm=mm.same.filter(function(r){ return chPass(r,f)&&chFmt(r,fm); });
   var dlAll=directCount(), total=catalogTotal();
   var lim=S.limit||24;
-  var h='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>';
+  var h='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>'+
+    '<div class="choices">'+CHFMT.map(function(c){ var n=chFmtCount(recs,c[0]); return '<button type="button" data-rx="chf" data-v="'+c[0]+'" class="'+(fm===c[0]?'on':'')+'">'+c[1]+(c[0]!=='all'?' ('+n+')':'')+'</button>'; }).join('')+'</div>';
   var chDl=recs.filter(hasDirect).length;
   h+='<div class="caption">'+recs.length+' موضوع ملفات قنوات من كتالوج منتدى مصراوي سات — '+
     (chDl?(chDl+' منهم الملف نفسه محفوظ عندنا وبيتحمّل من جوه البرنامج بضغطة واحدة، من غير حساب.'):'مفيش ملفات محفوظة عندنا لسه.')+
     ((recs.length-chDl)>0?(' الباقي ('+(recs.length-chDl)+') لسه على المنتدى وبيحتاج حساب — بيتفتح من سطر «المصدر».'):'')+'</div>';
   if(chDl) h+='<button type="button" class="btn btn-sec sm" data-rx="ch" data-v="dl" style="margin-bottom:8px">اعرض اللي للتحميل المباشر ('+chDl+')</button>';
   if(f==='dl'){
-    var dls=recs.filter(hasDirect);
+    var dls=recs.filter(function(r){ return hasDirect(r)&&chFmt(r,fm); });
     h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للتحميل المباشر ('+dls.length+')</div>'+
       '<div class="caption">الملفات دي محفوظة عندنا وبتتحمّل من جوه البرنامج مباشرة، من غير حساب.</div>'+
       dls.slice(0,lim).map(chCard).join('')+'</div>';
@@ -501,6 +502,9 @@ function channelsBody(m){
   return h;
 }
 var CHF=[['all','الكل'],['dl','بيتحمّل من البرنامج'],['auth','محتاج حساب'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
+var CHFMT=[['all','كل الصيغ'],['BIN','BIN'],['RAR','RAR'],['SDX','SDX'],['ABS','ABS'],['ZIP','ZIP']];
+function chFmt(r,f){ if(!f||f==='all') return true; return String(r.format||'').toUpperCase().indexOf(f)>=0; }
+function chFmtCount(recs,f){ if(!f||f==='all') return recs.length; return recs.filter(function(r){ return chFmt(r,f); }).length; }
 var MDROP={'internal':1,'rls':1,'flash':1,'dump':1,'backup':1,'ملف':1,'ملفات':1,'قنوات':1,'احدث':1,'أحدث':1,'جديد':1,'جديدة':1,'بتاريخ':1,'اليوم':1,'نسخة':1,'سوفت':1,'سوفتware':1,'عربى':1,'عربي':1,'انجليزي':1,'انجليزى':1,'مسلم':1,'مسيحي':1,'مسيحى':1,'متحرك':1,'ثابت':1,'ضرورى':1,'ضروري':1};
 function modelDisplay(name){
   var raw=String(name||'');
@@ -532,12 +536,13 @@ function viewModel(){
   var m=byId(S.id);
   if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
   var r=m.r, sib=idx().filter(function(x){ return x.grp===m.grp && x.ptype && x.ptype===m.ptype && x.id!==m.id; }).slice(0,4);
-  var tabs=[['soft','سوفتات'],['dump','فلاشة / دامب'],['chan','ملفات قنوات'],['load','لودر'],['fix','مشاكل وحلول']];
+  var tcnt={soft:(isSoft(r)?1:0),dump:(isDump(r)?1:0),chan:chanForModel(m).length,load:0,fix:0};
+  var tabs=[['soft','سوفتات'],['dump','فلاشة/دامب'],['chan','ملفات قنوات'],['load','لودر'],['fix','مشاكل']];
   var dn=modelDisplay(m.name);
   var h=backBtn('رجوع','back')+'<div class="card"><h2 class="rxmodel" style="margin-bottom:2px">'+E(dn.name)+'</h2>'+
     (dn.diff?'<div class="rxorig" dir="auto">العنوان الأصلي: '+E(dn.full)+'</div>':'')+
     '<div class="rxmeta"><span class="badge">'+E(m.brandAr)+'</span>'+'<span class="badge">'+E(PGBY[m.grp].ar)+'</span>'+(m.ptype?'<span class="badge" dir="ltr">'+E(typeLabel(m.ptype))+'</span>':'<span class="badge">النوع مش محدد</span>')+'<span class="badge">البوردة: غير مسجلة</span></div>'+
-    '<div class="choices rxtabs" id="rxTabs">'+tabs.map(function(t){ return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('')+'</div></div>';
+    '<div class="choices" id="rxTabs">'+tabs.map(function(t){ var n=tcnt[t[0]]||0; return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+(n?'':' dim')+'">'+t[1]+' <span dir="ltr">('+n+')</span></button>'; }).join('')+'</div></div>';
   var body='';
   if(S.tab==='soft'){
     body=isSoft(r)?catCard(r,{noname:1}):empty('ملف السوفت الكامل للموديل ده لسه ما اتسجلش. الملف المسجل ليه دامب فلاشة، شوف تبويب «فلاشة / دامب».');
@@ -839,34 +844,48 @@ function remResults(){
     r.devs.forEach(function(o){ h+=remDevCard(o); });
     return h+'<div class="caption">'+n+' نتيجة — كل واحدة بمصدرها الموثق.</div>';
   }
-  if(tv){
-    h+='<div class="rxsec"><div class="rxsech">الريموت المتعدد للشاشات</div>'+
-      '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">ريموت متعدد بيشتغل على كل أنواع الشاشات</span></div>'+
-      '<div class="does">سامسونج · إل جي · توشيبا · تورنادو · يونيون اير · فريش — والأكواد تحت بتتبرمج عليه</div>'+
-      remPhoto('tv','shop18')+'</div>'+
-      '<div class="caption">أكواد الشاشات بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>'+
-      '<div class="rxsech">أكواد الشاشات على المتعدد ('+codes.length+')</div>';
-    codes.forEach(function(c){ h+=remCodeCard(c); });
-    h+='</div><div class="rxsec"><div class="rxsech">بدائل ريموت الشاشات ('+pairs.length+') — ريموت شاشة يشتغل على شاشة تانية</div>';
-    pairs.forEach(function(p){ h+=remPairCard(p); });
-    return h+'</div>';
+  /* v95: بدائل الريموت بقت أقسام بدل ما كل حاجة تترسم مرة واحدة (٣٦٦ كارت) */
+  var secs = tv
+    ? [['codes','أكواد الشاشات',codes.length],['pairs','ريموتات بديلة',pairs.length]]
+    : [['brands','الماركات',(R.brand_codes||[]).length],['codes','المتعدد',codes.length],['groups','المجموعات',R.groups.length],['pairs','البدائل',pairs.length]];
+  var act=S.remt||secs[0][0];
+  if(!secs.some(function(x){ return x[0]===act; })) act=secs[0][0];
+  var lim=S.rlim||24;
+  h+='<div class="choices" style="margin-bottom:10px">'+secs.map(function(x){
+    return '<button type="button" data-rx="remt" data-v="'+x[0]+'" class="'+(act===x[0]?'on':'')+(x[2]?'':' dim')+'">'+x[1]+' ('+x[2]+')</button>';
+  }).join('')+'</div>';
+  function sect(t,arr,card,cap){
+    if(!arr.length) return '<div class="rxsec"><div class="rxsech">'+t+'</div><div class="caption">مفيش سجلات هنا لسه.</div></div>';
+    var rest=Math.max(0,arr.length-lim);
+    return '<div class="rxsec"><div class="rxsech">'+t+'</div>'+(cap||'')+arr.slice(0,lim).map(card).join('')+
+      (rest?('<button type="button" class="btn btn-sec sm" data-rx="rmore" style="margin-top:10px">عرض المزيد ('+rest+' فاضل)</button>'):'')+'</div>';
   }
-  h+='<div class="rxsec"><div class="rxsech">أكواد الريموت المتعدد ('+codes.length+')</div>'+
-    '<div class="caption">الأكواد بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>';
-  h+='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">إزاي تبرمج الريموت المتعدد؟</span></div>'+
-    '<div class="does">لو عارف الكود: اضغط سيت + بور مع بعض، اللمبة الحمرا تنوّر، وبعدين تدخل الـ ٣ أرقام. ولو مش عارف الكود: اضغط بور مع سيت لحد ما اللمبة تنوّر ووجّه الريموت ناحية الرسيفر، واضغط بور تاني — أول ما الرسيفر يستجيب اضغط سيت بسرعة (بحث تلقائي عن الكود).</div>'+
-    remSrcs(['347300','2506652'])+
-    '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص ٧: «الاستخدام: SET+POWER+CODE»</div></div>';
-  codes.forEach(function(c){ h+=remCodeCard(c); });
-  h+='</div><div class="rxsec"><div class="rxsech">أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر: أكثر من ٢٠٠٠ رسيفر (٢٠١٣)</div>'+
-    '<div class="caption">اكتب اسم الماركة بالعربي أو بالإنجليزي في البحث فوق (كل ماركة ليها الاسمين) — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>'+
-    '<div class="caption rxsrc-omar">اتقارنت كلها بالملف الأصلي ماركة بكود: ٢٠٧ ماركة · ٤٥٨ كود · نفس الصفحات — مفيش فرق.</div>';
-  (R.brand_codes||[]).forEach(function(bc){ h+=remBrandCard(bc); });
-  h+='</div><div class="rxsec"><div class="rxsech">مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد</div>';
-  R.groups.forEach(function(g){ h+=remGroupCard(g); });
-  h+='</div><div class="rxsec"><div class="rxsech">ريموتات بديلة موثقة ('+pairs.length+')</div>';
-  pairs.forEach(function(p){ h+=remPairCard(p); });
-  return h+'</div>';
+  if(act==='brands'){
+    return h+sect('أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر: أكثر من ٢٠٠٠ رسيفر (٢٠١٣)',(R.brand_codes||[]),remBrandCard,
+      '<div class="caption">اكتب اسم الماركة بالعربي أو بالإنجليزي في البحث فوق (كل ماركة ليها الاسمين) — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>'+
+      '<div class="caption rxsrc-omar">اتقارنت كلها بالملف الأصلي ماركة بكود: ٢٠٧ ماركة · ٤٥٨ كود · نفس الصفحات — مفيش فرق.</div>');
+  }
+  if(act==='codes'){
+    var intro='';
+    if(tv){
+      intro='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">ريموت متعدد بيشتغل على كل أنواع الشاشات</span></div>'+
+        '<div class="does">سامسونج · إل جي · توشيبا · تورنادو · يونيون اير · فريش — والأكواد تحت بتتبرمج عليه</div>'+remPhoto('tv','shop18')+'</div>'+
+        '<div class="caption">أكواد الشاشات بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>';
+    } else {
+      intro='<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">إزاي تبرمج الريموت المتعدد؟</span></div>'+
+        '<div class="does">لو عارف الكود: اضغط سيت + بور مع بعض، اللمبة الحمرا تنوّر، وبعدين تدخل الـ ٣ أرقام. ولو مش عارف الكود: اضغط بور مع سيت لحد ما اللمبة تنوّر ووجّه الريموت ناحية الرسيفر، واضغط بور تاني — أول ما الرسيفر يستجيب اضغط سيت بسرعة (بحث تلقائي عن الكود).</div>'+
+        remSrcs(['347300','2506652'])+
+        '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص ٧: «الاستخدام: SET+POWER+CODE»</div></div>'+
+        '<div class="caption">الأكواد بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>';
+    }
+    return h+sect((tv?'أكواد الشاشات على المتعدد':'أكواد الريموت المتعدد')+' ('+codes.length+')',codes,remCodeCard,intro);
+  }
+  if(act==='groups'){
+    return h+sect('مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد',R.groups,remGroupCard,
+      '<div class="caption">الأجهزة اللي في مجموعة واحدة بيشتغل عليها نفس الريموت.</div>');
+  }
+  return h+sect('ريموتات بديلة موثقة ('+pairs.length+')',pairs,remPairCard,
+    '<div class="caption">كل بديل مكتوب صاحبه وأي أجهزة بيشتغل عليها.</div>');
 }
 function body(){
   var s=S.screen;
@@ -894,7 +913,7 @@ function paint(keepScroll){
 function nav(screen,extra){
   stack.push({grp:S.grp,screen:S.screen,brand:S.brand,chip:S.chip,id:S.id,tab:S.tab,q:S.q});
   if(stack.length>20) stack.shift();
-  S.screen=screen; S.limit=24; for(var k in extra) S[k]=extra[k];
+  S.screen=screen; S.limit=24; S.rlim=24; for(var k in extra) S[k]=extra[k];
   paint();
 }
 var bound=false, remT=0;
@@ -956,6 +975,7 @@ window.rxBind=function(){
     else if(a==='model') nav('model',{id:b.getAttribute('data-id'),tab:'soft',ch:'all'});
     else if(a==='tab'){ S.tab=v; paint(true); }
     else if(a==='ch'){ S.ch=v; paint(true); }
+    else if(a==='chf'){ S.chf=v; paint(true); }
     else if(a==='more'){ S.limit+=24; paint(true); }
     else if(a==='fk'){ S.fk=v; paint(true); }
     else if(a==='fix') nav('fix',{fq:''});
@@ -963,7 +983,9 @@ window.rxBind=function(){
     else if(a==='sec'){ if(v==='fix') nav('fix',{fq:''}); else if(v==='rem') nav('rem',{}); else nav('soon',{sec:v}); }
     else if(a==='rem') nav('rem',{});
     else if(a==='remq') nav('rem',{rmq:v});
-    else if(a==='remk'){ S.remk=v; paint(true); }
+    else if(a==='remk'){ S.remk=v; S.rlim=24; var rt=document.getElementById('rxRemRes'); if(rt){ rt.innerHTML=remResults(); } else paint(true); }
+    else if(a==='remt'){ S.remt=v; S.rlim=24; var rt2=document.getElementById('rxRemRes'); if(rt2){ rt2.innerHTML=remResults(); } else paint(true); }
+    else if(a==='rmore'){ S.rlim=(S.rlim||24)+24; var rt3=document.getElementById('rxRemRes'); if(rt3){ rt3.innerHTML=remResults(); } else paint(true); }
     else if(a==='rcopy'){ remCopy(v,b); }
     else if(a==='remclear'){ S.rmq=''; var i4=document.getElementById('rxRemQ'); if(i4){ i4.value=''; try{ i4.focus(); }catch(x){} } var x4=document.getElementById('rxRemX'); if(x4) x4.style.display='none'; var r4=document.getElementById('rxRemRes'); if(r4) r4.innerHTML=remResults(); }
     else if(a==='rxcatq'){ nav('home',{q:v}); try{ if(location.hash&&location.hash!=='#/rx'&&location.hash!=='#/') location.hash='#/rx'; }catch(x){} }
