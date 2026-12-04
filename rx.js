@@ -216,7 +216,7 @@ function viewHome(){
     return h;
   }
   h+='<div class="card"><h2>أقسام الرسيفرات<span class="sub">كل قسم بيفتح لوحده</span></h2><div class="rxgrid">'+
-    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['rem','بدائل الريموت',remData().codes.length+' كود متعدد · '+remData().groups.length+' مجموعة · بحث بالكود أو الجهاز'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد']]
+    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['rem','بدائل الريموت',remData().codes.length+' كود متعدد · '+remData().groups.length+' مجموعة · بحث بالكود أو الجهاز'],['inst','التركيبات والترددات',secCount('inst')+' موضوع فيه ملفات · أطباق ودايزك وترددات'],['cam','الشفرات والكامات',secCount('cam')+' موضوع فيه ملفات · سوفت كام وكروت'],['en2','الإنيجما2',secCount('en2')+' موضوع فيه ملفات · اسكينات وباك اب وبلاجين'],['and','الأندرويد',secCount('and')+' موضوع فيه ملفات · بوكسات وأجهزة أندرويد']]
     .map(function(x){ return '<button type="button" class="btn btn-sec rxb" data-rx="sec" data-v="'+x[0]+'"><b>'+E(x[1])+'</b><i>'+E(x[2])+'</i></button>'; }).join('')+'</div></div>';
   var recent=a.slice().sort(function(x,y){ return String(y.date).localeCompare(String(x.date))||(y.dl-x.dl); });
   h+='<div class="card"><h2>الأحدث<span class="sub">آخر ما اتضاف للكتالوج (التحميل المباشر الأول)</span></h2>'+list(recent.slice(0,8))+'</div>';
@@ -599,9 +599,36 @@ var SECN={inst:['التركيبات والترددات','تركيب الأطبا
   cam:['الشفرات والكامات','سوفت كام والكامات والكروت — القسم جاي وملفاته لسه بتتجمع.'],
   en2:['الإنيجما2','اسكينات وباك اب وبلاجين للإنيجما2 — القسم جاي وملفاته لسه بتتجمع.'],
   and:['الأندرويد','بوكسات وأجهزة أندرويد وتطبيقاتها — القسم جاي وملفاته لسه بتتجمع.']};
-function viewSoon(){
-  var x=SECN[S.sec]||['قسم','تحت الإضافة'];
-  return '<div class="card"><h2>'+E(x[0])+'<span class="sub">تحت الإضافة</span></h2>'+empty(E(x[1]))+'</div>';
+/* ===== v97: الأقسام الأربعة من مواضيع المنتدى (بمصادرها) ===== */
+var SECPH={inst:'ابحث في التركيبات (دايزك · موتور · سات فيندر · تردد)',cam:'ابحث في الشفرات (سوفت كام · كام · جي شير)',en2:'ابحث في الإنيجما2 (اسكين · باك اب · بلاجين)',and:'ابحث في الأندرويد (بوكس · تطبيق · ملف قنوات)'};
+function secData(){ return (self.AJS_SECTIONS&&self.AJS_SECTIONS.records)||[]; }
+function secRecs(sec){ return secData().filter(function(r){ return r.sec===sec; }); }
+function secCount(sec){ return secRecs(sec).length; }
+function secCard(r){
+  var fl=r.files||[], fc=r.fc||fl.length, show=fl.slice(0,4);
+  var more=(r.fc&&r.fc>show.length)?(r.fc-show.length):(fl.length>show.length?(fl.length-show.length):0);
+  var fls=show.map(function(f){
+    return '<div class="secfile"><span class="fn" dir="auto">'+E(f.n)+'</span>'+(f.s?'<span class="badge" dir="ltr">'+E(catSize(f.s))+'</span>':'')+'</div>';
+  }).join('');
+  return '<div class="loader catcard"><div class="head"><span class="nm" dir="auto">'+E(r.t)+'</span><span class="badge">'+fc+' ملف</span></div>'+
+    '<div class="does">'+E(r.f||'')+'</div>'+
+    '<div class="catrow"><span class="catst auth">محتاج حساب على المنتدى</span><span class="catsrc">مصراوي سات</span></div>'+
+    (fls?('<div class="secfiles">'+fls+(more?('<div class="caption">و '+more+' ملف كمان على المنتدى</div>'):'')+'</div>'):'')+
+    '<div class="catsrc" style="margin-top:8px">المصدر: <a href="'+E(r.p)+'" target="_blank" rel="noopener noreferrer">مصراوي سات</a></div></div>';
+}
+function viewSec(){
+  var sec=S.sec||'inst', nm=((self.AJS_SECTIONS&&self.AJS_SECTIONS.secs)||{})[sec]||'قسم';
+  var all=secRecs(sec), q=cl(S.sq||'').toLowerCase().trim();
+  var res=q?all.filter(function(r){ return ((r.t||'')+' '+(r.f||'')+' '+(r.files||[]).map(function(f){return f.n;}).join(' ')).toLowerCase().indexOf(q)>=0; }):all;
+  var lim=S.limit||24;
+  var h='<div class="card"><h2>'+E(nm)+'<span class="sub">'+all.length+' موضوع فيه ملفات</span></h2>'+
+    '<div class="binsearch"><input type="text" id="rxSecQ" placeholder="'+E(SECPH[sec]||'ابحث في مواضيع القسم')+'" value="'+E(S.sq||'')+'" aria-label="بحث في القسم" autocomplete="off"></div>'+
+    '<div class="caption">دي مواضيع المنتدى اللي فيها ملفات مرفقة، بأسماء الملفات وأحجامها زي ما هي على المنتدى. التحميل من المنتدى بيحتاج حساب، فالبرنامج مش بيسجّل دخول ومفيش تحميل مباشر هنا — الملف بيتفتح من سطر «المصدر».</div>';
+  if(!all.length) return h+empty('القسم ده لسه ما اتجمعش.')+'</div>';
+  if(!res.length) return h+empty('مفيش موضوع مطابق للكلمة دي في القسم. جرّب كلمة تانية.')+'</div>';
+  h+=res.slice(0,lim).map(secCard).join('');
+  if(res.length>lim) h+='<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:10px">عرض المزيد ('+(res.length-lim)+' فاضل)</button>';
+  return h+'</div>';
 }
 function crumbs(){
   var c=[['الرسيفرات','home','']], s=S.screen;
@@ -901,7 +928,7 @@ function body(){
   if(s==='fix') return viewFix();
   if(s==='fault') return viewFault();
   if(s==='rem') return viewRem();
-  if(s==='soon') return viewSoon();
+  if(s==='soon') return viewSec();
   return viewHome();
 }
 var stack=[];
@@ -945,6 +972,9 @@ window.rxBind=function(){
     var f2=e.target&&e.target.closest?e.target.closest('#rxFixQ'):null;
     if(f2){ S.fq=f2.value; var p2=f2.selectionStart; paint(true);
       var m2=document.getElementById('rxFixQ'); if(m2){ m2.focus(); try{ m2.setSelectionRange(p2,p2); }catch(x){} } return; }
+    var f5=e.target&&e.target.closest?e.target.closest('#rxSecQ'):null;
+    if(f5){ S.sq=f5.value; var p5=f5.selectionStart; paint(true);
+      var m5=document.getElementById('rxSecQ'); if(m5){ m5.focus(); try{ m5.setSelectionRange(p5,p5); }catch(x){} } return; }
     var f3=e.target&&e.target.closest?e.target.closest('#rxRemQ'):null;
     if(f3){
       S.rmq=f3.value;
@@ -980,7 +1010,7 @@ window.rxBind=function(){
     else if(a==='fk'){ S.fk=v; paint(true); }
     else if(a==='fix') nav('fix',{fq:''});
     else if(a==='fault') nav('fault',{id:v});
-    else if(a==='sec'){ if(v==='fix') nav('fix',{fq:''}); else if(v==='rem') nav('rem',{}); else nav('soon',{sec:v}); }
+    else if(a==='sec'){ if(v==='fix') nav('fix',{fq:''}); else if(v==='rem') nav('rem',{}); else nav('soon',{sec:v,sq:''}); }
     else if(a==='rem') nav('rem',{});
     else if(a==='remq') nav('rem',{rmq:v});
     else if(a==='remk'){ S.remk=v; S.rlim=24; var rt=document.getElementById('rxRemRes'); if(rt){ rt.innerHTML=remResults(); } else paint(true); }
