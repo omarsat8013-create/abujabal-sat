@@ -52,7 +52,7 @@ function rxGroups(){
 }
 /* أقسام الرسيفرات الثابتة تحت مجموعات المعالجات في الدرج — كلها صفحات موجودة جوه /rx */
 var RXKIDS=[{l:'الماركات',rxscr:'brands'},{l:'جاهز للتحميل',rxscr:'dl'},{l:'معرفة المعالج من ملف',rxscr:'cpu'},{l:'أدوات سريعة',rxscr:'tools'},
- {l:'التركيبات والترددات',rxscr:'soon',rxsec:'inst'},{l:'الشفرات والكامات',rxscr:'soon',rxsec:'cam'},{l:'الإنيجما2',rxscr:'soon',rxsec:'en2'},{l:'الأندرويد',rxscr:'soon',rxsec:'and'},{l:'المهندسين العرب',rxscr:'soon',rxsec:'arb'}];
+ {l:'التركيبات والترددات',rxscr:'soon',rxsec:'inst'},{l:'الشفرات والكامات',rxscr:'soon',rxsec:'cam'},{l:'الإنيجما2',rxscr:'soon',rxsec:'en2'},{l:'الأندرويد',rxscr:'soon',rxsec:'and'}];
 function kidsOf(g){
   if(!g) return [];
   if(g.k==='rx') return rxGroups().concat(RXKIDS);

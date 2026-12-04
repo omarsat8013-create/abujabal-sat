@@ -40,6 +40,8 @@ var S={grp:'',screen:'home',q:'',brand:'',chip:'',id:'',tab:'soft',ch:'all',dlOn
 var PG=[
  {k:'gx',ar:'جي اكس (GX)',secs:[{n:'GX 6605 / 6605S HD',t:['GX 6605','GX 6605S']},{n:'GX 6607 H2 / 6621 / 6605H HD',t:['GX 6605H','GX 6607H2','GX 6621']}]},
  {k:'sunplus',ar:'صن بلص (Sunplus)',secs:[{n:'Sunplus 1506 HD',t:['1506TV','1506HV','1506G','1506C','1506F','1506T','1506LV','1506E','1506']},{n:'Sunplus 1507 HD',t:['1507A','1507G','1507']},{n:'Sunplus 1512 HD',t:['1512']},{n:'الكومبو (Combo)',t:['Combo']},{n:'الأجهزة الجديدة (2517D / 2517 / 2507 / 2569)',t:['2517D','2517','2507L','2507','2569']}]},
+ {k:'vanilla',ar:'فانيلا (Vanilla)',secs:[],fam:1,desc:'بوردات فانيلا — بتتفلش صن بلص، وملفاتها بتتظبط في قسم الفانيلا.'},
+ {k:'combo',ar:'كومبو (Combo)',secs:[],fam:1,desc:'الأجهزة الكومبو — ملفاتها بتتفلش على أكتر من نوع.'},
  {k:'ali',ar:'علي (ALi)',secs:[{n:'ALI HD',t:['ALI3510A','ALI3510C','ALI3510','ALI3511','ALI3601','ALI3602','ALI3606','ALI3612','ALI3503','ALI']}]},
  {k:'montage',ar:'مونتاج (Montage)',secs:[]},
  {k:'novatek',ar:'نوفاتيك (Novatek)',secs:[]},
@@ -123,8 +125,10 @@ function fbody(arr){
   if(k==='fix') return '<div class="rxsec"><div class="rxsech">أعطال وصيانة</div><div class="caption">أعطال الأجهزة الشائعة كلها في قسم «الصيانة والأعطال».</div><button type="button" class="btn btn-sec sm" data-rx="fix">افتح الأعطال</button></div>';
   if(k==='chan'){
     var chs=chanForModels(arr), lim=S.limit||24;
+    var cdl=chs.filter(hasDirect).length, cauth=chs.length-cdl;
     var hc='<div class="rxsec"><div class="rxsech">ملفات قنوات مربوطة بالموديلات دي ('+chs.length+')</div>'+
-      '<div class="caption">الربط من عنوان الموضوع في كتالوج مصراوي سات: اسم الماركة أو رقم المعالج اللي مكتوب في العنوان. راجع المعالج والفلاشة قبل الاستخدام.</div>';
+      '<div class="caption">الربط من عنوان الموضوع في كتالوج مصراوي سات: اسم الماركة أو رقم المعالج اللي مكتوب في العنوان. راجع المعالج والفلاشة قبل الاستخدام.</div>'+
+      (chs.length?('<div class="caption"><b>'+cdl+'</b> ملف محفوظ عندنا بيتحمّل من البرنامج بضغطة واحدة، و<b>'+cauth+'</b> محتاج حساب على المنتدى — بيتفتح من سطر «المصدر».</div>'):'');
     if(chs.length) hc+=chs.slice(0,lim).map(chCard).join('')+(chs.length>lim?'<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:10px">عرض المزيد</button>':'');
     else hc+=empty('مفيش ملف قنوات في الكتالوج مكتوب في عنوانه اسم الماركة دي أو رقم معالجها لسه. القسم بيتملي أول ما ينزل ملف جديد على المنتدى.',
       '<button type="button" class="btn btn-sec sm" data-rx="go" data-v="/files" style="margin-top:8px">افتح كتالوج الملفات</button>');
@@ -212,7 +216,7 @@ function viewHome(){
     return h;
   }
   h+='<div class="card"><h2>أقسام الرسيفرات<span class="sub">كل قسم بيفتح لوحده</span></h2><div class="rxgrid">'+
-    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['rem','بدائل الريموت',remData().codes.length+' كود متعدد · '+remData().groups.length+' مجموعة · بحث بالكود أو الجهاز'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد'],['arb','المهندسين العرب','تحت الإضافة']]
+    [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['rem','بدائل الريموت',remData().codes.length+' كود متعدد · '+remData().groups.length+' مجموعة · بحث بالكود أو الجهاز'],['inst','التركيبات والترددات','أطباق ودايزك وترددات'],['cam','الشفرات والكامات','سوفت كام وكروت'],['en2','الإنيجما2','اسكينات وبلاجين'],['and','الأندرويد','بوكسات وأجهزة أندرويد']]
     .map(function(x){ return '<button type="button" class="btn btn-sec rxb" data-rx="sec" data-v="'+x[0]+'"><b>'+E(x[1])+'</b><i>'+E(x[2])+'</i></button>'; }).join('')+'</div></div>';
   var recent=a.slice().sort(function(x,y){ return String(y.date).localeCompare(String(x.date))||(y.dl-x.dl); });
   h+='<div class="card"><h2>الأحدث<span class="sub">آخر ما اتضاف للكتالوج (التحميل المباشر الأول)</span></h2>'+list(recent.slice(0,8))+'</div>';
@@ -221,21 +225,42 @@ function viewHome(){
     '<div class="caption">الأقسام اللي لسه ملهاش ملفات بتظهر بحالة «لسه مفيش ملفات هنا» عشان تعرف إنها موجودة وهتتملي.</div></div>';
   return h;
 }
+function secBrandSet(){
+  if(window.__secB) return window.__secB;
+  var ch={}, dev={};
+  recs().forEach(function(r){ var b=brandOf(r).k; if(isChan(r)) ch[b]=1; else dev[b]=1; });
+  var o={};
+  Object.keys(ch).forEach(function(k){ if(!dev[k]) o[k]=1; });
+  window.__secB=o; return o;
+}
+function isSecBrand(k){ return !!secBrandSet()[k] || k==='غير محدد'; }
 function viewBrands(){
   var c=counts('brand'), keys=sortedKeys(c), ar={};
   idx().forEach(function(m){ ar[m.brand]=m.brandAr; });
-  return '<div class="card"><h2>الماركات<span class="sub">'+keys.length+' ماركة</span></h2><div class="rxgrid">'+
-    keys.map(function(k){ return '<button type="button" class="btn btn-sec rxb" data-rx="brand" data-v="'+E(k)+'"><b>'+E(ar[k]||k)+'</b><i>'+c[k]+' سجل</i></button>'; }).join('')+'</div></div>';
+  var real=keys.filter(function(k){ return !isSecBrand(k); });
+  function cell(k){ return '<button type="button" class="btn btn-sec rxb" data-rx="brand" data-v="'+E(k)+'"><b>'+E(ar[k]||k)+'</b><i>'+c[k]+' سجل</i></button>'; }
+  var h='<div class="card"><h2>الماركات<span class="sub">'+real.length+' ماركة</span></h2>'+
+    '<button type="button" class="btn btn-primary" data-rx="chips" style="margin-bottom:10px">تصفح بالمعالج — شجرة المعالجات</button>'+
+    '<div class="rxgrid">'+real.map(cell).join('')+'</div></div>';
+  return h;
 }
 function viewBrand(){
   var arr=idx().filter(function(m){ return m.brand===S.brand; });
   var nm=arr.length?arr[0].brandAr:S.brand;
   return '<div class="card"><h2>'+E(nm)+'<span class="sub">'+arr.length+' سجل</span></h2>'+fgrid(arr)+fbody(arr)+'</div>';
 }
-function gcount(g){ return idx().filter(function(m){ return m.grp===g; }).length; }
+function isCombo(m){ return /combo|كومبو/i.test(String(m.name||'')+' '+(m.ptype||'')+' '+String(m.chip||'')); }
+function isVanilla(m){ return m.fam==='vanilla'||/vanilla|فانيلا/i.test(String(m.name||'')); }
+function gmembers(g){
+  if(g==='vanilla') return idx().filter(isVanilla);
+  if(g==='combo') return idx().filter(isCombo);
+  return idx().filter(function(m){ return m.grp===g; });
+}
+function gcount(g){ return gmembers(g).length; }
 function gico(){ var U=(typeof AJS_UI!=='undefined')?AJS_UI:null; return (U&&U.icons&&U.icons.chip)?U.icons.chip.svg:''; }
 function viewChips(){
-  var h='<div class="card"><h2>المعالجات<span class="sub">عدد السجلات جنب اسم كل مجموعة</span></h2>';
+  var h='<div class="card"><h2>المعالجات<span class="sub">عدد السجلات جنب اسم كل مجموعة</span></h2>'+
+    '<button type="button" class="btn btn-sec" data-rx="brands" style="margin-bottom:10px">تصفح بالماركة</button>';
   var rows=PG.map(function(g,i){ return {g:g,n:gcount(g.k),i:i}; });
   rows.sort(function(a,b){ return ((b.n>0)?1:0)-((a.n>0)?1:0) || a.i-b.i; });
   rows.forEach(function(x){
@@ -244,7 +269,7 @@ function viewChips(){
       h+='<button type="button" class="loader rxrow rxr2" data-rx="grp" data-v="'+g.k+'">'+
         '<span class="ric" style="background:rgba(13,148,136,.10)">'+(gico()||'')+'</span>'+
         '<span class="rtxt"><span class="head"><span class="nm">'+E(g.ar)+'</span></span>'+
-        (g.secs.length?'<span class="does">'+g.secs.map(function(y){ return E(y.n); }).join(' · ')+'</span>':(g.k==='unk'?'<span class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</span>':''))+
+        (g.secs.length?'<span class="does">'+g.secs.map(function(y){ return E(y.n); }).join(' · ')+'</span>':(g.desc?('<span class="does">'+E(g.desc)+'</span>'):(g.k==='unk'?'<span class="does">موديلات معالجها مش مؤكد أو خارج التقسيم، مفيش تخمين</span>':'')))+
         '<span class="rinfo"><span class="badge">'+n+' سجل</span></span></span></button>';
     }
   });
@@ -252,7 +277,7 @@ function viewChips(){
   return h+'<div class="caption">التقسيم من منتدى مصراوي سات (الريسيفرات ← المعالج). النوع بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في صفحة كل جهاز.</div></div>';
 }
 function viewGroup(){
-  var g=PGBY[S.grp]||PGBY.unk, all=idx().filter(function(m){ return m.grp===g.k; });
+  var g=PGBY[S.grp]||PGBY.unk, all=gmembers(g.k);
   var h='<div class="card"><h2>'+E(g.ar)+'<span class="sub">'+all.length+' سجل</span></h2>';
   if(!all.length) return h+emptyModels()+'</div>';
   if(!g.secs.length) return h+list(all)+'</div>';
@@ -400,6 +425,7 @@ var CHKEYS={ar:['عرب','arabic'],en:['انجل','إنجل','انجليزي','e
 function chPass(r,f){
   if(!f||f==='all') return true;
   if(f==='dl') return hasDirect(r);
+  if(f==='auth') return !hasDirect(r);
   var k=CHKEYS[f]||[], h=chHay(r);
   for(var i=0;i<k.length;i++){ if(h.indexOf(k[i])>=0) return true; }
   return false;
@@ -417,19 +443,25 @@ function chCard(r){
   var cp=(r.chip&&r.chip!=='unknown')?catClean(r.chip):'';
   var bits=[br,cp,catSize(r.size),(r.posted?('نزل '+r.posted):(r.fetched_at||''))].filter(function(x){ return x&&x!=='—'; });
   var fl=(r.files||[]), fc=r.file_count||fl.length;
-  var dlN=(r.dls&&r.dls.length)||0;
-  var st=(r.dl||dlN)?['ok','تحميل مباشر']:(r.link==='needs_account'?['auth','يحتاج حساب على المنتدى']:(CAT_LINK[r.link||'unknown']||CAT_LINK.unknown));
+  var dls=(r.dls||[]), dlN=dls.length;
+  var has=r.dl||dlN;
+  var st=has?['ok','تحميل مباشر']:(r.link==='needs_account'?['auth','محتاج حساب على المنتدى']:(CAT_LINK[r.link||'unknown']||CAT_LINK.unknown));
   var page=r.source_page||r.open_url||'';
+  var btns='';
+  if(r.dl) btns+='<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'">⬇ حمّل الملف</button>';
+  dls.forEach(function(d,i){
+    var fnm=String(d.name||'').replace(/\s+/g,' ').trim();
+    var lbl=(dlN>1)?('⬇ حمّل الملف<span dir="auto" style="display:block;font-size:11px;line-height:1.5;opacity:.9;unicode-bidi:plaintext;word-break:break-all;margin-top:2px">'+E(fnm)+'</span>'):'⬇ حمّل الملف';
+    btns+='<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'" data-i="'+i+'">'+lbl+'</button>';
+  });
   return '<div class="loader catcard"><div class="head"><span class="nm">'+E(nm)+'</span>'+
     '<span class="badge">'+(chIsReq(r)?'موضوع طلب · ':'')+E(String(r.format||'').toUpperCase()||'ملف')+(fc?(' · '+fc+' ملف'):'')+'</span></div>'+
     '<div class="does">'+bits.map(E).join(' · ')+'</div>'+
     '<div class="catrow"><span class="catst '+st[0]+'">'+E(st[1])+'</span><span class="catsrc">'+E(catClean(r.source)||'مصراوي سات')+'</span></div>'+
-    (fl.length?('<div class="catsha" dir="ltr">'+fl.slice(0,3).map(E).join(' · ')+(fl.length>3?(' +'+(fl.length-3)):'')+'</div>'):'')+
-    '<div class="updbtns" style="margin-top:10px">'+
-      (r.dl?'<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'">⬇ حمّل الملف</button>':'')+
-      (dlN?r.dls.map(function(d,i){ return '<button type="button" class="btn btn-primary sm" data-catdl="'+E(r.id)+'" data-i="'+i+'">⬇ '+E(String(d.name||'').replace(/\s+/g,' ').slice(0,26))+'</button>'; }).join(''):'')+
-      (page?'<a class="btn sm '+((r.dl||dlN)?'btn-sec':'btn-primary')+'" href="'+E(page)+'" target="_blank" rel="noopener noreferrer">افتح الموضوع على المنتدى</a>':'')+
-    '</div></div>';
+    (fl.length?('<div class="catsha" dir="auto">'+fl.slice(0,3).map(E).join(' · ')+(fl.length>3?(' +'+(fl.length-3)):'')+'</div>'):'')+
+    (btns?('<div class="updbtns" style="margin-top:10px">'+btns+'</div>'):'')+
+    (page?('<div class="catsrc" style="margin-top:8px">المصدر: <a href="'+E(page)+'" target="_blank" rel="noopener noreferrer">مصراوي سات</a></div>'):'')+
+    '</div>';
 }
 function channelsBody(m){
   var recs=catChannels(), f=S.ch||'all';
@@ -440,9 +472,9 @@ function channelsBody(m){
   var lim=S.limit||24;
   var h='<div class="choices">'+CHF.map(function(c){ return '<button type="button" data-rx="ch" data-v="'+c[0]+'" class="'+(S.ch===c[0]?'on':'')+'">'+c[1]+'</button>'; }).join('')+'</div>';
   var chDl=recs.filter(hasDirect).length;
-  h+='<div class="caption">'+recs.length+' ملف قنوات من كتالوج منتدى مصراوي سات — كلها بتفتح على موضوع المنتدى وبتطلب حساب مجاني.'+
-    (chDl?(' التحميل المباشر متاح في '+chDl+' ملف قنوات.'):' مفيش ملفات قنوات للتحميل المباشر لسه.')+
-    (dlAll?' (التحميل المباشر في البرنامج كله: '+dlAll+' سجل من '+total+'، سوفتات وقنوات ودامبات.)':'')+'</div>';
+  h+='<div class="caption">'+recs.length+' موضوع ملفات قنوات من كتالوج منتدى مصراوي سات — '+
+    (chDl?(chDl+' منهم الملف نفسه محفوظ عندنا وبيتحمّل من جوه البرنامج بضغطة واحدة، من غير حساب.'):'مفيش ملفات محفوظة عندنا لسه.')+
+    ((recs.length-chDl)>0?(' الباقي ('+(recs.length-chDl)+') لسه على المنتدى وبيحتاج حساب — بيتفتح من سطر «المصدر».'):'')+'</div>';
   if(chDl) h+='<button type="button" class="btn btn-sec sm" data-rx="ch" data-v="dl" style="margin-bottom:8px">اعرض اللي للتحميل المباشر ('+chDl+')</button>';
   if(f==='dl'){
     var dls=recs.filter(hasDirect);
@@ -468,7 +500,7 @@ function channelsBody(m){
   if((ex.length>lim)||(sm.length>lim)) h+='<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:10px">عرض المزيد</button>';
   return h;
 }
-var CHF=[['all','الكل'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
+var CHF=[['all','الكل'],['dl','بيتحمّل من البرنامج'],['auth','محتاج حساب'],['ar','عربي'],['en','إنجليزي'],['isl','إسلامي'],['chr','مسيحي'],['nile','نايل سات'],['mob','متحرك']];
 var MDROP={'internal':1,'rls':1,'flash':1,'dump':1,'backup':1,'ملف':1,'ملفات':1,'قنوات':1,'احدث':1,'أحدث':1,'جديد':1,'جديدة':1,'بتاريخ':1,'اليوم':1,'نسخة':1,'سوفت':1,'سوفتware':1,'عربى':1,'عربي':1,'انجليزي':1,'انجليزى':1,'مسلم':1,'مسيحي':1,'مسيحى':1,'متحرك':1,'ثابت':1,'ضرورى':1,'ضروري':1};
 function modelDisplay(name){
   var raw=String(name||'');
@@ -561,8 +593,7 @@ function viewFault(){
 var SECN={inst:['التركيبات والترددات','تركيب الأطباق والدايزك والموتور والترددات — القسم جاي في الشجرة وملفاته لسه بتتجمع.'],
   cam:['الشفرات والكامات','سوفت كام والكامات والكروت — القسم جاي وملفاته لسه بتتجمع.'],
   en2:['الإنيجما2','اسكينات وباك اب وبلاجين للإنيجما2 — القسم جاي وملفاته لسه بتتجمع.'],
-  and:['الأندرويد','بوكسات وأجهزة أندرويد وتطبيقاتها — القسم جاي وملفاته لسه بتتجمع.'],
-  arb:['المهندسين العرب','القسم تحت الإضافة — موقع منتدى المهندسين العرب محظور دلوقتي والقسم معلّق لحد ما يتفتح.']};
+  and:['الأندرويد','بوكسات وأجهزة أندرويد وتطبيقاتها — القسم جاي وملفاته لسه بتتجمع.']};
 function viewSoon(){
   var x=SECN[S.sec]||['قسم','تحت الإضافة'];
   return '<div class="card"><h2>'+E(x[0])+'<span class="sub">تحت الإضافة</span></h2>'+empty(E(x[1]))+'</div>';
@@ -909,7 +940,7 @@ window.rxBind=function(){
   });
   document.addEventListener('click',function(e){
     var d=e.target&&e.target.closest?e.target.closest('[data-catdl]'):null;
-    if(d && document.getElementById('rxRoot')){ catDownload(d.getAttribute('data-catdl')); return; }
+    if(d && document.getElementById('rxRoot')){ catDownload(d.getAttribute('data-catdl'), d.getAttribute('data-i')); return; }
     var b=e.target&&e.target.closest?e.target.closest('#rxRoot [data-rx]'):null; if(!b) return;
     var a=b.getAttribute('data-rx'), v=b.getAttribute('data-v');
     if(a==='home') nav('home',{q:''});
