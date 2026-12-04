@@ -309,7 +309,7 @@ function viewChip(){
 }
 function viewDl(){
   var arr=idx().filter(function(m){return m.dl;});
-  return '<div class="card"><h2>جاهز للتحميل المباشر<span class="sub">'+arr.length+' ملف · بصمة sha256 بتتراجع قبل الحفظ</span></h2>'+list(arr)+'</div>';
+  return '<div class="card"><h2>جاهز للتحميل المباشر<span class="sub">'+arr.length+' ملف · بصمة sha256 مكتوبة على كل ملف (وملفات أرشيف الإنترنت بتتراجع قبل الحفظ)</span></h2>'+list(arr)+'</div>';
 }
 function viewCpu(){
   return '<div class="card"><h2>معرفة المعالج من الملف<span class="sub">بيشتغل على جهازك بس، الملف مابيتبعتش لأي سيرفر</span></h2>'+
