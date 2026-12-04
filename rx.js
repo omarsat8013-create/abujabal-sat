@@ -139,8 +139,15 @@ function build(){
 function idx(){ return _idx||build(); }
 function byId(id){ var a=idx(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
 function match(m){
-  var w=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  for(var i=0;i<w.length;i++) if(m.hay.indexOf(w[i])<0) return false;
+  if(!m.__hn){ m.__hn=remNorm(m.hay); m.__hs=m.__hn.replace(/ /g,''); }
+  var qn=remNorm(S.q);
+  if(!qn) return true;
+  var al=remAlias(qn.replace(/ /g,''));
+  if(al){ for(var a=0;a<al.length;a++){ if(remAliasHit(m.__hn,m.__hs,al[a])) return true; } return false; }
+  var w=qn.split(' ').filter(Boolean);
+  var w2=w.filter(function(t){ return REM_STOP.indexOf(t)<0; });
+  if(w2.length) w=w2;
+  for(var i=0;i<w.length;i++) if(m.__hn.indexOf(w[i])<0) return false;
   return true;
 }
 function counts(key){ var o={}; idx().forEach(function(m){ var k=m[key]||''; if(k) o[k]=(o[k]||0)+1; }); return o; }
@@ -553,31 +560,125 @@ function remPhoto(ph,ps){
   var t=remTh(ps||'');
     return '<div class="rxphoto"><img src="dl/remotes/'+E(ph)+'.webp" alt="صورة الريموت من المصدر الموثق" loading="lazy" onerror="__rxpherr(this)">'+(ps?'<div class="caption">الصورة: '+E(t.f)+' — <a href="'+E(t.u)+'" target="_blank" rel="noopener">'+E(t.t)+'</a></div>':'')+'</div>';
 }
+/* ===== v90: محرك بحث بدائل الريموت — تطبيع عربي/إنجليزي + أرقام + ماركة بكتابتين ===== */
+var REM_STOP=['ريموت','الريموت','رسيفر','الرسيفر','ريسيفر','الريسيفر','كود','الكود','جهاز','الجهاز','بديل','بدائل','ماركه','ماركة','remote','code','receiver','device','the','for','of'];
+var REM_AG=[
+  ['7star','7stars','7starz','sevenstar','sevenstars','سفنستار','سفنستارز','ستارسفن','7نجوم'],
+  ['ترومان','truman','trumann'],
+  ['كيوماكس','qmax','qmaxx'],
+  ['توشيبا','toshiba'],
+  ['سامسونج','samsung','سمسونج','سامسونغ'],
+  ['الجي','lg'],
+  ['ستارسات','starsat','ستارتراك','startrack','startrek'],
+  ['تايجر','tiger'],
+  ['دريك','drake','دراك'],
+  ['بريفكس','brevix','بريفيكس'],
+  ['هيروشيما','hiroshima'],
+  ['جولدستار','goldstar'],
+  ['يونيون','union','unionaire','يونيوناير'],
+  ['هايبر','hyper'],
+  ['ساليك','salek','salik'],
+  ['ايكولينك','echolink','echolinck'],
+  ['فورتك','fortec'],
+  ['نيوسات','neosat'],
+  ['ستاركوم','starcom','satcom'],
+  ['سوليد','solid'],
+  ['بريميوم','premium'],
+  ['ايكوستار','echostar']
+];
+function remNorm(s){
+  s=String(s==null?'':s);
+  s=s.replace(/[\u0660-\u0669]/g,function(d){ return String(d.charCodeAt(0)-1632); })
+     .replace(/[\u06F0-\u06F9]/g,function(d){ return String(d.charCodeAt(0)-1776); });
+  s=s.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+  s=s.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ک/g,'ك').replace(/ی/g,'ي');
+  s=s.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim();
+  return s;
+}
+function remAlias(qs){ for(var i=0;i<REM_AG.length;i++){ if(REM_AG[i].indexOf(qs)>=0) return REM_AG[i]; } return null; }
+function remAliasHit(h,hs,v){ if(/^[a-z0-9]{1,3}$/.test(v)) return new RegExp('(^|[^a-z0-9])'+v+'([^a-z0-9]|$)').test(h); return hs.indexOf(v)>=0; }
+function remPrep(o,parts){
+  if(!o.__hn){ var h=remNorm(parts.join(' ')); o.__hn=h; o.__hs=h.replace(/ /g,''); }
+  return o;
+}
+function remCopy(code,btn){
+  var t=btn?btn.textContent:'';
+  function done(ok){
+    if(!btn) return;
+    btn.textContent=ok?'اتنسخ ✓':'مقدرتش أنسخ';
+    setTimeout(function(){ btn.textContent=t; },1500);
+  }
+  function fallback(){
+    try{
+      var ta=document.createElement('textarea'); ta.value=String(code); ta.setAttribute('readonly','');
+      ta.style.position='fixed'; ta.style.top='-100px'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); var ok=document.execCommand('copy');
+      document.body.removeChild(ta); return ok;
+    }catch(x){ return false; }
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(String(code)).then(function(){ done(true); },function(){ done(fallback()); }); }
+    else done(fallback());
+  }catch(e){ done(fallback()); }
+}
+/* بحث في كتالوج الرسيفرات — يستخدم لما مفيش بدائل ريموت للاسم */
+function remCatSearch(q){
+  var qn=remNorm(q); if(!qn) return {n:0,brands:[]};
+  var toks=qn.split(' ').filter(function(t){ return t&&REM_STOP.indexOf(t)<0; });
+  if(!toks.length) toks=qn.split(' ').filter(Boolean);
+  var al=remAlias(qn.replace(/ /g,'')), n=0, brands={};
+  idx().forEach(function(m){
+    var h=remNorm(m.hay), hs=h.replace(/ /g,''), ok;
+    if(al){ ok=false; for(var i=0;i<al.length;i++){ if(remAliasHit(h,hs,al[i])){ ok=true; break; } } }
+    else { ok=true; for(var j=0;j<toks.length;j++){ if(h.indexOf(toks[j])<0){ ok=false; break; } } }
+    if(ok){ n++; var bn=m.brandAr||m.brand||''; if(bn) brands[bn]=(brands[bn]||0)+1; }
+  });
+  return {n:n,brands:Object.keys(brands).sort(function(a,b){ return brands[b]-brands[a]||a.localeCompare(b); }).slice(0,3)};
+}
 function remSearch(q,kind){
-  var R=remData(), w=cl(q).toLowerCase().split(/\s+/).filter(Boolean);
-  var tv=kind==='tv';
-  function has(s){ var h=cl(s).toLowerCase(); for(var i=0;i<w.length;i++) if(h.indexOf(w[i])<0) return false; return true; }
+  var R=remData(), tv=(kind==='tv');
+  var qn=remNorm(q), all=qn?qn.split(' ').filter(Boolean):[];
+  var toks=all.filter(function(t){ return REM_STOP.indexOf(t)<0; });
+  if(!toks.length) toks=all.slice();
+  var al=remAlias(qn.replace(/ /g,''));
+  var need=al?1:toks.length;
+  var out={codes:[],devs:[],brands:[],weak:false};
+  if(!need) return out;
   function inKind(r){ return kind?((!!r.tv)===tv):true; }
-  var codes=R.codes.filter(function(c){ return inKind(c)&&(c.c===String(q).trim()||c.d.some(has)); });
-  function arN(s){ return cl(s).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').toLowerCase(); }
-  var qAr=arN(q), wAr=qAr.split(/\s+/).filter(Boolean);
-  function hasAr(s){ var h=arN(s); for(var i=0;i<wAr.length;i++) if(h.indexOf(wAr[i])<0) return false; return wAr.length>0; }
-  var brands=tv?[]:(R.brand_codes||[]).filter(function(bc){ return has(bc.b)||(bc.ar&&hasAr(bc.ar))||(String(q).trim().length===3&&bc.cs.indexOf(String(q).trim())>=0); });
-  var devs=[];
-  function find(name){ for(var i=0;i<devs.length;i++) if(devs[i].name===name) return devs[i]; var o={name:name,mates:[],alts:[],codes:[]}; devs.push(o); return o; }
-  if(!tv) R.groups.forEach(function(g){ g.d.forEach(function(d){ if(has(d)) find(d).mates.push(g); }); });
-  R.pairs.forEach(function(p){ if(!inKind(p)) return; p.w.forEach(function(d){ if(has(d)) find(d).alts.push(p); }); });
-  R.codes.forEach(function(c){ if(!inKind(c)) return; c.d.forEach(function(d){ if(has(d)) find(d).codes.push(c); }); });
-  return {codes:codes,devs:devs,brands:brands};
+  function sc(o){
+    if(!o||!o.__hn) return 0;
+    if(al){ for(var i=0;i<al.length;i++){ if(remAliasHit(o.__hn,o.__hs,al[i])) return need; } return 0; }
+    var n=0; for(var j=0;j<toks.length;j++){ if(o.__hn.indexOf(toks[j])>=0) n++; } return n;
+  }
+  function nameHit(name,min){ return sc(remPrep({},[name]))>=min; }
+  function build(min){
+    var codes=[],brands=[],groups=[],pairs=[],devs=[];
+    R.codes.forEach(function(c){ if(!inKind(c)) return; remPrep(c,['كود '+c.c,' '+c.c+' ',(c.d||[]).join(' '),c.note||'']); if(sc(c)>=min) codes.push(c); });
+    codes.sort(function(a,b){ var ea=remNorm(a.c)===qn?0:1, eb=remNorm(b.c)===qn?0:1; return ea-eb; });
+    if(!tv) (R.brand_codes||[]).forEach(function(b){ remPrep(b,[b.b,b.ar||'',(b.cs||[]).join(' ')]); if(sc(b)>=min) brands.push(b); });
+    if(!tv) (R.groups||[]).forEach(function(g){ remPrep(g,[g.n,(g.d||[]).join(' '),g.note||'']); if(sc(g)>=min) groups.push(g); });
+    (R.pairs||[]).forEach(function(p){ if(!inKind(p)) return; remPrep(p,[p.r,(p.w||[]).join(' '),p.note||'']); if(sc(p)>=min) pairs.push(p); });
+    function find(name){ for(var i=0;i<devs.length;i++) if(devs[i].name===name) return devs[i]; var o={name:name,mates:[],alts:[],codes:[]}; devs.push(o); return o; }
+    groups.forEach(function(g){ (g.d||[]).forEach(function(d){ if(nameHit(d,min)) find(d).mates.push(g); }); });
+    pairs.forEach(function(p){ (p.w||[]).forEach(function(d){ if(nameHit(d,min)) find(d).alts.push(p); }); });
+    codes.forEach(function(c){ (c.d||[]).forEach(function(d){ if(nameHit(d,min)) find(d).codes.push(c); }); });
+    return {codes:codes,brands:brands,devs:devs};
+  }
+  var A=build(need);
+  if(A.codes.length||A.brands.length||A.devs.length) return A;
+  var B=build(1); B.weak=true; return B;
 }
 function remSrcBrandOmar(b){ return '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص '+b.p+'</div>'; }
 function remBrandCard(b){
   return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود ماركة — <span dir="ltr">'+E(b.b)+'</span>'+(b.ar?' <span class="caption">'+E(b.ar)+'</span>':'')+'</span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
-  '<div class="does" dir="ltr">'+b.cs.map(E).join(' · ')+'</div>'+remSrcBrandOmar(b)+'</div>';
+  '<div class="chips" style="margin-top:6px" dir="ltr">'+b.cs.map(function(x){ return '<button type="button" class="chp" data-rx="rcopy" data-v="'+E(x)+'" style="cursor:pointer">'+E(x)+'</button>'; }).join('')+'</div>'+
+  '<div class="caption">دوس على الكود ينتسخ.</div>'+remSrcBrandOmar(b)+'</div>';
 }
 function remCodeCard(c){
   return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود <span dir="ltr">'+E(c.c)+'</span></span>'+remOmarBadge(c)+(c.d.length?'<span class="badge">'+c.d.length+' جهاز</span>':'')+'</div>'+
-  (c.d.length?'<div class="does">'+c.d.map(E).join(' · ')+'</div>':'<div class="does">لسه من غير أجهزة محددة — الكود متسجل زي ما وصل.</div>')+(c.note?'<div class="caption">'+E(c.note)+'</div>':'')+(c.ph?remPhoto(c.ph,c.ps):'')+remSrcOf(c)+'</div>';
+  (c.d.length?'<div class="does">'+c.d.map(E).join(' · ')+'</div>':'<div class="does">لسه من غير أجهزة محددة — الكود متسجل زي ما وصل.</div>')+(c.note?'<div class="caption">'+E(c.note)+'</div>':'')+
+  '<button type="button" class="btn btn-sec sm" data-rx="rcopy" data-v="'+E(c.c)+'" style="margin-top:6px">انسخ الكود</button>'+
+  (c.ph?remPhoto(c.ph,c.ps):'')+remSrcOf(c)+'</div>';
 }
 function remGroupCard(g){
   return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(g.n)+'</span>'+remOmarBadge(g)+'<span class="badge">'+g.d.length+' جهاز</span></div>'+
@@ -599,7 +700,7 @@ function remDevCard(o){
     var mem=[]; o.mates.forEach(function(g){ g.d.forEach(function(d){ if(d!==o.name&&mem.indexOf(d)<0) mem.push(d); }); });
     h+='<div class="does"><b>ريموت واحد مع ('+mem.length+' جهاز):</b> '+mem.slice(0,14).map(E).join(' · ')+(mem.length>14?' · وكمان '+(mem.length-14):'')+'</div>';
   }
-  if(o.codes.length) h+='<div class="does"><b>كود الريموت المتعدد:</b> '+o.codes.map(function(c){return E(c.c)+(c.note?' — '+E(c.note):'');}).join(' · ')+'</div>';
+  if(o.codes.length) h+='<div class="does"><b>كود الريموت المتعدد:</b> '+o.codes.map(function(c){return '<button type="button" class="chp" data-rx="rcopy" data-v="'+E(c.c)+'" style="cursor:pointer">'+E(c.c)+'</button>'+(c.note?' — '+E(c.note):'');}).join(' ')+'</div>';
   var srcs=[], hasOmar=false;
   [].concat(o.mates,o.alts,o.codes).forEach(function(r){ if(r.o) hasOmar=true; [].concat(r.s||[]).forEach(function(id){ if(srcs.indexOf(id)<0) srcs.push(id); }); });
   h+=srcs.map(remSrcL).join('')+(hasOmar?'<div class="caption rxsrc-omar">المصدر: عمر — فني (ثقة أعلى من المنتدى)</div>':'');
@@ -607,19 +708,39 @@ function remDevCard(o){
 }
 function viewRem(){
   var R=remData(), tv=S.remk==='tv';
+  var h='<div class="card"><h2>بدائل الريموت<span class="sub">كلها بمصادرها</span></h2><div class="chips" style="margin:-4px 0 10px"><span class="chp">'+R.codes.length+' كود</span><span class="chp g">'+(R.brand_codes||[]).length+' ماركة</span><span class="chp">'+R.groups.length+' مجموعة</span><span class="chp">'+R.pairs.length+' بديل</span></div>'+
+    '<div class="binsearch" style="display:flex;gap:6px;align-items:center"><input type="text" id="rxRemQ" placeholder="اكتب الكود أو اسم الجهاز أو الماركة (مثال: 137 · ترومان 250 · كيوماكس 999)" value="'+E(S.rmq||'')+'" aria-label="بحث في بدائل الريموت" autocomplete="off" spellcheck="false" style="flex:1">'+
+    '<button type="button" class="btn btn-ghost sm" id="rxRemX" data-rx="remclear" style="'+(String(S.rmq||'').trim()?'':'display:none')+'">مسح</button></div>'+
+    '<div class="choices rxtabs">'+[['rx','رسيفرات'],['tv','شاشات']].map(function(x2){ return '<button type="button" data-rx="remk" data-v="'+x2[0]+'" class="'+(S.remk===x2[0]?'on':'')+'">'+x2[1]+' ('+(x2[0]==='tv'?(R.codes.filter(function(c){return c.tv;}).length+R.pairs.filter(function(p){return p.tv;}).length):(R.codes.filter(function(c){return !c.tv;}).length+R.groups.length+R.pairs.filter(function(p){return !p.tv;}).length))+')</button>'; }).join('')+'</div>'+
+    '<div id="rxRemRes">'+remResults()+'</div></div>';
+  return h;
+}
+function remResults(){
+  var R=remData(), tv=S.remk==='tv';
   var codes=R.codes.filter(function(c){ return (!!c.tv)===tv; });
   var pairs=R.pairs.filter(function(p){ return (!!p.tv)===tv; });
-  var h='<div class="card"><h2>بدائل الريموت<span class="sub">كلها بمصادرها</span></h2><div class="chips" style="margin:-4px 0 10px"><span class="chp">'+R.codes.length+' كود</span><span class="chp g">'+(R.brand_codes||[]).length+' ماركة</span><span class="chp">'+R.groups.length+' مجموعة</span><span class="chp">'+R.pairs.length+' بديل</span></div>'+
-    '<div class="binsearch"><input type="text" id="rxRemQ" placeholder="اكتب الكود أو اسم الجهاز أو الماركة (مثال: 137 · ترومان 250 · يونيون اير)" value="'+E(S.rmq||'')+'" aria-label="بحث في بدائل الريموت"></div>'+
-    '<div class="choices rxtabs">'+[['rx','رسيفرات'],['tv','شاشات']].map(function(x2){ return '<button type="button" data-rx="remk" data-v="'+x2[0]+'" class="'+(S.remk===x2[0]?'on':'')+'">'+x2[1]+' ('+(x2[0]==='tv'?(R.codes.filter(function(c){return c.tv;}).length+R.pairs.filter(function(p){return p.tv;}).length):(R.codes.filter(function(c){return !c.tv;}).length+R.groups.length+R.pairs.filter(function(p){return !p.tv;}).length))+')</button>'; }).join('')+'</div>';
-  var q=cl(S.rmq||'').trim();
-  if(q){
-    var r=remSearch(q,S.remk), n=r.codes.length+r.devs.length+r.brands.length;
-    if(!n) return h+empty('مفيش نتيجة مطابقة لـ «'+E(q)+'» في '+(tv?'الشاشات':'الرسيفرات')+'. جرّب الفرع التاني أو اسم أو كود مختلف.')+'</div>';
+  var qs=String(S.rmq||'').trim();
+  var h='';
+  if(qs){
+    var r=remSearch(qs,S.remk), n=r.codes.length+r.devs.length+r.brands.length;
+    if(!n){
+      h+='<div class="callout note"><b>مفيش نتيجة لـ «'+E(qs)+'» في '+(tv?'الشاشات':'الرسيفرات')+'</b>';
+      var o=remSearch(qs,tv?'rx':'tv'), on=o.codes.length+o.devs.length+o.brands.length;
+      if(on) h+='<div style="margin-top:6px">فيه <b>'+on+'</b> نتيجة في '+(tv?'الرسيفرات':'الشاشات')+'.</div><button type="button" class="btn btn-sec sm" data-rx="remk" data-v="'+(tv?'rx':'tv')+'" style="margin-top:6px">شوفها هناك</button>';
+      var cs=remCatSearch(qs);
+      if(cs.n){
+        h+='<div style="margin-top:8px">مفيش بدائل ريموت موثقة للاسم ده، بس فيه <b>'+cs.n+'</b> موديل/ملف في كتالوج الرسيفرات'+(cs.brands.length?' — '+cs.brands.map(E).join(' · '):'')+'.</div>'+
+          '<button type="button" class="btn btn-sec sm" data-rx="rxcatq" data-v="'+E(qs)+'" style="margin-top:6px">افتح نتايج الكتالوج</button>';
+      } else {
+        h+='<div style="margin-top:8px">ومفيش كمان في كتالوج الرسيفرات. جرّب كود أو اسم ماركة تاني — والبحث بيقبل العربي والإنجليزي والأرقام العربية.</div>';
+      }
+      return h+'</div>';
+    }
+    if(r.weak) h+='<div class="caption">مفيش مطابقة كاملة — دي أقرب النتايج لـ «'+E(qs)+'».</div>';
     r.codes.forEach(function(c){ h+=remCodeCard(c); });
     r.brands.forEach(function(bc){ h+=remBrandCard(bc); });
     r.devs.forEach(function(o){ h+=remDevCard(o); });
-    return h+'<div class="caption">'+n+' نتيجة — كل واحدة بمصدرها الموثق.</div></div>';
+    return h+'<div class="caption">'+n+' نتيجة — كل واحدة بمصدرها الموثق.</div>';
   }
   if(tv){
     h+='<div class="rxsec"><div class="rxsech">الريموت المتعدد للشاشات</div>'+
@@ -631,7 +752,7 @@ function viewRem(){
     codes.forEach(function(c){ h+=remCodeCard(c); });
     h+='</div><div class="rxsec"><div class="rxsech">بدائل ريموت الشاشات ('+pairs.length+') — ريموت شاشة يشتغل على شاشة تانية</div>';
     pairs.forEach(function(p){ h+=remPairCard(p); });
-    return h+'</div></div>';
+    return h+'</div>';
   }
   h+='<div class="rxsec"><div class="rxsech">أكواد الريموت المتعدد ('+codes.length+')</div>'+
     '<div class="caption">الأكواد بتختلف حسب موديل الريموت المتعدد نفسه — لو كود مشتغلش جرّب اللي بعده.</div>';
@@ -641,13 +762,13 @@ function viewRem(){
     '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص ٧: «الاستخدام: SET+POWER+CODE»</div></div>';
   codes.forEach(function(c){ h+=remCodeCard(c); });
   h+='</div><div class="rxsec"><div class="rxsech">أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر (٢٢٢٢+ رسيفر)</div>'+
-    '<div class="caption">اكتب اسم الماركة بالإنجليزي في البحث فوق — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>';
+    '<div class="caption">اكتب اسم الماركة بالعربي أو بالإنجليزي في البحث فوق — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>';
   (R.brand_codes||[]).forEach(function(bc){ h+=remBrandCard(bc); });
   h+='</div><div class="rxsec"><div class="rxsech">مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد</div>';
   R.groups.forEach(function(g){ h+=remGroupCard(g); });
   h+='</div><div class="rxsec"><div class="rxsech">ريموتات بديلة موثقة ('+pairs.length+')</div>';
   pairs.forEach(function(p){ h+=remPairCard(p); });
-  return h+'</div></div>';
+  return h+'</div>';
 }
 function body(){
   var s=S.screen;
@@ -678,7 +799,7 @@ function nav(screen,extra){
   S.screen=screen; S.limit=24; for(var k in extra) S[k]=extra[k];
   paint();
 }
-var bound=false;
+var bound=false, remT=0;
 window.__rxIdx=function(){ return idx(); };
 window.__rxSearch=function(q){ S.q=String(q||''); S.screen='home'; S.limit=24; stack=[]; };
 window.__rxState=function(){ return {screen:S.screen,grp:S.grp,q:S.q,sec:S.sec}; };
@@ -699,8 +820,12 @@ window.rxBind=function(){
     if(f2){ S.fq=f2.value; var p2=f2.selectionStart; paint(true);
       var m2=document.getElementById('rxFixQ'); if(m2){ m2.focus(); try{ m2.setSelectionRange(p2,p2); }catch(x){} } return; }
     var f3=e.target&&e.target.closest?e.target.closest('#rxRemQ'):null;
-    if(f3){ S.rmq=f3.value; var p3=f3.selectionStart; paint(true);
-      var m3=document.getElementById('rxRemQ'); if(m3){ m3.focus(); try{ m3.setSelectionRange(p3,p3); }catch(x){} } }
+    if(f3){
+      S.rmq=f3.value;
+      var xb=document.getElementById('rxRemX'); if(xb) xb.style.display=S.rmq?'':'none';
+      clearTimeout(remT);
+      remT=setTimeout(function(){ var rb=document.getElementById('rxRemRes'); if(rb) rb.innerHTML=remResults(); else paint(true); },110);
+    }
   });
   document.addEventListener('change',function(e){
     var f=e.target&&e.target.id==='rxCpuFile'?e.target:null;
@@ -732,6 +857,9 @@ window.rxBind=function(){
     else if(a==='rem') nav('rem',{});
     else if(a==='remq') nav('rem',{rmq:v});
     else if(a==='remk'){ S.remk=v; paint(true); }
+    else if(a==='rcopy'){ remCopy(v,b); }
+    else if(a==='remclear'){ S.rmq=''; var i4=document.getElementById('rxRemQ'); if(i4){ i4.value=''; try{ i4.focus(); }catch(x){} } var x4=document.getElementById('rxRemX'); if(x4) x4.style.display='none'; var r4=document.getElementById('rxRemRes'); if(r4) r4.innerHTML=remResults(); }
+    else if(a==='rxcatq'){ nav('home',{q:v}); try{ if(location.hash&&location.hash!=='#/rx'&&location.hash!=='#/') location.hash='#/rx'; }catch(x){} }
     else if(a==='go'){ if(typeof go==='function') go(v); }
     else if(a==='back'){ var p=stack.pop(); if(p){ for(var k in p) S[k]=p[k]; paint(); } else nav('home',{}); }
   });

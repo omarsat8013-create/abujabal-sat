@@ -1,8 +1,8 @@
 /* ابوجبل سات - service worker v37
    القاعدة: صفحة HTML عمرها ما تيجي من الكاش لو النت شغال.
    كاش بس للملفات الثابتة وللعرض وقت انقطاع النت. */
-const CACHE='abujabal-sat-v89';
-const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=4','rx.js?v=25','compass.js?v=1','cpu.js?v=2','faults.js?v=2','remotes-omar.js?v=2','ui84.css?v=10','ui84.js?v=5','fonts/p400.woff2','fonts/p600.woff2','fonts/p700.woff2','fonts/l400.woff2','fonts/l600.woff2','fonts/l700.woff2','remotes.js?v=5','dl/remotes/timer.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
+const CACHE='abujabal-sat-v90';
+const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=4','rx.js?v=26','compass.js?v=1','cpu.js?v=2','faults.js?v=2','remotes-omar.js?v=2','ui84.css?v=10','ui84.js?v=5','fonts/p400.woff2','fonts/p600.woff2','fonts/p700.woff2','fonts/l400.woff2','fonts/l600.woff2','fonts/l700.woff2','remotes.js?v=5','dl/remotes/timer.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
