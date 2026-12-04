@@ -70,8 +70,8 @@ function refreshRev(){
 }
 function isRevoked(info,list){ return !!(info&&info.i&&list&&list.ids&&list.ids.indexOf(info.i)>=0); }
 function verify(code){
-  code=String(code||'').replace(/\s+/g,'');
-  var p=code.split('.'); if(p.length!==2) return Promise.resolve({ok:false,why:'شكل الكود غلط'});
+  code=String(code||'').replace(/[^A-Za-z0-9_.\-]/g,'');  /* بيشيل المسافات وعلامات الاتجاه الخفية وأي حروف مش من الكود */
+  var p=code.split('.'); if(p.length!==2||p[1].length<80) return Promise.resolve({ok:false,why:'الكود ناقص: انسخه كله من أول حرف لآخر حرف (آخره بعد النقطة حوالي 86 حرف)'});
   var payload,sig; try{ payload=b64u(p[0]); sig=b64u(p[1]); }catch(e){ return Promise.resolve({ok:false,why:'شكل الكود غلط'}); }
   var info; try{ info=JSON.parse(new TextDecoder().decode(payload)); }catch(e){ return Promise.resolve({ok:false,why:'شكل الكود غلط'}); }
   if(!CFG.pub) return Promise.resolve({ok:false,why:'مفيش مفتاح عام متسجل في التطبيق'});
@@ -115,7 +115,7 @@ function gate(){
   d.querySelector('#licdev').textContent=devId();
   d.querySelector('#licgo').onclick=function(){
     var c=d.querySelector('#liccode').value;
-    refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/\s+/g,'')); d.remove(); afterUnlock(r.info); } else d.querySelector('#licmsg').textContent=r.why; });
+    refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/[^A-Za-z0-9_.\-]/g,'')); d.remove(); afterUnlock(r.info); } else d.querySelector('#licmsg').textContent=r.why; });
   };
 }
 function boot(){

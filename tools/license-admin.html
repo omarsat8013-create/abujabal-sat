@@ -15,6 +15,8 @@
 <button id="issue">اصدر الكود</button>
 <textarea id="out" rows="4" style="width:100%;direction:ltr" readonly></textarea>
 <div id="newid" dir="ltr" style="font-weight:700"></div>
+<button id="copyc">انسخ الكود كله</button> <button id="sharec">شارك الكود</button> <span id="cst"></span>
+<div id="clen" dir="ltr" style="font-size:12px;color:#555"></div>
 <h3>4) إلغاء كود</h3>
 <p style="font-size:13px;color:#555">الصق الكود اللي عايز تلغيه (أو رقمه). هتنزّل ملف revoked.json جديد وتبعته لي ينتشر. القائمة علنية وفيها أرقام عشوائية بس، من غير أسماء ولا أرقام أجهزة. لو فيه ملف revoked.json قديم حمّله عشان الأرقام القديمة تفضل.</p>
 <textarea id="rcode" rows="3" style="width:100%;direction:ltr" placeholder="الكود أو رقمه"></textarea>
@@ -36,7 +38,9 @@ E('issue').onclick=async function(){if(!priv)return alert('حمّل المفتا
  var ep=parseInt(E('ep').value)||1;var kb=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('abujabal-content-key-v1|'+ep+'|'+privjwk.d));
  var p={i:idc,k:b64u(kb),ke:ep,d:d,n:E('name').value.trim(),e:E('exp').value?new Date(E('exp').value+'T23:59:59').toISOString():0,t:Date.now()};
  var pay=new TextEncoder().encode(JSON.stringify(p));var sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,pay);
- E('out').value=b64u(pay)+'.'+b64u(sig);E('newid').textContent='رقم الكود (للإلغاء بعدين): '+idc};
+ E('out').value=b64u(pay)+'.'+b64u(sig);E('newid').textContent='رقم الكود (للإلغاء بعدين): '+idc;var oc=E('out').value;E('clen').textContent='طول الكود '+oc.length+' حرف، آخره: ...'+oc.slice(-8)};
+E('copyc').onclick=async function(){var t=E('out').value;if(!t)return;try{await navigator.clipboard.writeText(t);E('cst').textContent='اتنسخ ('+t.length+' حرف)'}catch(e){E('out').removeAttribute('readonly');E('out').focus();E('out').select();E('out').setSelectionRange(0,t.length);var ok=document.execCommand&&document.execCommand('copy');E('out').setAttribute('readonly','');E('cst').textContent=ok?'اتنسخ ('+t.length+' حرف)':'النسخ مفعلش، اضغط ضغطة طويلة واختار تحديد الكل'}};
+E('sharec').onclick=async function(){var t=E('out').value;if(!t)return;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else E('cst').textContent='المشاركة مش متاحة هنا، استخدم زرار النسخ'};
 E('revoke').onclick=async function(){if(!priv)return alert('حمّل المفتاح الخاص الأول (خطوة 2)');
  var v=E('rcode').value.replace(/\s+/g,'');var id=v;
  if(v.indexOf('.')>0){try{id=JSON.parse(new TextDecoder().decode(b64d(v.split('.')[0]))).i||''}catch(e){id=''}}
