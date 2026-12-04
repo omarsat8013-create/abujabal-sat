@@ -1073,8 +1073,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.16';
-const APP_BUILD='v92 · 4/12/2026';
+const APP_VER='3.7.17';
+const APP_BUILD='v93 · 4/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3675,7 +3675,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v92';
+var AJS_BUILD='v93';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3734,19 +3734,109 @@ function ajsForceReload(){
   setTimeout(function(){ location.replace(u); }, 250);
   return true;
 }
+/* ===== تحديث تلقائي (v93) =====
+   فحص: عند الفتح + الرجوع للتطبيق + كل 10 دقايق (والتبويب ظاهر) + رجوع النت.
+   تطبيق: بانر «في تحديث جديد، جاري التطبيق» وعدّاد 3 ثواني وزر «لاحقًا».
+   لو فيه شغل مفتوح (ملف في معمل الملفات أو نافذة مفتوحة) مفيش reload تلقائي: البانر بيفضل
+   بزر «حدّث الآن» وبيتطبق لوحده أول ما الشغل يتقفل.
+   حارس الحلقة: محاولة تلقائية واحدة بس للنسخة الواحدة، وبعدها زر يدوي. */
+var AJS_CHECK_GAP=60*1000, AJS_CHECK_EVERY=10*60*1000, AJS_LAST_CHECK=0, AJS_PENDING=null, AJS_CD=null, AJS_SNOOZED=false;
+function ajsBusy(){
+  try{ if(typeof LAB!=='undefined' && LAB.buf) return 'في ملف مفتوح في معمل الملفات'; }catch(e){}
+  try{ var m=document.getElementById('modalRoot'); if(m && m.children.length) return 'في نافذة مفتوحة'; }catch(e){}
+  return '';
+}
+function ajsBanner(html, btns){
+  var b=document.getElementById('ajsUpdBanner');
+  if(!b){
+    b=document.createElement('div'); b.id='ajsUpdBanner'; b.setAttribute('role','status');
+    b.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:9998;background:#0f2a2a;color:#e8fff8;border:1px solid #2dd4bf;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6;direction:rtl;text-align:right;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+    (document.body||document.documentElement).appendChild(b);
+  }
+  b.innerHTML='<div>'+html+'</div>'+(btns&&btns.length?'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"></div>':'');
+  if(btns&&btns.length){
+    var row=b.lastChild;
+    btns.forEach(function(x){
+      var e=document.createElement('button'); e.type='button'; e.textContent=x[0];
+      e.style.cssText='border:1px solid #2dd4bf;background:'+(x[2]?'#14b8a6':'transparent')+';color:'+(x[2]?'#06201c':'#e8fff8')+';border-radius:10px;padding:6px 14px;font:inherit;cursor:pointer';
+      e.addEventListener('click',x[1]); row.appendChild(e);
+    });
+  }
+  return b;
+}
+function ajsBannerHide(){ try{ var b=document.getElementById('ajsUpdBanner'); if(b) b.remove(); }catch(e){} }
+function ajsStopCd(){ if(AJS_CD){ clearInterval(AJS_CD); AJS_CD=null; } }
+function ajsRemoteReady(v, cb){
+  /* مش نبدأ تحديث إلا لو index.html نفسه على السيرفر وصل للنسخة الجديدة (Pages بياخد دقايق) */
+  try{
+    fetch(AJS_REMOTE+'index.html?c='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+      cb(!t || t.indexOf("var AJS_BUILD='"+v.build+"'")>=0);
+    }).catch(function(){ cb(true); });
+  }catch(e){ cb(true); }
+}
+function ajsSoftApply(v){
+  if(AJS_UPDATING) return;
+  var t=ajsTries(v.build);
+  if(t>=1){ ajsMarkChip('فيه '+v.ver+' · اضغط للتحديث'); ajsBanner('فيه نسخة أحدث ('+v.ver+') ومقدرتش أطبقها لوحدي.',[['حدّث الآن',function(){ ajsApply(v,true); },true],['إغلاق',ajsBannerHide]]); return; }
+  ajsSetTries(v.build,t+1);
+  AJS_UPDATING=true;
+  ajsBanner('جاري تطبيق النسخة '+v.ver+'…');
+  var done=false;
+  function fallback(){ if(done) return; done=true; AJS_UPDATING=false; ajsApply(v,true); }
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(function(reg){
+        if(!reg){ fallback(); return; }
+        navigator.serviceWorker.addEventListener('controllerchange',function(){ done=true; });
+        try{ reg.update(); }catch(e){}
+        setTimeout(fallback,8000);
+      }).catch(fallback);
+      return;
+    }
+  }catch(e){}
+  fallback();
+}
+function ajsOffer(v){
+  if(AJS_UPDATING) return;
+  AJS_PENDING=v; AJS_SNOOZED=false; ajsStopCd();
+  var busy=ajsBusy();
+  if(busy){
+    ajsBanner('في تحديث جديد ('+v.ver+'). '+busy+'، فمش هطبّقه لوحدي لحد ما تخلص.',[['حدّث الآن',function(){ ajsStopCd(); ajsSoftApply(v); },true],['لاحقًا',function(){ AJS_SNOOZED=true; ajsBannerHide(); }]]);
+    if(!AJS_CD) AJS_CD=setInterval(function(){ if(AJS_SNOOZED||AJS_UPDATING){ return; } if(!ajsBusy()){ ajsStopCd(); ajsOffer(v); } },4000);
+    return;
+  }
+  var n=3;
+  function paint(){ ajsBanner('في تحديث جديد ('+v.ver+')، جاري التطبيق خلال '+n+' ثواني…',[['لاحقًا',function(){ ajsStopCd(); AJS_SNOOZED=true; ajsBannerHide(); }]]); }
+  paint();
+  AJS_CD=setInterval(function(){
+    n--; if(n>0){ paint(); return; }
+    ajsStopCd();
+    if(ajsBusy()){ ajsOffer(v); return; }
+    ajsSoftApply(v);
+  },1000);
+}
 function ajsCheckUpdate(manual){
+  if(!manual){
+    var now=Date.now();
+    if(now-AJS_LAST_CHECK<AJS_CHECK_GAP) return;
+    AJS_LAST_CHECK=now;
+  }
   ajsLoadRemoteVersion(function(v){
     if(!v){ if(manual) toast('مش قادر أوصل للسيرفر، اتأكد من النت وجرب تاني'); return; }
     var local=ajsBuildNum(AJS_BUILD), remote=ajsBuildNum(v.build);
     if(remote<=local){
-      ajsSetTries(v.build, 0); ajsMarkChip('⟳ تحديث');
+      ajsSetTries(v.build, 0); ajsMarkChip('⟳ تحديث'); ajsStopCd(); AJS_PENDING=null; ajsBannerHide();
       if(remote<local){ try{ console.warn('[update] server build',v.build,'is behind local',AJS_BUILD); }catch(e){} }
       /* مفيش نسخة أحدث: الزرار بيعمل تحديث قسري (يمسح الـSW والكاش ويعيد التحميل) بدل رسالة «أنت على أحدث نسخة» */
       if(manual) ajsForceReload();
       return;
     }
-    if(manual) toast('فيه نسخة أحدث ('+v.ver+' · '+v.build+')، جاري التحديث…');
-    ajsApply(v, !!manual);
+    if(manual){ toast('فيه نسخة أحدث ('+v.ver+' · '+v.build+')، جاري التحديث…'); ajsApply(v, true); return; }
+    if(AJS_PENDING && AJS_PENDING.build===v.build && !AJS_SNOOZED && (AJS_CD || document.getElementById('ajsUpdBanner'))) return;
+    ajsRemoteReady(v,function(ok){
+      if(!ok){ setTimeout(function(){ AJS_LAST_CHECK=0; ajsCheckUpdate(false); },90*1000); return; }
+      ajsOffer(v);
+    });
   });
 }
 window.__ajsCheckUpdate=ajsCheckUpdate;
@@ -3835,7 +3925,15 @@ $('#view').addEventListener('click',e=>{
       try{ reg.update(); }catch(e){}
       setInterval(()=>{ try{ reg.update(); }catch(e){} }, 5*60*1000);
       let reloaded=false;
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!reloaded){ reloaded=true; location.reload(); } });
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(reloaded) return;
+        var last=0; try{ last=parseInt(sessionStorage.getItem('ajs_cc_reload')||'0',10)||0; }catch(e){}
+        if(Date.now()-last<30000) return; /* حارس حلقة: reload واحد بس كل 30 ثانية */
+        var go=function(){ reloaded=true; try{ sessionStorage.setItem('ajs_cc_reload',String(Date.now())); }catch(e){} location.reload(); };
+        if(!ajsBusy()){ go(); return; }
+        ajsBanner('اتحدّث البرنامج. '+ajsBusy()+'، فمش هعيد التحميل لحد ما تخلص.',[['حدّث الآن',go,true]]);
+        var iv=setInterval(function(){ if(!ajsBusy()){ clearInterval(iv); go(); } },4000);
+      });
     }catch(e){}
   }
   render();
@@ -3845,6 +3943,8 @@ $('#view').addEventListener('click',e=>{
   }catch(e){}
   setTimeout(function(){ try{ ajsCheckUpdate(false); }catch(e){} }, 2500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } });
+  setInterval(function(){ if(!document.hidden){ try{ ajsCheckUpdate(false); }catch(e){} } }, AJS_CHECK_EVERY);
+  window.addEventListener('online',function(){ try{ ajsCheckUpdate(false); }catch(e){} });
 })();
 </script>
 <script src="ui84.js?v=5"></script>
