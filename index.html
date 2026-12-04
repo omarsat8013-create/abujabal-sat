@@ -801,7 +801,7 @@ function catCard(r,opt){
   const more=models.length>1?(' <i dir="ltr">+'+(models.length-1)+'</i>'):'';
   const bits=[catClean(r.brand),catClean(r.chip),catSize(r.size),(r.posted?('نزل '+r.posted):(r.fetched_at||''))];
   const src=catClean(r.source);
-  const sha=String(r.sha256||'').slice(0,16);
+  const sha=(r.dls||[]).some(function(d){ return ajsGh(d.url); })?'':String(r.sha256||'').slice(0,16);
   const open=r.open_url||r.source_page||'';
   const page=r.source_page&&r.source_page!==r.open_url?r.source_page:'';
   return '<div class="loader catcard"><div class="head">'+(opt.noname?'':'<span class="nm">'+esc(name)+more+'</span>')+
@@ -1094,8 +1094,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.26';
-const APP_BUILD='v102 · 4/12/2026';
+const APP_VER='3.7.27';
+const APP_BUILD='v103 · 4/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3696,7 +3696,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v102';
+var AJS_BUILD='v103';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
