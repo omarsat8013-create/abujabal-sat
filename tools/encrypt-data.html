@@ -5,20 +5,47 @@
 <p style="font-size:13px;color:#555">بتشتغل على جهازك بس. بتاخد ملفات البيانات (catalog.js و sections.js و catalog-hosted.js) وبتطلّع ملفات .enc مشفرة بمفتاح مشتق من مفتاحك الخاص. ابعت ملفات .enc بس لحد، مش المفتاح الخاص.</p>
 <p>1) ملف المفتاح الخاص: <input type="file" id="privf"></p>
 <p>2) رقم مفتاح البيانات (نفس الرقم اللي في إصدار الأكواد): <input id="ep" type="number" value="1" min="1" style="width:60px"></p>
-<p>3) ملفات البيانات: <input type="file" id="files" multiple></p>
-<button id="go">شفّر ونزّل</button> <span id="st"></span>
+<p>3) ملفات البيانات: اختار واحدة من الاتنين</p>
+<p><button id="live" style="padding:10px 14px;font-size:15px">استخدم ملفات الموقع الحالية (الأسهل)</button></p>
+<p style="font-size:13px;color:#555">أو اختار الملفات بنفسك: <input type="file" id="files" multiple> <button id="go">شفّر الملفات المختارة</button></p>
+<p id="st" style="font-weight:700"></p><pre id="log" dir="ltr" style="font-size:11px;white-space:pre-wrap;word-break:break-all"></pre>
 <script>
 function b64u(a){var s='';new Uint8Array(a).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
 var E=function(i){return document.getElementById(i)};
-E('go').onclick=async function(){
- if(!E('privf').files[0])return alert('اختار المفتاح الخاص');
- var j=JSON.parse(await E('privf').files[0].text());var ep=parseInt(E('ep').value)||1;
+var NAMES=['catalog','sections','catalog-hosted'];
+async function getKey(){
+ if(!E('privf').files[0]){alert('اختار ملف المفتاح الخاص الأول (خطوة 1)');return null}
+ var j;try{j=JSON.parse(await E('privf').files[0].text());if(!j.d)throw 0}catch(e){alert('الملف ده مش ملف المفتاح الخاص');return null}
+ var ep=parseInt(E('ep').value)||1;
  var K=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('abujabal-content-key-v1|'+ep+'|'+j.d));
- var key=await crypto.subtle.importKey('raw',K,'AES-GCM',false,['encrypt']);var n=0;
- for(var f of E('files').files){
-  var name=f.name.replace(/\.js$/,'');if(['catalog','sections','catalog-hosted'].indexOf(name)<0){alert('ملف مش متوقع: '+f.name);continue}
-  var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(name)},key,await f.arrayBuffer());
-  var all=new Uint8Array(12+ct.byteLength);all.set(iv);all.set(new Uint8Array(ct),12);
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['AJS1.'+ep+'.'+b64u(all)],{type:'text/plain'}));a.download=name+'.enc';a.click();n++}
- E('st').textContent='اتشفّر '+n+' ملف'};
+ return {ep:ep,key:await crypto.subtle.importKey('raw',K,'AES-GCM',false,['encrypt'])}
+}
+async function enc(k,name,buf){
+ var iv=crypto.getRandomValues(new Uint8Array(12));
+ var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(name)},k.key,buf);
+ var all=new Uint8Array(12+ct.byteLength);all.set(iv);all.set(new Uint8Array(ct),12);
+ var txt='AJS1.'+k.ep+'.'+b64u(all);
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=name+'.enc';document.body.appendChild(a);a.click();a.remove();
+ return txt.length
+}
+async function run(items){
+ var k=await getKey();if(!k){E('st').textContent='اختار ملف المفتاح الخاص الأول.';return}E('log').textContent='';var n=0;
+ for(var it of items){
+  var h=hex(await crypto.subtle.digest('SHA-256',it.buf));
+  var sz=await enc(k,it.name,it.buf);n++;
+  E('log').textContent+=it.name+'.js  '+it.buf.byteLength+' بايت  sha256 '+h+'  ->  '+it.name+'.enc ('+sz+')\n'
+ }
+ E('st').textContent='تمام: اتشفّر '+n+' ملف. لو الموبايل سأل عن تنزيل أكتر من ملف اسمح.'
+}
+E('live').onclick=async function(){
+ E('st').textContent='بجيب الملفات من الموقع…';var items=[];
+ try{for(var n of NAMES){var r=await fetch('../'+n+'.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(n+' '+r.status);items.push({name:n,buf:await r.arrayBuffer()})}}
+ catch(e){E('st').textContent='معرفتش أجيب الملفات: '+e.message+' (اتأكد من النت أو اختار الملفات بنفسك)';return}
+ await run(items)
+};
+E('go').onclick=async function(){
+ var items=[];for(var f of E('files').files){var name=f.name.replace(/\.js$/,'');if(NAMES.indexOf(name)<0){alert('ملف مش متوقع: '+f.name);continue}items.push({name:name,buf:await f.arrayBuffer()})}
+ if(!items.length)return alert('اختار الملفات الأول');await run(items)
+};
 </script></body></html>
