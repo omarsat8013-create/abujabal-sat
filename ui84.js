@@ -113,9 +113,9 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 self.AJS_VIEWMODE={get:function(){return mode;}};
 })();
 
-/* v98 سحب لفتح/قفل الدرج الجانبي (RTL: الدرج على اليمين) — الزرار شغال زي ما هو */
+/* v98 سحب لفتح/قفل الدرج الجانبي (RTL: الدرج على اليمين). v100: بيشتغل على touchmove (مش بس touchend) وحافة أوسع */
 (function(){
-var EDGE=24, MINX=56, st=null;
+var EDGE=32, MINX=44, st=null;
 function sheet(){ return document.getElementById('dsheet'); }
 function isOpen(){ var d=sheet(); return !!(d&&d.classList.contains('open')); }
 function hScroller(el){
@@ -126,30 +126,35 @@ function hScroller(el){
   return false;
 }
 function blocked(t){
-  if(!t||!t.closest) return false;
-  if(t.closest('input,textarea,select,[contenteditable],input[type=range],canvas,.labside,.modal,.dback,.dzoom')) return true;
-  return false;
+  return !!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable],canvas,.labside,.modal,.dback,.dzoom'));
+}
+function fire(m,dx){
+  var b=document.getElementById('menubtn'); if(!b) return;
+  if(m==='open'&&dx<0&&!isOpen()) b.click();
+  else if(m==='close'&&dx>0&&isOpen()) b.click();
 }
 document.addEventListener('touchstart',function(e){
   st=null; if(e.touches.length!==1) return;
-  var t=e.touches[0], W=window.innerWidth, open=isOpen(), tg=e.target;
+  var t=e.touches[0], W=document.documentElement.clientWidth||window.innerWidth, open=isOpen(), tg=e.target;
   if(open){
     var d=sheet(), s=document.getElementById('dscrim');
     if(!(d&&d.contains(tg))&&!(s&&(tg===s||s.contains(tg)))) return;
     st={x:t.clientX,y:t.clientY,mode:'close',t:Date.now()};
   } else {
-    if(W-t.clientX>EDGE) return;
+    if(window.innerWidth-t.clientX>EDGE&&W-t.clientX>EDGE) return;
     if(blocked(tg)||hScroller(tg)||document.body.classList.contains('dslock')) return;
     st={x:t.clientX,y:t.clientY,mode:'open',t:Date.now()};
   }
 },{passive:true});
-document.addEventListener('touchend',function(e){
+function chk(e,final){
   if(!st) return;
-  var t=e.changedTouches[0], dx=t.clientX-st.x, dy=t.clientY-st.y, m=st.mode, ms=Date.now()-st.t; st=null;
-  if(Math.abs(dx)<MINX||Math.abs(dx)<Math.abs(dy)*1.6||ms>900) return;
-  var b=document.getElementById('menubtn'); if(!b) return;
-  if(m==='open'&&dx<0&&!isOpen()) b.click();
-  else if(m==='close'&&dx>0&&isOpen()) b.click();
-},{passive:true});
+  var t=(final?e.changedTouches:e.touches)[0]; if(!t) return;
+  var dx=t.clientX-st.x, dy=t.clientY-st.y;
+  if(Date.now()-st.t>2000){ st=null; return; }
+  if(Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(dy)>14){ st=null; return; }
+  if(Math.abs(dx)>=MINX&&Math.abs(dx)>=Math.abs(dy)*1.2){ var m=st.mode; st=null; fire(m,dx); }
+}
+document.addEventListener('touchmove',function(e){ chk(e,false); },{passive:true});
+document.addEventListener('touchend',function(e){ chk(e,true); st=null; },{passive:true});
 document.addEventListener('touchcancel',function(){ st=null; },{passive:true});
 })();
