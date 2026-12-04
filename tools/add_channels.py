@@ -7,6 +7,7 @@ since = datetime.datetime(2026, 9, 1).timestamp()
 today = datetime.date.today().isoformat()
 FAM = {'1158':'gx','1159':'gx','1161':'gx','576':'gx','721':'gx','460':'sunplus','942':'sunplus','708':'ali','79':'ali','977':'montage'}
 SKIP = re.compile(r'upload|loader|لودر|demo|user_db|معلومات الجهاز|\.jpg|\.png', re.I)
+REQ = re.compile(r'مطلوب|ممكن|يرج[يى]|ارجو|رجاء|الرجاء|الرجا|برجا|السلام|محتاج|عايز|أريد|اريد|طلب|دمج|مشكل|ازاي|كيف|لو سمحتم|اذا سمحتم|تعديل')
 EXT = ('.rar','.sdx','.bin','.udf','.abs','.zip','.db')
 def clean(s): return re.sub(r'\s+',' ',html.unescape(s).replace('ـ','')).strip()
 secname = {}
@@ -22,7 +23,7 @@ for t in atts:
     sec = sp.get(t['tid'])
     if not sec: continue
     title = clean(t['title'])
-    if 'قنوات' not in title: continue
+    if REQ.search(title) or ('قنوات' not in title and not any(re.search(r'(AR|EN)\s*(Muslim|Christian)', x['name'], re.I) for x in t['atts'])): continue
     fs = [x for x in t['atts'] if os.path.splitext(x['name'])[1].lower() in EXT and not SKIP.search(x['name'])]
     if not fs: continue
     d = max(x['d'] for x in fs)
@@ -36,7 +37,7 @@ for t in atts:
     exts = sorted({os.path.splitext(x['name'])[1][1:].lower() for x in fs})
     mir = []
     for aid, v in dls.items():
-        if v['size'] > 1000 and 'upload' not in v['name'].lower() and v['tid'] == t['tid'] and not v['bad'] and v['size'] == v['forum_size'] or (v['tid'] == t['tid'] and not v['bad'] and abs(v['size']-v['forum_size']) < 200):
+        if v['tid'] == t['tid'] and not v['bad'] and v['size'] > 1000 and 'upload' not in v['name'].lower() and abs(v['size']-v['forum_size']) < 300:
             ext = os.path.splitext(v['name'])[1].lower() or '.bin'
             mir.append({'name': v['name'], 'url': 'dl/ch/%s%s' % (aid, ext), 'sha256': v['sha256'], 'size': v['size']})
     out.append({
@@ -48,6 +49,20 @@ for t in atts:
         'source': 'مصراوي سات (masrawysat.com)', 'source_page': url, 'open_url': url,
         'fetched_at': today, 'posted': datetime.date.fromtimestamp(d).isoformat(),
         'files': [x['name'] for x in fs][:12], 'file_count': len(fs), **({'dls': mir} if mir else {})})
+def norm(r):
+    t = re.sub(r'\d{1,4}\s*[-/.\\]+\s*\d{1,2}\s*[-/.\\]+\s*\d{2,4}', ' ', r['models'][0])
+    t = re.sub(r'بتاريخ|بتاريـخ|اليوم|احدث|أحدث|حصريا|حصري|جديد', ' ', t)
+    t = re.sub(r'[^\w]+', ' ', t)
+    return r['brand'] + '|' + re.sub(r'\s+', ' ', t).strip().lower()
+groups = {}
+for r in out: groups.setdefault(norm(r), []).append(r)
+sup = []
+for k, g in groups.items():
+    if len(g) > 1:
+        g.sort(key=lambda r: r['posted'], reverse=True)
+        for r in g[1:]: sup.append({'id': r['id'], 'by': g[0]['id'], 'title': r['models'][0][:60], 'posted': r['posted'], 'newer': g[0]['posted']})
+json.dump(sup, open('/tmp/superseded.json', 'w'), ensure_ascii=False)
+print('superseded', len(sup))
 s = open('catalog.js', encoding='utf8').read()
 j = json.loads(s[s.index('{'):s.rindex('}')+1])
 have = {r['source_page'] for r in j['records'] if r.get('kind') == 'channels'}
