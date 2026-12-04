@@ -604,16 +604,19 @@ var SECPH={inst:'ابحث في التركيبات (دايزك · موتور · �
 function secData(){ return (self.AJS_SECTIONS&&self.AJS_SECTIONS.records)||[]; }
 function secRecs(sec){ return secData().filter(function(r){ return r.sec===sec; }); }
 function secCount(sec){ return secRecs(sec).length; }
+function secHost(){ return (self.AJS_SECTIONS&&self.AJS_SECTIONS.hostBase)||''; }
+function secFileRow(f){
+  var dl=f.u?('<a class="btn btn-primary sm secdl" href="'+E(secHost()+f.u)+'" target="_blank" rel="noopener noreferrer" download>⬇ حمّل</a>'):'<span class="badge">مش متاح</span>';
+  return '<div class="secfile"><span class="fn" dir="auto">'+E(f.n)+'</span>'+(f.s?'<span class="badge" dir="ltr">'+E(catSize(f.s))+'</span>':'')+dl+'</div>';
+}
 function secCard(r){
-  var fl=r.files||[], fc=r.fc||fl.length, show=fl.slice(0,4);
-  var more=(r.fc&&r.fc>show.length)?(r.fc-show.length):(fl.length>show.length?(fl.length-show.length):0);
-  var fls=show.map(function(f){
-    return '<div class="secfile"><span class="fn" dir="auto">'+E(f.n)+'</span>'+(f.s?'<span class="badge" dir="ltr">'+E(catSize(f.s))+'</span>':'')+'</div>';
-  }).join('');
+  var fl=r.files||[], fc=fl.length, hosted=fl.filter(function(f){return f.u;}).length;
+  var first=fl.slice(0,4).map(secFileRow).join(''), rest=fl.slice(4);
+  var st=hosted===fc&&fc?['ok','تحميل مباشر']:(hosted?['ok','تحميل مباشر ('+hosted+' من '+fc+')']:['auth','محتاج حساب على المنتدى']);
   return '<div class="loader catcard"><div class="head"><span class="nm" dir="auto">'+E(r.t)+'</span><span class="badge">'+fc+' ملف</span></div>'+
     '<div class="does">'+E(r.f||'')+'</div>'+
-    '<div class="catrow"><span class="catst auth">محتاج حساب على المنتدى</span><span class="catsrc">مصراوي سات</span></div>'+
-    (fls?('<div class="secfiles">'+fls+(more?('<div class="caption">و '+more+' ملف كمان على المنتدى</div>'):'')+'</div>'):'')+
+    '<div class="catrow"><span class="catst '+st[0]+'">'+E(st[1])+'</span><span class="catsrc">مصراوي سات</span></div>'+
+    (first?('<div class="secfiles">'+first+(rest.length?('<details class="secmore"><summary>و '+rest.length+' ملف كمان</summary>'+rest.map(secFileRow).join('')+'</details>'):'')+'</div>'):'')+
     '<div class="catsrc" style="margin-top:8px">المصدر: <a href="'+E(r.p)+'" target="_blank" rel="noopener noreferrer">مصراوي سات</a></div></div>';
 }
 function viewSec(){
@@ -623,7 +626,7 @@ function viewSec(){
   var lim=S.limit||24;
   var h='<div class="card"><h2>'+E(nm)+'<span class="sub">'+all.length+' موضوع فيه ملفات</span></h2>'+
     '<div class="binsearch"><input type="text" id="rxSecQ" placeholder="'+E(SECPH[sec]||'ابحث في مواضيع القسم')+'" value="'+E(S.sq||'')+'" aria-label="بحث في القسم" autocomplete="off"></div>'+
-    '<div class="caption">دي مواضيع المنتدى اللي فيها ملفات مرفقة، بأسماء الملفات وأحجامها زي ما هي على المنتدى. التحميل من المنتدى بيحتاج حساب، فالبرنامج مش بيسجّل دخول ومفيش تحميل مباشر هنا — الملف بيتفتح من سطر «المصدر».</div>';
+    '<div class="caption">دي مواضيع المنتدى اللي فيها ملفات مرفقة. الملفات اتنزّلت من مصراوي سات واتحفظت عندنا، فبتتحمّل من البرنامج بضغطة واحدة من غير حساب. الاسم والحجم زي ما هم على المنتدى، وسطر «المصدر» بيفتح الموضوع الأصلي.</div>';
   if(!all.length) return h+empty('القسم ده لسه ما اتجمعش.')+'</div>';
   if(!res.length) return h+empty('مفيش موضوع مطابق للكلمة دي في القسم. جرّب كلمة تانية.')+'</div>';
   h+=res.slice(0,lim).map(secCard).join('');
