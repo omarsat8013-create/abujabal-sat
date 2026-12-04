@@ -6,7 +6,7 @@ scan = os.path.expanduser('~/scan')
 since = datetime.datetime(2026, 9, 1).timestamp()
 today = datetime.date.today().isoformat()
 FAM = {'1158':'gx','1159':'gx','1161':'gx','576':'gx','721':'gx','460':'sunplus','942':'sunplus','708':'ali','79':'ali','977':'montage'}
-SKIP = re.compile(r'loader|لودر|demo|user_db|معلومات الجهاز|\.jpg|\.png', re.I)
+SKIP = re.compile(r'upload|loader|لودر|demo|user_db|معلومات الجهاز|\.jpg|\.png', re.I)
 EXT = ('.rar','.sdx','.bin','.udf','.abs','.zip','.db')
 def clean(s): return re.sub(r'\s+',' ',html.unescape(s).replace('ـ','')).strip()
 secname = {}
@@ -36,7 +36,7 @@ for t in atts:
     exts = sorted({os.path.splitext(x['name'])[1][1:].lower() for x in fs})
     mir = []
     for aid, v in dls.items():
-        if v['tid'] == t['tid'] and not v['bad'] and v['size'] == v['forum_size'] or (v['tid'] == t['tid'] and not v['bad'] and abs(v['size']-v['forum_size']) < 200):
+        if v['size'] > 1000 and 'upload' not in v['name'].lower() and v['tid'] == t['tid'] and not v['bad'] and v['size'] == v['forum_size'] or (v['tid'] == t['tid'] and not v['bad'] and abs(v['size']-v['forum_size']) < 200):
             ext = os.path.splitext(v['name'])[1].lower() or '.bin'
             mir.append({'name': v['name'], 'url': 'dl/ch/%s%s' % (aid, ext), 'sha256': v['sha256'], 'size': v['size']})
     out.append({
