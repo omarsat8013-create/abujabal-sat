@@ -6,8 +6,11 @@
 var CFG=window.AJS_PROTECT_CFG||{
   license:false,          /* true = يطلب كود تفعيل */
   nocopy:false,           /* true = يمنع تحديد ونسخ النص في الكروت */
-  pub:null,               /* المفتاح العام (JWK ECDSA P-256) من tools/license-admin.html */
-  revokedUrl:'revoked.json' /* قائمة الإلغاء الموقّعة (علنية: أرقام أكواد عشوائية بس). في الـAPK المضموم: رابط الموقع الكامل */
+  pub:{"kty":"EC","crv":"P-256","x":"tucW260s-PxrvcszjTYnOCttqXtuaeWhE9I9dw2OqRE","y":"EuBZGc9rypHqSgFlWipDQE9A55_aGByEs2foCU7bXfw"},               /* المفتاح العام (JWK ECDSA P-256) من tools/license-admin.html */
+  encdata:false,          /* true = البيانات الحساسة (الكتالوج وروابط الملفات والأقسام) متشفرة في enc/ وبتتفك بالكود. مش بتتفعّل غير بعد tools/enable_encdata.py */
+  encBase:'enc/',
+  revokedUrl:'revoked.json' 
+/* قائمة الإلغاء الموقّعة (علنية: أرقام أكواد عشوائية بس). في الـAPK المضموم: رابط الموقع الكامل */
 };
 var KEY_ID='ajs_dev_id', KEY_CODE='ajs_lic_code', KEY_REV='ajs_rev_list';
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
@@ -19,6 +22,32 @@ function devId(){
 }
 function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var b=atob(s),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
 
+/* بيانات متشفرة: لو اتفكت في الجلسة دي (sessionStorage) بنحمّلها هنا قبل باقي السكريبتات. */
+var ENC_NAMES=['catalog','sections','catalog-hosted'], KEY_PLAIN='ajs_plain';
+var plainLoaded=false;
+if(CFG.encdata){ try{ var _P=sessionStorage.getItem(KEY_PLAIN); if(_P){ var _o=JSON.parse(_P); ENC_NAMES.forEach(function(n){ (0,eval)(_o[n]); }); plainLoaded=true; } }catch(e){ plainLoaded=false; } }
+function decName(name,K,txt){
+  var m=String(txt).trim().split('.'); if(m.length!==3||m[0]!=='AJS1') return Promise.reject(new Error('bad'));
+  var raw=b64u(m[2]), iv=raw.slice(0,12), ct=raw.slice(12);
+  return crypto.subtle.importKey('raw',K,'AES-GCM',false,['decrypt']).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(name)},k,ct); }).then(function(b){ return new TextDecoder().decode(b); });
+}
+function unlockData(info){
+  if(!CFG.encdata||plainLoaded) return Promise.resolve(false);
+  if(!info||!info.k) return Promise.reject(new Error('كود قديم من غير مفتاح بيانات'));
+  var K=b64u(info.k), out={};
+  return ENC_NAMES.reduce(function(p,n){ return p.then(function(){ return fetch(CFG.encBase+n+'.enc',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('enc '+r.status); return r.text(); }).then(function(t){ return decName(n,K,t); }).then(function(x){ out[n]=x; }); }); },Promise.resolve())
+   .then(function(){ try{ sessionStorage.setItem(KEY_PLAIN,JSON.stringify(out)); }catch(e){ throw new Error('التخزين المؤقت ممتلي'); } return true; });
+}
+function busy(msg){
+  var d=document.getElementById('licbusy'); if(!d){ d=document.createElement('div'); d.id='licbusy'; d.setAttribute('dir','rtl'); d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1226;color:#e7edfa;display:flex;align-items:center;justify-content:center;font-family:Tajawal,sans-serif;font-size:16px;padding:20px;text-align:center'; document.body.appendChild(d); }
+  d.textContent=msg;
+}
+function afterUnlock(info){
+  if(!CFG.encdata||plainLoaded) return Promise.resolve();
+  busy('جاري فتح البيانات…');
+  return unlockData(info).then(function(){ location.reload(); return new Promise(function(){}); })
+   .catch(function(e){ var b=document.getElementById('licbusy'); if(b) b.textContent='مقدرناش نفتح البيانات: '+((e&&e.name==='OperationError')?'الكود مش مطابق لنسخة البيانات الحالية':(e&&e.message||'خطأ'))+' (اتأكد من النت وجرب تاني)'; return new Promise(function(){}); });
+}
 /* قائمة الإلغاء: {p:b64u({"n":رقم متزايد,"ids":[...]}), s:b64u(توقيع)} موقّعة بنفس المفتاح الخاص. بنقبلها بس لو التوقيع سليم والرقم n مش أقل من اللي عندنا. */
 function readRev(){ try{ return JSON.parse(ls(KEY_REV)||'null'); }catch(e){ return null; } }
 function checkRevFile(f){
@@ -84,14 +113,14 @@ function gate(){
   d.querySelector('#licdev').textContent=devId();
   d.querySelector('#licgo').onclick=function(){
     var c=d.querySelector('#liccode').value;
-    refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/\s+/g,'')); d.remove(); } else d.querySelector('#licmsg').textContent=r.why; });
+    refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/\s+/g,'')); d.remove(); afterUnlock(r.info); } else d.querySelector('#licmsg').textContent=r.why; });
   };
 }
 function boot(){
   if(CFG.nocopy) nocopy();
   if(CFG.license){
     var saved=ls(KEY_CODE);
-    if(saved){ verify(saved).then(function(r){ if(!r.ok) gate(); else refreshRev().then(function(){ return verify(saved); }).then(function(r2){ if(!r2.ok){ if(r2.revoked) ls(KEY_CODE,''); gate(); } }); }); } else gate();
+    if(saved){ verify(saved).then(function(r){ if(!r.ok){ gate(); return; } if(CFG.encdata&&!plainLoaded){ afterUnlock(r.info); return; } refreshRev().then(function(){ return verify(saved); }).then(function(r2){ if(!r2.ok){ if(r2.revoked){ ls(KEY_CODE,''); try{ sessionStorage.removeItem(KEY_PLAIN); }catch(e){} } gate(); } }); }); } else gate();
   }
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();

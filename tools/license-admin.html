@@ -10,6 +10,7 @@
 <h3>3) كود لجهاز</h3>
 <input id="dev" placeholder="رقم الجهاز XXXX-XXXX-XXXX" style="width:100%;direction:ltr"><br>
 <input id="name" placeholder="اسم الفني (اختياري)" style="width:100%"><br>
+<label>رقم مفتاح البيانات (يزيد لما تغيّر التشفير): <input id="ep" type="number" value="1" min="1" style="width:60px"></label><br>
 <label>ينتهي في (اختياري): <input type="date" id="exp"></label><br>
 <button id="issue">اصدر الكود</button>
 <textarea id="out" rows="4" style="width:100%;direction:ltr" readonly></textarea>
@@ -20,7 +21,7 @@
 <label>revoked.json الحالي (اختياري): <input type="file" id="oldrev"></label><br>
 <button id="revoke">إلغاء وتنزيل revoked.json</button> <span id="revs"></span>
 <script>
-var priv=null,E=function(s){return document.getElementById(s)};
+var priv=null,privjwk=null,E=function(s){return document.getElementById(s)};
 function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
 function b64u(a){var s='';new Uint8Array(a).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 E('gen').onclick=async function(){var k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
@@ -28,11 +29,12 @@ E('gen').onclick=async function(){var k=await crypto.subtle.generateKey({name:'E
  E('pub').value=JSON.stringify({kty:pj.kty,crv:pj.crv,x:pj.x,y:pj.y});
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(sj)],{type:'application/json'}));a.download='abujabal-license-PRIVATE.json';a.click();
  alert('اتحمّل ملف المفتاح الخاص. احفظه في مكان آمن ومتبعتوش لحد.')};
-E('privf').onchange=async function(){var t=await this.files[0].text();priv=await crypto.subtle.importKey('jwk',JSON.parse(t),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);E('privs').textContent='تم'};
+E('privf').onchange=async function(){var t=await this.files[0].text();privjwk=JSON.parse(t);priv=await crypto.subtle.importKey('jwk',privjwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);E('privs').textContent='تم'};
 E('issue').onclick=async function(){if(!priv)return alert('حمّل المفتاح الخاص الأول');
  var d=E('dev').value.trim().toUpperCase();if(!d)return alert('اكتب رقم الجهاز');
  var ib=new Uint8Array(8);crypto.getRandomValues(ib);var AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',idc='';ib.forEach(function(x){idc+=AL[x%32]});
- var p={i:idc,d:d,n:E('name').value.trim(),e:E('exp').value?new Date(E('exp').value+'T23:59:59').toISOString():0,t:Date.now()};
+ var ep=parseInt(E('ep').value)||1;var kb=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('abujabal-content-key-v1|'+ep+'|'+privjwk.d));
+ var p={i:idc,k:b64u(kb),ke:ep,d:d,n:E('name').value.trim(),e:E('exp').value?new Date(E('exp').value+'T23:59:59').toISOString():0,t:Date.now()};
  var pay=new TextEncoder().encode(JSON.stringify(p));var sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,pay);
  E('out').value=b64u(pay)+'.'+b64u(sig);E('newid').textContent='رقم الكود (للإلغاء بعدين): '+idc};
 E('revoke').onclick=async function(){if(!priv)return alert('حمّل المفتاح الخاص الأول (خطوة 2)');
