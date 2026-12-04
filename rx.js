@@ -785,7 +785,7 @@ function remSearch(q,kind){
     var codes=[],brands=[],groups=[],pairs=[],devs=[];
     R.codes.forEach(function(c){ if(!inKind(c)) return; remPrep(c,['كود '+c.c,' '+c.c+' ',(c.d||[]).join(' '),c.note||'']); if(sc(c)>=min) codes.push(c); });
     codes.sort(function(a,b){ var ea=remNorm(a.c)===qn?0:1, eb=remNorm(b.c)===qn?0:1; return ea-eb; });
-    if(!tv) (R.brand_codes||[]).forEach(function(b){ remPrep(b,[b.b,b.ar||'',(b.cs||[]).join(' ')]); if(sc(b)>=min) brands.push(b); });
+    if(!tv) (R.brand_codes||[]).forEach(function(b){ if(b.dup) return; remPrep(b,[b.b,b.ar||'',(b.cs||[]).join(' ')]); if(sc(b)>=min) brands.push(b); });
     if(!tv) (R.groups||[]).forEach(function(g){ remPrep(g,[g.n,(g.d||[]).join(' '),g.note||'']); if(sc(g)>=min) groups.push(g); });
     (R.pairs||[]).forEach(function(p){ if(!inKind(p)) return; remPrep(p,[p.r,(p.w||[]).join(' '),p.note||'']); if(sc(p)>=min) pairs.push(p); });
     function find(name){ for(var i=0;i<devs.length;i++) if(devs[i].name===name) return devs[i]; var o={name:name,mates:[],alts:[],codes:[]}; devs.push(o); return o; }
@@ -801,6 +801,26 @@ function remSearch(q,kind){
   var B=build(1); B.weak=true; return B;
 }
 function remSrcBrandOmar(b){ return '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص '+b.p+'</div>'; }
+/* v112: جدول أكواد الماركات بشكل إكسل، كل الصفوف بنفس ترتيب ملف عمر الأصلي (PDF)، مع بحث جوه الجدول */
+function remBrandTable(){
+  var L=remData().brand_codes||[], nc=0;
+  var rows=L.map(function(b,i){
+    nc+=b.cs.length;
+    var key=remNorm([b.b,b.ar||'',b.cs.join(' ')].join(' '));
+    return '<tr data-k="'+E(key)+'"><td class="n">'+(i+1)+'</td><td><b dir="ltr">'+E(b.b)+'</b>'+(b.ar?'<div class="ar">'+E(b.ar)+'</div>':'')+(b.dup?'<div class="ar">مكرر في الملف الأصلي</div>':'')+'</td><td dir="ltr" class="c">'+b.cs.map(E).join('  ')+'</td><td class="n">'+(b.p||'')+'</td></tr>';
+  }).join('');
+  return '<div class="rxsec"><div class="rxsech">جدول أكواد الماركات على المتعدد ('+L.length+' صف · '+nc+' كود)</div>'+
+   '<div class="caption">من قائمة عمر الأصلية (أكثر من ٢٠٠٠ رسيفر، ٧ صفحات) بنفس الترتيب بالظبط. الكود للماركة كلها مش لموديل واحد، وجربهم بالترتيب.</div>'+
+   '<input type="text" id="rxBrQ" placeholder="ابحث جوه الجدول: ماركة أو كود" aria-label="بحث في جدول الماركات" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin:8px 0">'+
+   '<div id="rxBrCnt" class="caption"></div>'+
+   '<div class="brtw"><table class="brt"><thead><tr><th>#</th><th>الماركة</th><th>الأكواد</th><th>ص</th></tr></thead><tbody id="rxBrB">'+rows+'</tbody></table></div>'+
+   '<div class="caption rxsrc-omar">المصدر: عمر — فني (الملف الأصلي، إهداء منتديات مصراوي سات). متجربتش على جهاز.</div></div>';
+}
+window.rxBrFilter=function(v){
+  var q=remNorm(v||''), tb=document.getElementById('rxBrB'); if(!tb) return; var n=0, tot=tb.rows.length;
+  for(var i=0;i<tot;i++){ var r=tb.rows[i], ok=!q||r.getAttribute('data-k').indexOf(q)>=0; r.style.display=ok?'':'none'; if(ok) n++; }
+  var c=document.getElementById('rxBrCnt'); if(c) c.textContent=q?(n+' من '+tot+' صف'):'';
+};
 function remBrandCard(b){
   return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(b.ar||b.b)+(b.ar?' <span class="caption" dir="ltr">'+E(b.b)+'</span>':'')+'</span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
   '<div class="chips" style="margin-top:6px" dir="ltr">'+b.cs.map(function(x){ return '<button type="button" class="chp" data-rx="rcopy" data-v="'+E(x)+'" style="cursor:pointer">'+E(x)+'</button>'; }).join('')+'</div>'+
@@ -891,6 +911,9 @@ function remResults(){
       (rest?('<button type="button" class="btn btn-sec sm" data-rx="rmore" style="margin-top:10px">عرض المزيد ('+rest+' فاضل)</button>'):'')+'</div>';
   }
   if(act==='brands'){
+    return h+remBrandTable();
+  }
+  if(act==='brands_old'){
     return h+sect('أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر: أكثر من ٢٠٠٠ رسيفر (٢٠١٣)',(R.brand_codes||[]),remBrandCard,
       '<div class="caption">اكتب اسم الماركة بالعربي أو بالإنجليزي في البحث فوق (كل ماركة ليها الاسمين) — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>'+
       '<div class="caption rxsrc-omar">اتقارنت كلها بالملف الأصلي ماركة بكود: ٢٠٧ ماركة · ٤٥٨ كود · نفس الصفحات — مفيش فرق.</div>');
@@ -978,6 +1001,7 @@ window.rxBind=function(){
     var f5=e.target&&e.target.closest?e.target.closest('#rxSecQ'):null;
     if(f5){ S.sq=f5.value; var p5=f5.selectionStart; paint(true);
       var m5=document.getElementById('rxSecQ'); if(m5){ m5.focus(); try{ m5.setSelectionRange(p5,p5); }catch(x){} } return; }
+    var fb=e.target&&e.target.id==='rxBrQ'?e.target:null; if(fb){ window.rxBrFilter(fb.value); return; }
     var f3=e.target&&e.target.closest?e.target.closest('#rxRemQ'):null;
     if(f3){
       S.rmq=f3.value;

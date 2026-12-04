@@ -281,3 +281,12 @@ body.dslock{overflow:hidden}
 .dlmore{width:100%;margin-top:8px}
 .dlmore>summary{cursor:pointer;color:var(--teal2,#2dd4bf);font-size:13px;padding:6px 0}
 .dlrow .btn,.dlrow .btn:hover{text-decoration:none}
+/* v112: جدول أكواد الماركات (إكسل) */
+.brtw{overflow-x:auto;border:1px solid var(--hair2);border-radius:12px;background:var(--surface);max-height:70vh;overflow-y:auto}
+.brt{border-collapse:collapse;width:100%;font-size:13.5px}
+.brt th{position:sticky;top:0;background:var(--accent-soft);color:var(--ink);font-weight:800;padding:7px 8px;border-bottom:1px solid var(--accent-line);text-align:right;z-index:1}
+.brt td{padding:6px 8px;border-bottom:1px solid var(--hair);border-inline-start:1px solid var(--hair);vertical-align:top}
+.brt tr:nth-child(even) td{background:var(--soft)}
+.brt td.n{color:var(--ink3);text-align:center;width:28px;font-size:12px}
+.brt td.c{font-weight:700;letter-spacing:.3px;word-spacing:4px}
+.brt .ar{font-size:12px;color:var(--ink2)}
