@@ -14,13 +14,26 @@ var CFG=window.AJS_PROTECT_CFG||{
 };
 /* معاينة: ?protect=preview بيشغّل البوابة والتشفير في التبويب ده بس (بيضيف قيود، مبيفتحش حاجة). الإعدادات الافتراضية فوق مش بتتغير. */
 try{ if(/[?&]protect=preview(&|$)/.test(location.search)){ CFG=Object.assign({},CFG,{license:true,encdata:true,encBase:'enc/'}); } }catch(e){}
-var KEY_ID='ajs_dev_id', KEY_CODE='ajs_lic_code', KEY_REV='ajs_rev_list';
+var KEY_ID='ajs_dev_id', KEY_CODE='ajs_lic_code', KEY_REV='ajs_rev_list', KEY_SEEN='ajs_lic_seen';
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
 function rnd(){ var a=new Uint8Array(10); (self.crypto||{}).getRandomValues(a); var s=''; var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for(var i=0;i<a.length;i++) s+=A[a[i]%32]; return s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8,10)+rnd2(); }
 function rnd2(){ var a=new Uint8Array(2),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; crypto.getRandomValues(a); return A[a[0]%32]+A[a[1]%32]; }
 function devId(){
   try{ if(self.AJSNative&&AJSNative.deviceId){ var n=String(AJSNative.deviceId()||''); if(n) return n; } }catch(e){}
-  var id=ls(KEY_ID); if(!id){ id=rnd(); ls(KEY_ID,id); } return id;
+  var id=ls(KEY_ID)||getCk(KEY_ID); if(!id){ id=rnd(); }
+  if(ls(KEY_ID)!==id) ls(KEY_ID,id); setCk(KEY_ID,id); idbSet(KEY_ID,id); return id;
+}
+/* نسخ احتياطية لرقم الجهاز (localStorage + cookie + IndexedDB) عشان لو واحدة اتمسحت لوحدها يرجع من التانية. «مسح بيانات الموقع» بيمسح التلاتة مع بعض، فده بيصعّب بس مش بيمنع. */
+function getCk(k){ try{ var m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)')); return m?decodeURIComponent(m[1]):''; }catch(e){ return ''; } }
+function setCk(k,v){ try{ document.cookie=k+'='+encodeURIComponent(v)+';max-age=63072000;path=/;SameSite=Lax'; }catch(e){} }
+function idbOpen(){ return new Promise(function(res,rej){ try{ var q=indexedDB.open('ajs_p',1); q.onupgradeneeded=function(){ q.result.createObjectStore('k'); }; q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }catch(e){ rej(e); } }); }
+function idbSet(k,v){ return idbOpen().then(function(db){ db.transaction('k','readwrite').objectStore('k').put(v,k); }).catch(function(){}); }
+function idbGet(k){ return idbOpen().then(function(db){ return new Promise(function(res){ var r=db.transaction('k').objectStore('k').get(k); r.onsuccess=function(){ res(r.result||''); }; r.onerror=function(){ res(''); }; }); }).catch(function(){ return ''; }); }
+/* قبل البوابة: لو الرقم مش في localStorage ولا cookie بنجيبه من IndexedDB */
+function restoreDev(){
+  try{ if(self.AJSNative&&AJSNative.deviceId&&AJSNative.deviceId()) return Promise.resolve(); }catch(e){}
+  if(ls(KEY_ID)||getCk(KEY_ID)) return Promise.resolve();
+  return Promise.race([idbGet(KEY_ID),new Promise(function(r){ setTimeout(function(){ r(''); },1500); })]).then(function(v){ if(v){ ls(KEY_ID,v); setCk(KEY_ID,v); } });
 }
 function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var b=atob(s),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
 
@@ -69,6 +82,36 @@ function refreshRev(){
    .catch(function(){ return cur; });
 }
 function isRevoked(info,list){ return !!(info&&info.i&&list&&list.ids&&list.ids.indexOf(info.i)>=0); }
+/* وقت الجهاز مع حماية من رجوع الساعة: بنخزّن أكبر وقت اتشاف. لو الساعة رجعت أكتر من يوم بنقارن بهيدر Date من موقعنا نفسه. لو مفيش نت: null (بيقفل). رادع مش حماية كاملة. */
+var DAY=86400000;
+function nowMs(){
+  var n=Date.now(), seen=parseInt(ls(KEY_SEEN)||'0',10)||0;
+  if(!seen||n>=seen-DAY){ if(n>seen) ls(KEY_SEEN,String(n)); return Promise.resolve(n); }
+  return fetch(location.pathname+(location.pathname.indexOf('?')<0?'?':'&')+'_t='+n,{method:'HEAD',cache:'no-store'}).then(function(r){ var d=r.headers.get('Date'); var t=d?new Date(d).getTime():NaN; if(!(t>0)) return null; if(t>seen) ls(KEY_SEEN,String(t)); return t; }).catch(function(){ return null; });
+}
+function fmtD(x){ var d=new Date(x); if(isNaN(d)) return '—'; return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear(); }
+function peek(code){ try{ var p=String(code||'').split('.'); return JSON.parse(new TextDecoder().decode(b64u(p[0]))); }catch(e){ return null; } }
+function dTxt(n){ return n===1?'يوم':n===2?'يومين':(n>=3&&n<=10)?n+' أيام':n+' يوم'; }
+function daysLeft(e,now){ return Math.ceil((new Date(e).getTime()-now)/DAY); }
+/* سطر «حول البرنامج»: بيقرا بيانات الكود المحفوظ (للعرض بس، التحقق الفعلي في verify) */
+function aboutHtml(){
+  if(!CFG.license) return '';
+  var info=peek(ls(KEY_CODE)); if(!info) return '';
+  var from=info.t?fmtD(info.t):'—', line;
+  if(info.e){ var dl=daysLeft(info.e,Date.now()); line='التطبيق مفعّل من تاريخ <span style="font-weight:800">'+from+'</span> إلى تاريخ <span style="font-weight:800">'+fmtD(info.e)+'</span>'+(dl>=0?' <span style="opacity:.7">(باقي '+dTxt(dl)+')</span>':''); }
+  else line='التطبيق مفعّل من تاريخ <span style="font-weight:800">'+from+'</span> (اشتراك مفتوح من غير تاريخ انتهاء)';
+  return '<div class="callout note"><b>حالة التفعيل</b>'+line+'</div>';
+}
+/* تنبيه هادي في آخر 7 أيام، بيتقفل ويرجع تاني تاني يوم */
+function warnBar(info,now){
+  if(!info||!info.e) return; var dl=daysLeft(info.e,now); if(dl<0||dl>7) return;
+  var day=new Date(now).toDateString(); if(ls('ajs_lic_warn')===day) return;
+  var b=document.createElement('div'); b.id='licwarn'; b.setAttribute('dir','rtl');
+  b.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:9000;max-width:420px;margin:0 auto;background:#1b2440;color:#e7edfa;border:1px solid #3a4a7c;border-radius:14px;padding:10px 14px;font:13.5px/1.6 Tajawal,sans-serif;display:flex;align-items:center;gap:10px;box-shadow:0 6px 22px rgba(0,0,0,.35)';
+  b.innerHTML='<span style="flex:1">اشتراكك ينتهي '+(dl<=0?'النهارده':'بعد '+dTxt(dl))+' ('+fmtD(info.e)+'). كلّم عمر للتجديد.</span><button type="button" aria-label="إغلاق" style="background:none;border:0;color:#8b98b8;font-size:20px;line-height:1">×</button>';
+  b.querySelector('button').onclick=function(){ ls('ajs_lic_warn',day); b.remove(); };
+  document.body.appendChild(b);
+}
 function verify(code){
   code=String(code||'').replace(/[^A-Za-z0-9_.\-]/g,'');  /* بيشيل المسافات وعلامات الاتجاه الخفية وأي حروف مش من الكود */
   var p=code.split('.'); if(p.length!==2||p[1].length<80) return Promise.resolve({ok:false,why:'الكود ناقص: انسخه كله من أول حرف لآخر حرف (آخره بعد النقطة حوالي 86 حرف)'});
@@ -80,12 +123,16 @@ function verify(code){
    .then(function(ok){
      if(!ok) return {ok:false,why:'الكود مش صحيح'};
      if(info.d!==devId()) return {ok:false,why:'الكود ده لجهاز تاني'};
-     if(info.e && Date.now()>new Date(info.e).getTime()) return {ok:false,why:'الكود انتهى'};
      if(isRevoked(info,readRev())) return {ok:false,revoked:true,why:'الكود ده اتلغى'};
-     return {ok:true,info:info};
+     if(!info.e) return {ok:true,info:info};
+     return nowMs().then(function(now){
+       if(now===null) return {ok:false,clock:true,info:info,why:'ساعة الموبايل متأخرة عن الوقت الحقيقي. اضبط الساعة أو افتح النت وجرّب تاني.'};
+       if(now>new Date(info.e).getTime()) return {ok:false,expired:true,info:info,why:'انتهى الاشتراك يوم '+fmtD(info.e)+'. اطلب كود تجديد.'};
+       return {ok:true,info:info,now:now};
+     });
    }).catch(function(){ return {ok:false,why:'التحقق مش شغال على المتصفح ده'}; });
 }
-self.AJS_LICENSE={devId:devId,verify:verify,refreshRev:refreshRev};
+self.AJS_LICENSE={devId:devId,verify:verify,refreshRev:refreshRev,aboutHtml:aboutHtml};
 
 /* منع التحديد والنسخ في الكروت (الحقول وخانات الإدخال مستثناة) */
 function nocopy(){
@@ -99,31 +146,38 @@ function nocopy(){
 }
 
 /* بوابة التفعيل */
-function gate(){
+function gate(why){
   var d=document.createElement('div'); d.id='licgate'; d.setAttribute('dir','rtl');
   d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1226;color:#e7edfa;display:flex;align-items:center;justify-content:center;padding:18px;font-family:Tajawal,sans-serif';
   d.innerHTML='<div style="max-width:420px;width:100%;background:#131c36;border:1px solid #26335c;border-radius:18px;padding:20px;text-align:center">'+
-   '<svg width="44" height="44" viewBox="0 0 24 24" fill="#14b8a6"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3z"/></svg><h2 style="margin:6px 0">تفعيل ابوجبل سات</h2>'+
-   '<p style="font-size:14px;line-height:1.7;color:#b9c4de">ابعت «رقم الجهاز» لعمر وهيبعتلك كود التفعيل.</p>'+
+   '<svg width="44" height="44" viewBox="0 0 24 24" fill="#14b8a6"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3z"/></svg><h2 style="margin:6px 0">'+(why&&why.expired?'انتهى اشتراكك':'تفعيل ابوجبل سات')+'</h2>'+
+   '<p style="font-size:14px;line-height:1.7;color:#b9c4de">'+(why&&why.expired?'انتهى اشتراك الجهاز ده يوم '+fmtD(why.info.e)+'. ابعت «رقم الجهاز» لعمر وهيبعتلك كود التجديد.':'ابعت «رقم الجهاز» لعمر وهيبعتلك كود التفعيل.')+'</p>'+
    '<div style="margin:10px 0;font-size:12px;color:#8b98b8">رقم الجهاز</div>'+
    '<div id="licdev" dir="ltr" style="font-size:20px;font-weight:800;letter-spacing:1px;background:#0b1226;border:1px dashed #3a4a7c;border-radius:10px;padding:10px;user-select:all;-webkit-user-select:all"></div>'+
-   '<textarea id="liccode" rows="3" dir="ltr" placeholder="الصق كود التفعيل هنا" style="width:100%;margin-top:12px;border-radius:10px;border:1px solid #3a4a7c;background:#0b1226;color:#e7edfa;padding:10px;font-size:13px;box-sizing:border-box"></textarea>'+
-   '<div id="licmsg" style="min-height:22px;margin:6px 0;font-size:13px;color:#fca5a5"></div>'+
+   '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button type="button" id="licsend" style="background:#1b2a52;color:#e7edfa;border:1px solid #3a4a7c;border-radius:10px;padding:8px 14px;font-size:13px;font-family:inherit">إرسال الرقم لعمر</button><button type="button" id="liccopy" style="background:none;color:#b9c4de;border:1px solid #3a4a7c;border-radius:10px;padding:8px 14px;font-size:13px;font-family:inherit">نسخ الرقم</button></div>'+
+   '<p style="font-size:12px;color:#8b98b8;margin:8px 0 0;line-height:1.6">عايز تجربة أسبوع؟ ابعت الرقم لعمر وهيبعتلك كود تجربة.</p>'+
+   '<textarea id="liccode" rows="3" dir="ltr" placeholder="الصق كود التفعيل أو التجديد هنا" style="width:100%;margin-top:12px;border-radius:10px;border:1px solid #3a4a7c;background:#0b1226;color:#e7edfa;padding:10px;font-size:13px;box-sizing:border-box"></textarea>'+
+   '<div id="licmsg" style="min-height:22px;margin:6px 0;font-size:13px;color:#fca5a5">'+(why&&why.clock?why.why:'')+'</div>'+
    '<button id="licgo" style="background:#14b8a6;color:#04201c;border:0;border-radius:12px;padding:11px 26px;font-size:15px;font-weight:800;font-family:inherit">فعّل</button>'+
    '<p style="font-size:11.5px;color:#8b98b8;margin-top:12px;line-height:1.6">التحقق بيتم على الجهاز نفسه ومفيش حاجة بتتبعت لأي حد.</p></div>';
   document.body.appendChild(d);
   d.querySelector('#licdev').textContent=devId();
+  var cp=function(t){ try{ navigator.clipboard.writeText(t).then(function(){ d.querySelector('#licmsg').style.color='#86efac'; d.querySelector('#licmsg').textContent='اتنسخ الرقم'; },function(){ d.querySelector('#licmsg').textContent='انسخ الرقم بإيدك (دوس عليه)'; }); }catch(e){ d.querySelector('#licmsg').textContent='انسخ الرقم بإيدك (دوس عليه)'; } };
+  d.querySelector('#liccopy').onclick=function(){ cp(devId()); };
+  d.querySelector('#licsend').onclick=function(){ var t='رقم جهازي في ابوجبل سات: '+devId(); if(navigator.share){ navigator.share({text:t}).catch(function(){}); } else cp(t); };
   d.querySelector('#licgo').onclick=function(){
     var c=d.querySelector('#liccode').value;
-    refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/[^A-Za-z0-9_.\-]/g,'')); d.remove(); afterUnlock(r.info); } else d.querySelector('#licmsg').textContent=r.why; });
+    refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/[^A-Za-z0-9_.\-]/g,'')); d.remove(); afterUnlock(r.info); if(r.now) warnBar(r.info,r.now); } else d.querySelector('#licmsg').textContent=r.why; });
   };
 }
 function boot(){
   if(CFG.nocopy) nocopy();
   if(CFG.license){
     var saved=ls(KEY_CODE);
-    if(saved){ verify(saved).then(function(r){ if(!r.ok){ gate(); return; } if(CFG.encdata&&!plainLoaded){ afterUnlock(r.info); return; } refreshRev().then(function(){ return verify(saved); }).then(function(r2){ if(!r2.ok){ if(r2.revoked){ ls(KEY_CODE,''); try{ sessionStorage.removeItem(KEY_PLAIN); }catch(e){} } gate(); } }); }); } else gate();
+    if(saved){ verify(saved).then(function(r){ if(!r.ok){ gate(r); return; } warnBar(r.info,r.now||Date.now()); if(CFG.encdata&&!plainLoaded){ afterUnlock(r.info); return; } refreshRev().then(function(){ return verify(saved); }).then(function(r2){ if(!r2.ok){ if(r2.revoked){ ls(KEY_CODE,''); try{ sessionStorage.removeItem(KEY_PLAIN); }catch(e){} } gate(r2); } }); }); } else gate();
   }
 }
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='visible'||!CFG.license||document.getElementById('licgate')) return; var sv=ls(KEY_CODE); if(!sv) return; verify(sv).then(function(r){ if(!r.ok&&!document.getElementById('licgate')) gate(r); }); });
+function boot2(){ restoreDev().then(boot,boot); }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot2); else boot2();
 })();
