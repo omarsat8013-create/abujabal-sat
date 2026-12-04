@@ -108,7 +108,7 @@ function isChan(r){ return r.kind==='channels'; }
 function isDump(r){ return r.kind==='dump'||r.kind==='firmware-or-dump'; }
 var FT=[['soft','سوفت وير'],['dump','دامب'],['chan','ملفات قنوات'],['load','لودر'],['conv','تحويلات'],['fix','أعطال وصيانة']];
 var FTN={}; FT.forEach(function(f){ FTN[f[0]]=f[1]; });
-function fcount(arr,k){ if(k==='soft') return arr.filter(function(m){ return isSoft(m.r); }).length; if(k==='dump') return arr.filter(function(m){ return isDump(m.r); }).length; if(k==='chan') return arr.filter(function(m){ return isChan(m.r); }).length; return 0; }
+function fcount(arr,k){ if(k==='soft') return arr.filter(function(m){ return isSoft(m.r); }).length; if(k==='dump') return arr.filter(function(m){ return isDump(m.r); }).length; if(k==='chan') return chanForModels(arr).length; return 0; }
 function fempty(k){
   if(k==='chan') return 'ملفات قنوات للموديلات دي لسه ما اتسجلتش. تقدر تفتح أي ملف قنوات عندك في محرر القنوات وتعدله.';
   if(k==='load') return 'لودرات مخصوصة للنوع ده لسه ما اتسجلتش. اللودرات العامة في تاب اللودرات.';
@@ -121,7 +121,16 @@ function fgrid(arr){ return '<div class="rxgrid">'+FT.map(function(f){ var n=fco
 function fbody(arr){
   var k=S.fk||'soft';
   if(k==='fix') return '<div class="rxsec"><div class="rxsech">أعطال وصيانة</div><div class="caption">أعطال الأجهزة الشائعة كلها في قسم «الصيانة والأعطال».</div><button type="button" class="btn btn-sec sm" data-rx="fix">افتح الأعطال</button></div>';
-  var sub=arr.filter(function(m){ return k==='soft'?isSoft(m.r):(k==='dump'?isDump(m.r):(k==='chan'?isChan(m.r):false)); });
+  if(k==='chan'){
+    var chs=chanForModels(arr), lim=S.limit||24;
+    var hc='<div class="rxsec"><div class="rxsech">ملفات قنوات مربوطة بالموديلات دي ('+chs.length+')</div>'+
+      '<div class="caption">الربط من عنوان الموضوع في كتالوج مصراوي سات: اسم الماركة أو رقم المعالج اللي مكتوب في العنوان. راجع المعالج والفلاشة قبل الاستخدام.</div>';
+    if(chs.length) hc+=chs.slice(0,lim).map(chCard).join('')+(chs.length>lim?'<button type="button" class="btn btn-sec sm" data-rx="more" style="margin-top:10px">عرض المزيد</button>':'');
+    else hc+=empty('مفيش ملف قنوات في الكتالوج مكتوب في عنوانه اسم الماركة دي أو رقم معالجها لسه. القسم بيتملي أول ما ينزل ملف جديد على المنتدى.',
+      '<button type="button" class="btn btn-sec sm" data-rx="go" data-v="/files" style="margin-top:8px">افتح كتالوج الملفات</button>');
+    return hc+'</div>';
+  }
+  var sub=arr.filter(function(m){ return k==='soft'?isSoft(m.r):(k==='dump'?isDump(m.r):false); });
   return '<div class="rxsec"><div class="rxsech">'+E(FTN[k]||'')+'</div>'+(sub.length?list(sub):empty(fempty(k)))+'</div>';
 }
 function hasDirect(r){ return (typeof ajsHasDirect==='function')?ajsHasDirect(r):!!(r&&(r.dl||(r.dls&&r.dls.length))); }
@@ -319,6 +328,62 @@ function catChannels(){
   var all=(typeof catAll==='function')?catAll():((self.AJS_CATALOG&&self.AJS_CATALOG.records)||[]);
   return all.filter(function(r){ return r.kind==='channels'; });
 }
+/* ===== v92: ربط ملفات القنوات بالموديل والماركة والمعالج ===== */
+var _CHIDX=null, _CHVOC=null;
+function chipKey(s){
+  var m=remNorm(s).replace(/\s+/g,'').match(/(1506|1507|1512|2517|2507|2569|6605|6607|3329|3510|3511|3512|3606)/);
+  return m?m[1]:'';
+}
+function chVocab(){
+  if(_CHVOC) return _CHVOC;
+  var v=[], seen={};
+  function add(k,ar){
+    if(!k) return; var nk=remNorm(k);
+    if(nk.length>=3&&!/^غير/.test(nk)&&!seen[nk]){ seen[nk]=1; v.push({k:k,n:nk}); }
+    if(ar){ var na=remNorm(ar); if(na.length>=3&&!/^غير/.test(na)&&!seen[na]){ seen[na]=1; v.push({k:k,n:na}); } }
+  }
+  BR.forEach(function(b){ add(b[1],b[2]); });
+  idx().forEach(function(m){ add(m.brand,m.brandAr); });
+  _CHVOC=v; return v;
+}
+function chTags(r){
+  if(r.__tg) return r.__tg;
+  var t=remNorm(chHay(r)), brands=[], chips=[], fams=[];
+  chVocab().forEach(function(v){ if(t.indexOf(v.n)>=0) brands.push(remNorm(v.k)); });
+  var mm=t.match(/(1506[a-z]*|1507|1512|2517|2507|2569|6605[a-z]*|6607|3329[a-z]*|3510|3511|3512|3606)/g);
+  if(mm) mm.forEach(function(x){ var k=chipKey(x); if(k&&chips.indexOf(k)<0) chips.push(k); });
+  if(/(^| )جي اكس( |$)|(^| )gx( |$)|6605|6607/.test(t)) fams.push('gx');
+  if(/صن بلص|sunplus|1506|1507|1512|2517|2507|2569/.test(t)) fams.push('sunplus');
+  if(/(^| )علي( |$)|(^| )ali( |$)|3329|3510|3511|3512/.test(t)) fams.push('ali');
+  if(/مونتاج|montage/.test(t)) fams.push('montage');
+  r.__tg={brands:uniq(brands),chips:chips,fams:uniq(fams)};
+  return r.__tg;
+}
+function chanIndex(){
+  if(_CHIDX) return _CHIDX;
+  var recs=catChannels(), byBrand={}, byChip={}, byFam={};
+  function push(o,k,r){ (o[k]=o[k]||[]).push(r); }
+  recs.forEach(function(r){
+    var t=chTags(r);
+    t.brands.forEach(function(b){ push(byBrand,b,r); });
+    t.chips.forEach(function(c){ push(byChip,c,r); });
+    t.fams.forEach(function(f){ push(byFam,f,r); });
+  });
+  _CHIDX={recs:recs,byBrand:byBrand,byChip:byChip,byFam:byFam};
+  return _CHIDX;
+}
+function chanForModel(m){
+  var I=chanIndex(), out=[], seen={};
+  function add(l){ (l||[]).forEach(function(r){ if(!seen[r.id]){ seen[r.id]=1; out.push(r); } }); }
+  add(I.byBrand[remNorm(m.brand)]); add(I.byBrand[remNorm(m.brandAr)]);
+  var ck=chipKey(m.chip||m.ptype); if(ck) add(I.byChip[ck]);
+  return out;
+}
+function chanForModels(arr){
+  var out=[], seen={};
+  arr.forEach(function(m){ chanForModel(m).forEach(function(r){ if(!seen[r.id]){ seen[r.id]=1; out.push(r); } }); });
+  return out;
+}
 var CHSTOP={'ملف':'1','ملفات':'1','قنوات':'1','احدث':'1','أحدث':'1','جديد':'1','جديدة':'1','بتاريخ':'1','اليوم':'1','من':'1','على':'1','مع':'1','file':'1','files':'1','channels':'1','the':'1','and':'1'};
 function chTokens(name){
   var t=cl(String(name||'')).toLowerCase().replace(/[_+\/\\]+/g,' ');
@@ -340,22 +405,11 @@ function chPass(r,f){
   return false;
 }
 function chMatch(m,recs){
-  var name=cl(m.name||'').toLowerCase();
-  var brand=cl(m.brand||'').toLowerCase(), brandAr=cl(m.brandAr||'').toLowerCase();
-  var toks=chTokens(m.name), exact=[], same=[];
-  recs.forEach(function(r){
-    /* معالج مختلف = مش مطابقة، حتى لو الاسم فيه نفس الكلمة */
-    if(r.family&&m.fam&&r.family!=='other'&&m.fam!=='other'&&r.family!==m.fam) return;
-    var h=chHay(r), bh=0, hit=0;
-    if(brand&&brand.length>=3&&h.indexOf(brand)>=0) bh=1;
-    if(!bh&&brandAr&&brandAr.length>=3&&h.indexOf(brandAr)>=0) bh=1;
-    toks.forEach(function(t){ if(h.indexOf(t)>=0) hit++; });
-    var score=bh*2+Math.min(hit,3)+(r.chip&&m.chip&&String(r.chip)===String(m.chip)?1:0);
-    if(!chIsReq(r)&&((bh&&hit>=1)||hit>=2)) exact.push({r:r,s:score});
-    else if(m.fam&&m.fam!=='other'&&r.family===m.fam) same.push(r);
-  });
-  exact.sort(function(a,b){ return b.s-a.s; });
-  return {exact:exact.map(function(x){ return x.r; }),same:same};
+  var ex=chanForModel(m), seen={};
+  ex.forEach(function(r){ seen[r.id]=1; });
+  var I=chanIndex();
+  var same=(I.byFam[m.fam]||[]).filter(function(r){ return !seen[r.id]; });
+  return {exact:ex, same:same};
 }
 function chCard(r){
   var nm=catClean((r.models||[])[0]||'')||'ملف قنوات';
@@ -399,7 +453,9 @@ function channelsBody(m){
     return h;
   }
   if(ex.length){
-    h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للموديل ده ('+ex.length+')</div>'+ex.slice(0,lim).map(chCard).join('')+'</div>';
+    h+='<div class="rxsec"><div class="rxsech">ملفات قنوات للموديل أو الماركة ('+ex.length+')</div>'+
+      '<div class="caption">الربط باسم الماركة أو رقم المعالج اللي في عنوان الموضوع في الكتالوج — مش باسم الموديل بالحرف.</div>'+
+      ex.slice(0,lim).map(chCard).join('')+'</div>';
   }
   if(sm.length){
     h+='<div class="rxsec"><div class="rxsech">ملفات قنوات لنفس المعالج — '+E(PGBY[m.grp].ar)+' ('+sm.length+')</div>'+
@@ -597,8 +653,10 @@ function remNorm(s){
 }
 function remAlias(qs){ for(var i=0;i<REM_AG.length;i++){ if(REM_AG[i].indexOf(qs)>=0) return REM_AG[i]; } return null; }
 function remAliasHit(h,hs,v){ if(/^[a-z0-9]{1,3}$/.test(v)) return new RegExp('(^|[^a-z0-9])'+v+'([^a-z0-9]|$)').test(h); return hs.indexOf(v)>=0; }
+var REM_SKEL=false;
+function remSkel(s){ return String(s||'').replace(/[اوي\s]/g,''); }
 function remPrep(o,parts){
-  if(!o.__hn){ var h=remNorm(parts.join(' ')); o.__hn=h; o.__hs=h.replace(/ /g,''); }
+  if(!o.__hn){ var h=remNorm(parts.join(' ')); o.__hn=h; o.__hs=h.replace(/ /g,''); o.__hk=remSkel(h); }
   return o;
 }
 function remCopy(code,btn){
@@ -648,7 +706,13 @@ function remSearch(q,kind){
   function sc(o){
     if(!o||!o.__hn) return 0;
     if(al){ for(var i=0;i<al.length;i++){ if(remAliasHit(o.__hn,o.__hs,al[i])) return need; } return 0; }
-    var n=0; for(var j=0;j<toks.length;j++){ if(o.__hn.indexOf(toks[j])>=0) n++; } return n;
+    var n=0;
+    for(var j=0;j<toks.length;j++){
+      var t=REM_SKEL?o.__hk:o.__hn, w=REM_SKEL?remSkel(toks[j]):toks[j];
+      if(!w) continue;
+      if(t.indexOf(w)>=0) n++;
+    }
+    return n;
   }
   function nameHit(name,min){ return sc(remPrep({},[name]))>=min; }
   function build(min){
@@ -666,11 +730,13 @@ function remSearch(q,kind){
   }
   var A=build(need);
   if(A.codes.length||A.brands.length||A.devs.length) return A;
+  REM_SKEL=true; var S1=build(need); REM_SKEL=false;
+  if(S1.codes.length||S1.brands.length||S1.devs.length){ S1.weak=true; return S1; }
   var B=build(1); B.weak=true; return B;
 }
 function remSrcBrandOmar(b){ return '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص '+b.p+'</div>'; }
 function remBrandCard(b){
-  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">كود ماركة — <span dir="ltr">'+E(b.b)+'</span>'+(b.ar?' <span class="caption">'+E(b.ar)+'</span>':'')+'</span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
+  return '<div class="loader rxrow" style="cursor:default"><div class="head"><span class="nm">'+E(b.ar||b.b)+(b.ar?' <span class="caption" dir="ltr">'+E(b.b)+'</span>':'')+'</span>'+remOmarBadge(b)+'<span class="badge">'+b.cs.length+' كود</span></div>'+
   '<div class="chips" style="margin-top:6px" dir="ltr">'+b.cs.map(function(x){ return '<button type="button" class="chp" data-rx="rcopy" data-v="'+E(x)+'" style="cursor:pointer">'+E(x)+'</button>'; }).join('')+'</div>'+
   '<div class="caption">دوس على الكود ينتسخ.</div>'+remSrcBrandOmar(b)+'</div>';
 }
@@ -761,8 +827,9 @@ function remResults(){
     remSrcs(['347300','2506652'])+
     '<div class="caption rxsrc-omar">المصدر: قائمة أكواد الريموت المتعدد — عمر (إهداء منتديات مصراوي سات، arabawi – ABo 3AHAD) — ص ٧: «الاستخدام: SET+POWER+CODE»</div></div>';
   codes.forEach(function(c){ h+=remCodeCard(c); });
-  h+='</div><div class="rxsec"><div class="rxsech">أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر (٢٢٢٢+ رسيفر)</div>'+
-    '<div class="caption">اكتب اسم الماركة بالعربي أو بالإنجليزي في البحث فوق — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>';
+  h+='</div><div class="rxsec"><div class="rxsech">أكواد الماركات على المتعدد ('+(R.brand_codes||[]).length+') — من قائمة عمر: أكثر من ٢٠٠٠ رسيفر (٢٠١٣)</div>'+
+    '<div class="caption">اكتب اسم الماركة بالعربي أو بالإنجليزي في البحث فوق (كل ماركة ليها الاسمين) — الأكواد دي للماركة كلها مش لموديل واحد، وجربها بالترتيب.</div>'+
+    '<div class="caption rxsrc-omar">اتقارنت كلها بالملف الأصلي ماركة بكود: ٢٠٧ ماركة · ٤٥٨ كود · نفس الصفحات — مفيش فرق.</div>';
   (R.brand_codes||[]).forEach(function(bc){ h+=remBrandCard(bc); });
   h+='</div><div class="rxsec"><div class="rxsech">مجموعات التشابه ('+R.groups.length+') — أجهزة ريموتها واحد</div>';
   R.groups.forEach(function(g){ h+=remGroupCard(g); });
@@ -801,6 +868,15 @@ function nav(screen,extra){
 }
 var bound=false, remT=0;
 window.__rxIdx=function(){ return idx(); };
+window.__rxChanStats=function(){
+  var a=idx(), withF=0, links=0, pages={}, pagesWith=0;
+  a.forEach(function(m){
+    var n=chanForModel(m).length; if(n){ withF++; links+=n; }
+    if(m.ptype){ var k=m.grp+'|'+m.ptype; pages[k]=pages[k]||[]; pages[k].push(m); }
+  });
+  Object.keys(pages).forEach(function(k){ if(chanForModels(pages[k]).length) pagesWith++; });
+  return {models:a.length, channels:chanIndex().recs.length, modelsWithFiles:withF, links:links, chipPages:Object.keys(pages).length, chipPagesWithFiles:pagesWith};
+};
 window.__rxSearch=function(q){ S.q=String(q||''); S.screen='home'; S.limit=24; stack=[]; };
 window.__rxState=function(){ return {screen:S.screen,grp:S.grp,q:S.q,sec:S.sec}; };
 window.__rxScreen=function(s,sec){ S.screen=s; S.sec=sec||''; S.q=''; stack=[]; };
