@@ -881,7 +881,8 @@ function catDownload(id,di){
   if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
   var name=(r.dl_name||catSaveName(r)), want=String(r.dl_sha256||r.sha256||'').toLowerCase(), aborted=false;
   var hosted=/archive\.org|^dl\//.test(url);
-  var body='<div class="callout note"><b>'+(hosted?'بيتحمّل من نسخة محفوظة عندنا على أرشيف الإنترنت':'بيتحمّل من المصدر')+'</b>'+
+  var hostLbl=/^dl\//.test(url)?'بيتحمّل من نسخة محفوظة عندنا جوه البرنامج':(hosted?'بيتحمّل من نسخة محفوظة عندنا على أرشيف الإنترنت':'بيتحمّل من المصدر');
+  var body='<div class="callout note"><b>'+hostLbl+'</b>'+
     (hosted?('المصدر الأصلي: '+esc(catClean(r.source)||'—')+' — '):esc(catClean(r.source)||'')+' — ')+
     'بعد التحميل البرنامج بيحسب بصمة الملف ويتحقق منها قبل أي حفظ.</div>'+
     '<div class="ctsum" id="dlStat">بيبدأ التحميل…</div>'+
@@ -1094,8 +1095,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.37';
-const APP_BUILD='v113 · 4/12/2026';
+const APP_VER='3.7.38';
+const APP_BUILD='v114 · 6/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3697,7 +3698,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v113';
+var AJS_BUILD='v114';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3971,7 +3972,7 @@ $('#view').addEventListener('click',e=>{
 </script>
 <script src="protect.js?v=7"></script>
 <script src="ui84.js?v=9"></script>
-<script src="catalog.js?v=7"></script>
+<script src="catalog.js?v=8"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=4"></script>
 <script src="sections.js?v=2"></script>
