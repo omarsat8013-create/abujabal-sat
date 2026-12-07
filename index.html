@@ -760,12 +760,12 @@ function catAll(){ const d=catData(); const r=(d&&Array.isArray(d.records))?d.re
 /* مصدر واحد لرقم التحميل المباشر: السجل بيتحسب لو عنده ملف واحد (dl) أو مجموعة ملفات (dls) */
 function ajsHasDirect(r){ return !!(r&&(r.dl||(Array.isArray(r.dls)&&r.dls.length))); }
 
-/* v101: ملفات GitHub Releases بتتحمّل برابط عادي (fetch مش بيشتغل عليها: مفيش CORS). باقي المصادر (أرشيف الإنترنت) على مسار fetch + التحقق */
+/* v101/v120: ملفات GitHub Releases بتتحمّل برابط عادي (fetch مش بيشتغل عليها: مفيش CORS). الملفات المحفوظة عندنا في dl/ على مسار fetch + التحقق */
 function ajsGh(u){ return /^https:\/\/github\.com\/omarsat8013-create\/abujabal-files\/releases\/download\//.test(String(u||'')); }
 function ajsDlRow(r,d,i,sm,legacy){
   if(!ajsGh(d.url)) return legacy(d,i);
   var nm=String(d.name||'').replace(/\s+/g,' ').trim(), sha=String(d.sha256||'').slice(0,12);
-  return '<div class="dlrow"><a class="btn btn-primary'+(sm?' sm':'')+'" href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer" download>⬇ حمّل<span dir="auto" class="dlnm">'+esc(nm.length>70?nm.slice(0,67)+'…':nm)+' · '+esc(catSize(d.size))+'</span></a>'+
+  return '<div class="dlrow"><a class="btn btn-primary'+(sm?' sm':'')+'" href="'+esc(d.url)+'" download>⬇ حمّل<span dir="auto" class="dlnm">'+esc(nm.length>70?nm.slice(0,67)+'…':nm)+' · '+esc(catSize(d.size))+'</span></a>'+
     (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+'</div>';
 }
 function ajsDlList(r,sm,legacy){
@@ -880,8 +880,8 @@ function catDownload(id,di){
   var url=r.dl||'';
   if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
   var name=(r.dl_name||catSaveName(r)), want=String(r.dl_sha256||r.sha256||'').toLowerCase(), aborted=false;
-  var hosted=/archive\.org|^dl\//.test(url);
-  var hostLbl=/^dl\//.test(url)?'بيتحمّل من نسخة محفوظة عندنا جوه البرنامج':(hosted?'بيتحمّل من نسخة محفوظة عندنا على أرشيف الإنترنت':'بيتحمّل من المصدر');
+  var hosted=/^dl\//.test(url);
+  var hostLbl=hosted?'بيتحمّل من نسخة محفوظة عندنا جوه البرنامج':'بيتحمّل من المصدر';
   var body='<div class="callout note"><b>'+hostLbl+'</b>'+
     (hosted?('المصدر الأصلي: '+esc(catClean(r.source)||'—')+' — '):esc(catClean(r.source)||'')+' — ')+
     'بعد التحميل البرنامج بيحسب بصمة الملف ويتحقق منها قبل أي حفظ.</div>'+
@@ -1095,8 +1095,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.43';
-const APP_BUILD='v119 · 7/12/2026';
+const APP_VER='3.7.44';
+const APP_BUILD='v120 · 7/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3698,7 +3698,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v119';
+var AJS_BUILD='v120';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3972,11 +3972,15 @@ $('#view').addEventListener('click',e=>{
 </script>
 <script src="protect.js?v=7"></script>
 <script src="ui84.js?v=9"></script>
-<script src="catalog.js?v=13"></script>
+<script src="catalog.js?v=14"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=4"></script>
 <script src="sections.js?v=2"></script>
-<script src="catalog-hosted.js?v=1"></script>
+<script src="catalog-hosted.js?v=2"></script>
+<script>/* v120: دمج الملفات المستضافة على GitHub Releases في سجلات الكتالوج (dls) قبل أي عرض */
+(function(){try{var C=self.AJS_CATALOG,H=self.AJS_CATALOG_HOSTED;if(!C||!C.records||!H)return;
+for(var i=0;i<C.records.length;i++){var r=C.records[i],a=H[r.id];if(a&&a.length&&!(r.dls&&r.dls.length))r.dls=a;}}catch(e){}})();
+</script>
 <script src="remotes.js?v=6"></script>
 <script src="cpu.js?v=2"></script>
 <script src="rx.js?v=32"></script>
