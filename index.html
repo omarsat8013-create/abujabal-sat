@@ -765,8 +765,11 @@ function ajsGh(u){ return /^https:\/\/github\.com\/omarsat8013-create\/abujabal-
 function ajsDlRow(r,d,i,sm,legacy){
   if(!ajsGh(d.url)) return legacy(d,i);
   var nm=String(d.name||'').replace(/\s+/g,' ').trim(), sha=String(d.sha256||'').slice(0,12);
+  var shaLine=(d.sha_ok===false)
+    ?('<div class="catsha"><span class="badge">بصمة السجل مختلفة</span></div><div class="catsha">الملف المستضاف نسخة منقولة، والبصمة المسجلة بتاعة الملف الأصلي على المنتدى، والتحقق بيتم على بصمة الملف اللي بيتحمّل فعلًا.</div>')
+    :(sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'');
   return '<div class="dlrow"><a class="btn btn-primary'+(sm?' sm':'')+'" href="'+esc(d.url)+'" download>⬇ حمّل<span dir="auto" class="dlnm">'+esc(nm.length>70?nm.slice(0,67)+'…':nm)+' · '+esc(catSize(d.size))+'</span></a>'+
-    (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+'</div>';
+    shaLine+'</div>';
 }
 function ajsDlList(r,sm,legacy){
   var a=(r.dls||[]), h='', LIM=6, i;
@@ -820,14 +823,15 @@ function catCard(r,opt){
 function viewFiles(){
   const all=catAll();
   const d=catData()||{};
-  const alive=all.filter(r=>r.link==='alive').length, acc=all.filter(r=>r.link==='needs_account'&&!ajsHasDirect(r)).length;
   const dlc=ajsDirectCount(all);
+  const acc=all.filter(r=>r.link==='needs_account'&&!ajsHasDirect(r)).length;
+  const aliveNo=all.filter(r=>r.link==='alive'&&!ajsHasDirect(r)).length;
   const head='<div class="callout note"><b>ده كتالوج الملفات المسطّح</b>للبحث السريع في كل الملفات. التقسيم بالمعالج والماركة والأعطال في تاب <b>الرسيفرات</b>.'+
     '<button type="button" class="btn btn-sec sm" style="margin-top:8px" onclick="go(\'/rx\')">افتح الرسيفرات</button></div>'+
     '<div class="callout warn"><b>راجع المعالج ورقم البوردة قبل الفلاش</b>'+
-    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الملفات اللي عليها زر «حمّل» محفوظة عندنا (على أرشيف الإنترنت أو GitHub، نسخة منقولة من مصادرها العامة)، والباقي بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
+    'الملفات مش متجربة، وغلط الفلاشة بيوقف الرسيفر. الملفات اللي عليها زر «حمّل» محفوظة عندنا على مستودعنا في GitHub (نسخة منقولة من مصادرها العامة)، والباقي بيتحمّل من موقعه الأصلي. اتأكد من المعالج ورقم البوردة قبل أي شحن.</div>'+
     '<div class="card"><h2>كتالوج الملفات<span class="sub">'+
-      (all.length?(all.length+' ملف من مصادرها — '+alive+' لينك شغال و'+acc+' محتاج حساب'+(dlc?(' · '+dlc+' للتحميل المباشر'):'')):'الكتالوج لسه ما اتحمّلش')+
+      (all.length?(all.length+' ملف من مصادرها — '+dlc+' بيتحمّلوا مباشرة جوه البرنامج · '+aliveNo+' بلينك مصدر شغال (من غير تحميل عندنا) · '+acc+' محتاج حساب على المنتدى'):'الكتالوج لسه ما اتحمّلش')+
       (d.generated?(' — تحديث '+esc(d.generated)):'')+'</span></h2>'+
     '<div class="binsearch"><input type="text" id="catQ" placeholder="اكتب الموديل أو المعالج (مثال: 1506 أو GX6605S أو Tiger)" value="'+esc(catQ)+'" aria-label="بحث في ملفات الرسيفرات"></div>'+
     '<div class="choices" id="catFam">'+CAT_FAMS.map(f=>'<button type="button" data-catfam="'+f[0]+'" class="'+(catFam===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
@@ -875,11 +879,12 @@ function catShaHex(buf){
 function catDownload(id,di){
   var r=catById(id);
   if(!r){ toast('الملف مش موجود في الكتالوج'); return; }
-  if(di!=null&&di!==''&&r.dls&&r.dls[+di]){ var dd=r.dls[+di]; r=Object.assign({},r,{dl:dd.url,dl_name:dd.name,dl_sha256:dd.sha256,dl_size:dd.size,size:dd.size}); }
+  if(di!=null&&di!==''&&r.dls&&r.dls[+di]){ var dd=r.dls[+di]; r=Object.assign({},r,{dl:dd.url,dl_name:dd.name,dl_sha256:dd.sha256,dl_size:dd.size,size:dd.size,__shaOk:dd.sha_ok}); }
   if(catBlocked().indexOf(id)>=0){ toast('الملف ده اتشال من الكتالوج'); return; }
   var url=r.dl||'';
   if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
   var name=(r.dl_name||catSaveName(r)), want=String(r.dl_sha256||r.sha256||'').toLowerCase(), aborted=false;
+  var shaMismatch=(di!=null&&di!==''&&r.__shaOk===false);
   var hosted=/^dl\//.test(url);
   var hostLbl=hosted?'بيتحمّل من نسخة محفوظة عندنا جوه البرنامج':'بيتحمّل من المصدر';
   var body='<div class="callout note"><b>'+hostLbl+'</b>'+
@@ -888,7 +893,8 @@ function catDownload(id,di){
     '<div class="ctsum" id="dlStat">بيبدأ التحميل…</div>'+
     '<div class="dlbar"><i id="dlFill"></i></div>'+
     '<div class="catsha" dir="ltr">sha256 المتوقع: '+esc(want?(want.slice(0,24)+'…'):'مش مسجّل')+'</div>'+
-    '<div class="catsha" dir="ltr">الحجم: '+esc(catHuman(r.dl_size||r.size))+'</div>';
+    '<div class="catsha" dir="ltr">الحجم: '+esc(catHuman(r.dl_size||r.size))+'</div>'+
+    (shaMismatch?'<div class="catsha"><span class="badge">بصمة السجل مختلفة</span></div><div class="catsha">الملف المستضاف نسخة منقولة — التحقق هنا على بصمة الملف اللي بيتحمّل فعلًا، ومش خطأ.</div>':'');
   openModal('تحميل الملف', body, 'إلغاء', function(){ aborted=true; return true; });
   function st(t){ var e=document.getElementById('dlStat'); if(e) e.innerHTML=t; }
   function fill(p){ var e=document.getElementById('dlFill'); if(e) e.style.width=Math.max(0,Math.min(100,p))+'%'; }
@@ -1095,8 +1101,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.44';
-const APP_BUILD='v120 · 7/12/2026';
+const APP_VER='3.7.45';
+const APP_BUILD='v121 · 7/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3698,7 +3704,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v120';
+var AJS_BUILD='v121';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3976,7 +3982,7 @@ $('#view').addEventListener('click',e=>{
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=4"></script>
 <script src="sections.js?v=2"></script>
-<script src="catalog-hosted.js?v=2"></script>
+<script src="catalog-hosted.js?v=3"></script>
 <script>/* v120: دمج الملفات المستضافة على GitHub Releases في سجلات الكتالوج (dls) قبل أي عرض */
 (function(){try{var C=self.AJS_CATALOG,H=self.AJS_CATALOG_HOSTED;if(!C||!C.records||!H)return;
 for(var i=0;i<C.records.length;i++){var r=C.records[i],a=H[r.id];if(a&&a.length&&!(r.dls&&r.dls.length))r.dls=a;}}catch(e){}})();
