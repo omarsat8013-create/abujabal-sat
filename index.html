@@ -819,6 +819,7 @@ function catCard(r,opt){
       (r.dls?ajsDlList(r,false,function(d,i){ return '<button type="button" class="btn btn-primary" data-catdl="'+esc(r.id)+'" data-i="'+i+'">⬇ '+esc(String(d.name).slice(0,40))+' ('+esc(catSize(d.size))+')</button>'; }):'')+
       (open?'<a class="btn '+(r.dl?'btn-sec':'btn-primary')+'" href="'+esc(open)+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>':'<span class="badge">مفيش لينك</span>')+
       (page?'<a class="btn btn-sec" href="'+esc(page)+'" target="_blank" rel="noopener noreferrer">صفحة المصدر</a>':'')+
+      (r.drive?'<a class="btn btn-sec" href="'+esc(r.drive)+'" target="_blank" rel="noopener noreferrer">نسخة احتياطية (درايف)</a>':'')+
     '</div></div>';
 }
 function viewFiles(){
@@ -1102,8 +1103,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.54';
-const APP_BUILD='v130 · 9/12/2026';
+const APP_VER='3.7.55';
+const APP_BUILD='v131 · 9/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3705,7 +3706,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v130';
+var AJS_BUILD='v131';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3979,7 +3980,7 @@ $('#view').addEventListener('click',e=>{
 </script>
 <script src="protect.js?v=7"></script>
 <script src="ui84.js?v=9"></script>
-<script src="catalog.js?v=23"></script>
+<script src="catalog.js?v=24"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=4"></script>
 <script src="sections.js?v=2"></script>
