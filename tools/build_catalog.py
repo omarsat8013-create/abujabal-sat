@@ -18,7 +18,7 @@ import sys
 # هاش الملف الأصلي زي ما هو.
 KEEP = ("id", "models", "brand", "chip", "family", "kind", "format", "size",
         "sha256", "level", "link", "source", "source_page", "open_url", "fetched_at",
-        "dl", "dl_name", "dl_sha256", "dl_size", "posted", "files", "file_count", "dls", "warn")
+        "dl", "dl_name", "dl_sha256", "dl_size", "posted", "files", "file_count", "dls", "warn", "flash")
 
 DL_KEYS = ("dl", "dl_name", "dl_sha256", "dl_size")
 
