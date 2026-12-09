@@ -1,8 +1,8 @@
 /* ابوجبل سات - service worker v39
    القاعدة: صفحة HTML عمرها ما تيجي من الكاش لو النت شغال.
    كاش بس للملفات الثابتة وللعرض وقت انقطاع النت. */
-const CACHE='abujabal-sat-v134';
-const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=27','rx.js?v=32','compass.js?v=2','cpu.js?v=2','faults.js?v=2','remotes-omar.js?v=4','ui84.css?v=15','ui84.js?v=9','protect.js?v=7','fonts/p400.woff2','fonts/p600.woff2','fonts/p700.woff2','fonts/l400.woff2','fonts/l600.woff2','fonts/l700.woff2','remotes.js?v=6','sections.js?v=2','catalog-hosted.js?v=3','dl/remotes/timer.webp','dl/remotes/r_t888.webp','dl/remotes/r_camex7700.webp','dl/remotes/r_qmax999.webp','dl/remotes/r_astra.webp','dl/remotes/r_toshiba.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
+const CACHE='abujabal-sat-v135';
+const ASSETS=['./','index.html','manifest.webmanifest','version.json','version.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','hero.jpg','lab.js?v=25','chans.js?v=21','catalog.js?v=28','rx.js?v=32','compass.js?v=2','cpu.js?v=2','faults.js?v=2','remotes-omar.js?v=4','ui84.css?v=15','ui84.js?v=9','protect.js?v=7','fonts/p400.woff2','fonts/p600.woff2','fonts/p700.woff2','fonts/l400.woff2','fonts/l600.woff2','fonts/l700.woff2','remotes.js?v=6','sections.js?v=2','catalog-hosted.js?v=3','dl/remotes/timer.webp','dl/remotes/r_t888.webp','dl/remotes/r_camex7700.webp','dl/remotes/r_qmax999.webp','dl/remotes/r_astra.webp','dl/remotes/r_toshiba.webp','dl/remotes/tv.webp','satdb.json','vendor/sql-wasm.js?v=1','vendor/sql-wasm.wasm?v=1'];
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
