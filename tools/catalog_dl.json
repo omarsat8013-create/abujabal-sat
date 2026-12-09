@@ -102,6 +102,42 @@
    "dl_name": "Senator 777 S1.bin",
    "dl_sha256": "deeccc6026ffb0a73b5d5c67a33b44dee258faa9fd784154191d2bee0cebc22c",
    "dl_size": 3743744
+  },
+  "8c9c15ac8d9418ae": {
+   "dl": "dl/sw/mahmoud-ali-1506tv-d352ff.bin",
+   "dl_name": "محمود علي 1506TV — D352FF (512M / 4M).bin",
+   "dl_sha256": "402c6b6eca54925f51e4345e42693647b3888f447b63e6d6eeadc8ef0d61c705",
+   "dl_size": 3821568
+  },
+  "6e57a75939cb09b6": {
+   "dl": "dl/sw/mahmoud-ali-1506tv-f452ff.bin",
+   "dl_name": "محمود علي 1506TV — F452FF.bin",
+   "dl_sha256": "26fee01f696aec68d929eadbaad946f7c209a8880914d23425cf2b88808bb465",
+   "dl_size": 3821568
+  },
+  "f8383b9313cb3d46": {
+   "dl": "dl/sw/mahmoud-ali-1506tv-1352ff.bin",
+   "dl_name": "محمود علي 1506TV — 1352FF.bin",
+   "dl_sha256": "103ce11b2678490e4212a879b003575f5b31aadf9bcd975f8cd604a13fa053fb",
+   "dl_size": 3821568
+  },
+  "d17f18c955f49e1d": {
+   "dl": "dl/sw/mahmoud-ali-1506hv-d352ff.bin",
+   "dl_name": "محمود علي 1506HV — D352FF (512M / 4M).bin",
+   "dl_sha256": "402c6b6eca54925f51e4345e42693647b3888f447b63e6d6eeadc8ef0d61c705",
+   "dl_size": 3821568
+  },
+  "b18b983d3c465c55": {
+   "dl": "dl/sw/mahmoud-ali-1506hv-f452ff.bin",
+   "dl_name": "محمود علي 1506HV — F452FF (512M / 4M).bin",
+   "dl_sha256": "26fee01f696aec68d929eadbaad946f7c209a8880914d23425cf2b88808bb465",
+   "dl_size": 3821568
+  },
+  "e8d73d704cee3c38": {
+   "dl": "dl/sw/mahmoud-ali-1506hv-1352ff.bin",
+   "dl_name": "محمود علي 1506HV — 1352FF (512M / 4M).bin",
+   "dl_sha256": "103ce11b2678490e4212a879b003575f5b31aadf9bcd975f8cd604a13fa053fb",
+   "dl_size": 3821568
   }
  }
 }

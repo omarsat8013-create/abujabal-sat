@@ -812,6 +812,7 @@ function catCard(r,opt){
     '<div class="does">'+bits.filter(Boolean).map(esc).join(' · ')+'</div>'+
     '<div class="catrow"><span class="catst '+st[0]+'">'+st[1]+'</span><span class="catsrc">'+esc(src)+'</span></div>'+
     (r.warn?('<div class="catsha" style="color:#b45309;font-weight:600">⚠ '+esc(r.warn)+'</div>'):'')+
+    (r.note?('<div class="catsha">'+esc(r.note)+'</div>'):'')+
     (r.files&&r.files.length?('<div class="catsha" dir="ltr">'+r.files.slice(0,8).map(esc).join(' · ')+(r.file_count>8?(' +'+(r.file_count-8)):'')+'</div>'):'')+
     (sha?('<div class="catsha" dir="ltr">sha256 '+esc(sha)+'…</div>'):'')+
     '<div class="updbtns" style="margin-top:10px">'+
@@ -1103,8 +1104,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.56';
-const APP_BUILD='v132 · 9/12/2026';
+const APP_VER='3.7.57';
+const APP_BUILD='v133 · 9/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3706,7 +3707,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v132';
+var AJS_BUILD='v133';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3980,7 +3981,7 @@ $('#view').addEventListener('click',e=>{
 </script>
 <script src="protect.js?v=7"></script>
 <script src="ui84.js?v=9"></script>
-<script src="catalog.js?v=25"></script>
+<script src="catalog.js?v=26"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=4"></script>
 <script src="sections.js?v=2"></script>
