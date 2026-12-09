@@ -1,4 +1,11 @@
 {
  "note": "روابط أرشيف الإنترنت عبر /cors/ (بتسمح بـCORS للتحقق من البصمة)",
- "files": {}
+ "files": {
+  "e5b6f9fe7bf6f10c": {
+   "dl": "dl/sw/offline-ku.rar",
+   "dl_name": "احدث سوفتات كسر الشبكات Offline Ku.rar",
+   "dl_sha256": "e5b6f9fe7bf6f10cba23ab7d1482bc78d3613d39ea3e2f84dbb3031b902faf09",
+   "dl_size": 98633699
+  }
+ }
 }
