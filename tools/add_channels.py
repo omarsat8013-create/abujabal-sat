@@ -23,7 +23,9 @@ for t in atts:
     sec = sp.get(t['tid'])
     if not sec: continue
     title = clean(t['title'])
-    if REQ.search(title) or ('قنوات' not in title and not any(re.search(r'(AR|EN)\s*(Muslim|Christian)', x['name'], re.I) for x in t['atts'])): continue
+    _pack = bool(re.search(r'(AR|EN|عرب[ىي]|انجل[يى]ز[ىي]|[إا]سلام|مسيح)\s*[\.\-]?\s*(Muslim|Christian|مسلم|مسيح[ىي])',
+                          ' '.join(x['name'] for x in t['atts']), re.I))
+    if REQ.search(title) or not (('قنوات' in title) or ('ملفات' in title) or _pack): continue
     fs = [x for x in t['atts'] if os.path.splitext(x['name'])[1].lower() in EXT and not SKIP.search(x['name'])]
     if not fs: continue
     d = max(x['d'] for x in fs)
