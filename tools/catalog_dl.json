@@ -6,6 +6,102 @@
    "dl_name": "احدث سوفتات كسر الشبكات Offline Ku.rar",
    "dl_sha256": "e5b6f9fe7bf6f10cba23ab7d1482bc78d3613d39ea3e2f84dbb3031b902faf09",
    "dl_size": 98633699
+  },
+  "3a4947afc7f6bf91": {
+   "dl": "dl/sw/senator-9900-combo-67644.bin",
+   "dl_name": "Senator 9900 Combo (داخلي) — 67644 rls6.bin",
+   "dl_sha256": "3a4947afc7f6bf91e2d5f91ee23488a7e315bdb0a12285a89d05f5a8fdceca3c",
+   "dl_size": 7413760
+  },
+  "71a627c8f328f3b0": {
+   "dl": "dl/sw/senator-9000-plus-67642.bin",
+   "dl_name": "Senator 9000 Plus (داخلي كومبو) — 67642 rls6.bin",
+   "dl_sha256": "71a627c8f328f3b006a5ac9a0c58f9c3fb00964dc8e5f020ea08622afdb9750e",
+   "dl_size": 7434240
+  },
+  "04ed70aea9a7a255": {
+   "dl": "dl/sw/senator-9000-wifi-67642.bin",
+   "dl_name": "Senator 9000 WiFi (كومبو) — 67642 rls6.bin",
+   "dl_sha256": "04ed70aea9a7a2551c82f1fc522206a22cf9a1e2c92a47ac37a6837bf2379bf3",
+   "dl_size": 7434240
+  },
+  "b169ef3abbd81f19": {
+   "dl": "dl/sw/senator-999-bt-67644.bin",
+   "dl_name": "Senator 999 بلوتوث — 67644 rls6.bin",
+   "dl_sha256": "b169ef3abbd81f19fa8ee474baa8a03340854d8ca61c7fe6166cedae971ea452",
+   "dl_size": 7413760
+  },
+  "55ce0070e809375c": {
+   "dl": "dl/sw/senator-9900-magic-67648.bin",
+   "dl_name": "Senator 9900 Magic (LCD 5G) — 67648 rls6.bin",
+   "dl_sha256": "55ce0070e809375ce00be700dda58af0b0806115ef2cb5c8cb2c3e2a1955e922",
+   "dl_size": 9510912
+  },
+  "7e46348a61c4bdff": {
+   "dl": "dl/sw/senator-999-bt-int-67648.bin",
+   "dl_name": "Senator 999 بلوتوث داخلي (شعار Senator) — 67648 rls6.bin",
+   "dl_sha256": "7e46348a61c4bdffbdd7750e9de5bc1e7f3633d904687b86558c6cfd56206acb",
+   "dl_size": 7413760
+  },
+  "a86275cf68c47914": {
+   "dl": "dl/sw/nova-premier-2517d-67053.bin",
+   "dl_name": "NOVA Premier 2517D 5G (bigbox) — 67053 rls6.bin",
+   "dl_sha256": "a86275cf68c47914dabbb156eb0fc0aa427b6d1c899b77420f6a1ae2cfa2ef34",
+   "dl_size": 9510912
+  },
+  "85eeefb1d3845b54": {
+   "dl": "dl/sw/senator-666-2507l.bin",
+   "dl_name": "Senator 666.bin",
+   "dl_sha256": "85eeefb1d3845b548485d029a43fe775aa3ce6c114d977d0ad28d1ae29f13d70",
+   "dl_size": 7413760
+  },
+  "f932fdf8a14c8d4c": {
+   "dl": "dl/sw/senator-888-1506hv.bin",
+   "dl_name": "Senator 888.bin",
+   "dl_sha256": "f932fdf8a14c8d4c46987db15d6ab1be0e9b6364ecdfa0b278fc0a7869222a38",
+   "dl_size": 3743744
+  },
+  "552859f65de936c5": {
+   "dl": "dl/sw/senator-888-1506tv.bin",
+   "dl_name": "Senator 888.bin",
+   "dl_sha256": "552859f65de936c5bcb108962a64e89becc5fb522bfd514d0b8a02846759cd23",
+   "dl_size": 3743744
+  },
+  "131bc0645b59491d": {
+   "dl": "dl/sw/senator-9900-tambo.bin",
+   "dl_name": "Senator 9900 Tambo (داخلي).bin",
+   "dl_sha256": "131bc0645b59491dc8c30c86b0def4ce38857ac863381f2ebfdcb3bebc4dab8f",
+   "dl_size": 9510912
+  },
+  "a72861f13b89aeea": {
+   "dl": "dl/sw/senator-555-1506tv.bin",
+   "dl_name": "Senator 555 بلوتوث.bin",
+   "dl_sha256": "a72861f13b89aeea8fc595d3116812b20fc3eccf9ac0b89133129690e8681f00",
+   "dl_size": 3743744
+  },
+  "33e275bf766da67b": {
+   "dl": "dl/sw/senator-555-1506hv.bin",
+   "dl_name": "Senator 555 بلوتوث.bin",
+   "dl_sha256": "33e275bf766da67b4a7a807af9ee5828026946d5615aa48d5064b81bf7b13301",
+   "dl_size": 3743744
+  },
+  "f52d231076ae4ac5": {
+   "dl": "dl/sw/senator-666-pro-1506hv.bin",
+   "dl_name": "Senator 666 Pro.bin",
+   "dl_sha256": "f52d231076ae4ac5ff386337ce49ff74cf6494396d9e3b91e039e46456906c20",
+   "dl_size": 3743744
+  },
+  "17dc27e7873dfc8f": {
+   "dl": "dl/sw/senator-777s1-1506tv.bin",
+   "dl_name": "Senator 777 S1.bin",
+   "dl_sha256": "17dc27e7873dfc8fe3289a04b5f061eccc1eb56a89c4bcf71105126dfca1409a",
+   "dl_size": 3743744
+  },
+  "deeccc6026ffb0a7": {
+   "dl": "dl/sw/senator-777s1-1506hv.bin",
+   "dl_name": "Senator 777 S1.bin",
+   "dl_sha256": "deeccc6026ffb0a73b5d5c67a33b44dee258faa9fd784154191d2bee0cebc22c",
+   "dl_size": 3743744
   }
  }
 }
