@@ -821,7 +821,31 @@ function catCard(r,opt){
       (open?'<a class="btn '+(r.dl?'btn-sec':'btn-primary')+'" href="'+esc(open)+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>':'<span class="badge">مفيش لينك</span>')+
       (page?'<a class="btn btn-sec" href="'+esc(page)+'" target="_blank" rel="noopener noreferrer">صفحة المصدر</a>':'')+
       (r.drive?'<a class="btn btn-sec" href="'+esc(r.drive)+'" target="_blank" rel="noopener noreferrer">نسخة احتياطية (درايف)</a>':'')+
-    '</div></div>';
+      (/[.]zip$/i.test(String(r.dl||''))?'<button type="button" class="btn btn-sec" data-catzip="'+esc(r.id)+'">🗂 افتح الأرشيف جوه البرنامج</button>':'')+
+    '</div>'+catContents(r)+'</div>';
+}
+/* محتويات أرشيف: السجل بيوصّف اللي جواه (اسم/حجم/سجل كل ملف) عشان الفني يختار الملف من غير ما ينزّل الأرشيف كله */
+function catContents(r){
+  const c=(r&&Array.isArray(r.contents))?r.contents:[]; if(!c.length) return '';
+  const by={}; catAll().forEach(function(x){ by[x.id]=x; });
+  let h='<details class="zipcont" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--teal)">محتويات الأرشيف ('+c.length+' ملف) — اضغط تشوف الملفات اللي جواه</summary>'+
+    '<div class="binlist" style="margin-top:8px">';
+  c.forEach(function(it){
+    const rec=it.rec?by[it.rec]:null;
+    const model=rec?catClean((rec.models||[])[0]):'';
+    const fn=String(it.n||'');
+    const nm=model||fn||'ملف';
+    h+='<div class="binfile" style="display:flex;gap:8px;align-items:center;cursor:default">'+
+      '<div style="flex:1;min-width:0;text-align:start">'+
+        '<div class="bn" style="white-space:normal;word-break:break-word">'+esc(nm)+'</div>'+
+        (model&&fn?('<div dir="ltr" style="font-size:11px;opacity:.62;word-break:break-all;text-align:start">'+esc(fn)+'</div>'):'')+
+      '</div>'+
+      '<span class="bs" style="flex-shrink:0">'+catSize(it.s)+'</span>'+
+      (rec?'<button type="button" class="btn btn-primary sm" data-catdl="'+esc(rec.id)+'">⬇ حمّل</button>':'<span class="badge">ملاحظة</span>')+
+      '</div>';
+  });
+  h+='</div><div class="caption">كل ملف جوه الأرشيف ليه سجله لوحده بتحميل مباشر — مش لازم تنزّل الأرشيف كله عشان توصل لسوفت واحد.</div></details>';
+  return h;
 }
 function viewFiles(){
   const all=catAll();
@@ -970,6 +994,12 @@ function bindFiles(){
     document.addEventListener('click',function(e){
       var dbtn=e.target&&e.target.closest?e.target.closest('[data-catdl]'):null;
       if(dbtn){ catDownload(dbtn.getAttribute('data-catdl'),dbtn.getAttribute('data-i')); return; }
+      var zbtn=e.target&&e.target.closest?e.target.closest('[data-catzip]'):null;
+      if(zbtn){
+        var zr=catById(zbtn.getAttribute('data-catzip'));
+        if(zr&&zr.dl){ bin=null; go('/bin'); setTimeout(function(){ zipOpenHosted(zr.dl); },80); }
+        return;
+      }
       var b=e.target&&e.target.closest?e.target.closest('#catFam [data-catfam]'):null;
       if(!b) return;
       catFam=b.getAttribute('data-catfam'); catLimit=30;
@@ -1104,8 +1134,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.70';
-const APP_BUILD='v146 · 11/12/2026';
+const APP_VER='3.7.71';
+const APP_BUILD='v147 · 11/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3074,9 +3104,9 @@ function binPicker(){
   });
   h+='<div class="caption">الملفات دي نفس اللي في قسم التحديثات، بس مفتوحة جاهزة للتعديل من غير ما تنزّلها الأول.</div></div>';
   h+='<div class="card"><h2>افتح أرشيف مضغوط<span class="sub">ZIP بيتفك جوه البرنامج وبتختار الملف اللي جواه</span></h2>'+
-    '<label class="drop"><input type="file" id="zipPickFile" class="hidden-input" accept=".zip,application/zip,application/x-zip-compressed" aria-label="اختار ملف ZIP">'+
-    '<span class="t">اختار ملف .zip</span><span class="s">هيتفك في الذاكرة، وتختار الملف اللي تفتحه</span></label>'+
-    '<div class="caption">RAR و7z مش مدعومين للفك جوه البرنامج — بيحتاجوا فك من تطبيق ملفات.</div></div>';
+    '<label class="drop"><input type="file" id="zipPickFile" class="hidden-input" accept=".zip,.jar,.apk,.docx,.xlsx,.pptx,application/zip,application/x-zip-compressed" aria-label="اختار ملف ZIP">'+
+    '<span class="t">اختار ملف .zip</span><span class="s">بيقرا فهرس الأرشيف الأول وبعدها بيفك الملف اللي تختاره — الأرشيف الكبير (٩٠ م.ب وأكتر) بيفتح من غير ما البرنامج يعلّق</span></label>'+
+    '<div class="caption">القراءة على أجزاء: البرنامج مش بيحمّل الأرشيف كله في الذاكرة. RAR و7z لسه مش بيتفكوا جوه البرنامج — بيحتاجوا فك من تطبيق ملفات.</div></div>';
   h+='<div class="card" id="binDiag"><h2>تشخيص سريع<span class="sub">لو حاجة مش شغالة عندك، ابعت صورة الكارت ده</span></h2>'+
     '<div class="binkv">'+
       '<div><span>نسخة البرنامج</span><b dir="ltr">'+esc(APP_VER)+' · '+esc(APP_BUILD)+'</b></div>'+
@@ -3373,99 +3403,285 @@ function binDiag(){
   });
 }
 /* ===== فك ضغط ZIP جوه البرنامج (من غير مكتبات) ===== */
-let zipState=null;
-function zipName(bytes){
+/* ================= فك الضغط جوه البرنامج (ZIP) — قراءة على أجزاء =================
+   الأرشيف الكبير (٩٠+ م.ب) مينفعش يتقرا كله في الذاكرة: الصفحة بتعلّق والموبايل بيقفل.
+   الطريقة: بنقرا آخر ٧٠ ك.ب بس (فهرس الأرشيف / Central Directory)، وبعدين بنقرا الملف
+   اللي المستخدم اختاره لوحده. ملفات النت بتتقرا بطلبات Range (أجزاء)، ولو السيرفر مش
+   بيدعمها بننزّلها مرة واحدة كـBlob وبعدها بنقرا منها براحتنا. كله أوفلاين — مفيش أي مكتبة من CDN. */
+let zipState=null; /* {name,src,entries,size,q,busy,pct,msg,err} */
+
+function zipU64(dv,off){ return dv.getUint32(off+4,true)*4294967296 + dv.getUint32(off,true); }
+function zipDecodeName(bytes,utf8Flag){
+  if(utf8Flag){ try{ return new TextDecoder('utf-8').decode(bytes); }catch(e){} }
   try{ return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }catch(e){}
-  try{ return new TextDecoder('utf-8').decode(bytes); }catch(e){}
-  let out='';
-  for(let i=0;i<bytes.length;i++) out+=String.fromCharCode(bytes[i]);
-  return out;
+  try{ return new TextDecoder('windows-1256').decode(bytes); }catch(e){}
+  try{ return new TextDecoder('ibm437').decode(bytes); }catch(e){}
+  var s='',i; for(i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return s;
 }
-function zipParse(ab){
-  const b=new Uint8Array(ab), dv=new DataView(ab);
-  let eocd=-1;
-  for(let i=b.length-22;i>=Math.max(0,b.length-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
-  if(eocd<0) throw new Error('الملف مش أرشيف ZIP صالح');
-  const n=dv.getUint16(eocd+10,true);
-  let off=dv.getUint32(eocd+16,true);
-  const list=[];
-  for(let k=0;k<n;k++){
-    if(off+46>b.length || dv.getUint32(off,true)!==0x02014b50) break;
-    const method=dv.getUint16(off+10,true);
-    const csize=dv.getUint32(off+20,true);
-    const usize=dv.getUint32(off+24,true);
-    const nlen=dv.getUint16(off+28,true);
-    const elen=dv.getUint16(off+30,true);
-    const clen=dv.getUint16(off+32,true);
-    const lho=dv.getUint32(off+42,true);
-    list.push({name:zipName(b.subarray(off+46,off+46+nlen)),method,csize,usize,lho});
-    off+=46+nlen+elen+clen;
-  }
-  return list;
+/* مصدر بايتات: ملف/Blob من الجهاز — القراءة بمقاطع من غير ما الملف كله يدخل الذاكرة */
+function zipSourceBlob(blob){
+  return Promise.resolve({kind:'blob',size:blob.size,read:function(a,b){ return blob.slice(a,b).arrayBuffer(); }});
 }
-async function zipEntryBytes(ab,e){
-  const b=new Uint8Array(ab), dv=new DataView(ab), o=e.lho;
-  if(o+30>b.length || dv.getUint32(o,true)!==0x04034b50) throw new Error('رأس الملف جوه الأرشيف تالف');
-  const nlen=dv.getUint16(o+26,true), elen=dv.getUint16(o+28,true);
-  const start=o+30+nlen+elen;
-  const raw=b.subarray(start,start+e.csize);
-  if(e.method===0) return raw.slice();
-  if(e.method!==8) throw new Error('نوع ضغط مش مدعوم ('+e.method+')');
-  if(typeof DecompressionStream==='undefined') throw new Error('الجهاز ده مش بيدعم فك الضغط جوه البرنامج — فك الضغط من تطبيق الملفات');
-  const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  const buf=await new Response(st).arrayBuffer();
-  return new Uint8Array(buf);
+/* مصدر بايتات من النت: طلب Range لكل جزء، ولو مش مدعوم تنزيل كامل مرة واحدة */
+function zipSourceUrl(url,onProg){
+  return fetch(url,{headers:{Range:'bytes=0-0'},cache:'no-store'}).then(function(r){
+    if(r.status===206){
+      var cr=r.headers.get('content-range')||'', m=/\/(\d+)\s*$/.exec(cr);
+      var size=m?parseInt(m[1],10):0;
+      try{ r.arrayBuffer(); }catch(e){}
+      if(!size) throw new Error('مش قادر أعرف حجم الأرشيف من السيرفر');
+      return {kind:'url',url:url,size:size,read:function(a,b){
+        return fetch(url,{headers:{Range:'bytes='+a+'-'+(b-1)},cache:'no-store'}).then(function(rr){
+          if(rr.status!==206) throw new Error('السيرفر رد قراءة ناقصة');
+          return rr.arrayBuffer();
+        });
+      }};
+    }
+    /* السيرفر مش بيدعم الأجزاء: تنزيل واحد كامل (مع نسبة تقدم) وبعدها قراءة محلية */
+    return fetch(url,{cache:'no-store'}).then(function(r2){
+      if(!r2.ok) throw new Error('HTTP '+r2.status);
+      var total=Number(r2.headers.get('content-length'))||0;
+      if(!r2.body||!r2.body.getReader) return r2.blob();
+      var rd=r2.body.getReader(), parts=[], got=0;
+      function pump(){
+        return rd.read().then(function(s){
+          if(s.done) return;
+          parts.push(s.value); got+=s.value.length;
+          if(onProg) onProg(got,total);
+          return pump();
+        });
+      }
+      return pump().then(function(){ return new Blob(parts); });
+    }).then(function(blob){
+      if(onProg) onProg(blob.size,blob.size);
+      return {kind:'blob',size:blob.size,read:function(a,b){ return blob.slice(a,b).arrayBuffer(); }};
+    });
+  });
 }
-function zipOpen(ab,name){ zipState={name:name,ab:ab,entries:zipParse(ab)}; bin=null; render(); }
-function zipOpenHosted(href){
-  toast('بيفتح الأرشيف…');
-  fetch(href).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
-    .then(ab=>zipOpen(ab,String(href).split('/').pop()))
-    .catch(e=>toast('مش قادر أحمّل الأرشيف: '+(e.message||e)));
+/* قراءة فهرس الأرشيف: آخر ٧٠ ك.ب → EOCD → (ZIP64 لو موجود) → Central Directory */
+function zipList(src){
+  var size=src.size;
+  if(!size||size<22) return Promise.reject(new Error('الملف صغير جدًا على إنه أرشيف ZIP'));
+  var tailLen=Math.min(size,70000);
+  return Promise.resolve(src.read(size-tailLen,size)).then(function(buf){
+    var tail=new Uint8Array(buf), dv=new DataView(tail.buffer,tail.byteOffset,tail.byteLength);
+    var eocd=-1,i;
+    for(i=tail.length-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+    if(eocd<0) throw new Error('الملف مش أرشيف ZIP صالح (مفيش فهرس في آخره)');
+    var n=dv.getUint16(eocd+10,true), cdSize=dv.getUint32(eocd+12,true), cdOff=dv.getUint32(eocd+16,true);
+    if(n===0xFFFF||cdSize===0xFFFFFFFF||cdOff===0xFFFFFFFF){
+      var loc=eocd-20;
+      if(loc>=0&&dv.getUint32(loc,true)===0x07064b50){
+        var z64off=zipU64(dv,loc+8);
+        return Promise.resolve(src.read(z64off,z64off+56)).then(function(b2){
+          var z=new Uint8Array(b2), d2=new DataView(z.buffer,z.byteOffset,z.byteLength);
+          if(d2.getUint32(0,true)!==0x06064b50) throw new Error('فهرس ZIP64 تالف');
+          return {n:zipU64(d2,32),cdSize:zipU64(d2,40),cdOff:zipU64(d2,48)};
+        });
+      }
+      throw new Error('فهرس ZIP64 مش موجود — الأرشيف ده مش مقروء');
+    }
+    return {n:n,cdSize:cdSize,cdOff:cdOff};
+  }).then(function(h){
+    if(h.cdSize>33554432) throw new Error('فهرس الأرشيف كبير بشكل غير معتاد');
+    return Promise.resolve(src.read(h.cdOff,h.cdOff+h.cdSize)).then(function(buf){
+      var b=new Uint8Array(buf), dv=new DataView(b.buffer,b.byteOffset,b.byteLength), off=0, out=[], k;
+      for(k=0;k<h.n;k++){
+        if(off+46>b.length||dv.getUint32(off,true)!==0x02014b50) break;
+        var flag=dv.getUint16(off+8,true), method=dv.getUint16(off+10,true);
+        var csize=dv.getUint32(off+20,true), usize=dv.getUint32(off+24,true);
+        var nlen=dv.getUint16(off+28,true), elen=dv.getUint16(off+30,true), clen=dv.getUint16(off+32,true);
+        var lho=dv.getUint32(off+42,true);
+        var nameBytes=b.subarray(off+46,off+46+nlen);
+        /* الحقول الإضافية: ZIP64 بيحط المقاسات الحقيقية هنا */
+        var ex=off+46+nlen, exEnd=ex+elen;
+        while(ex+4<=exEnd){
+          var eid=dv.getUint16(ex,true), esz=dv.getUint16(ex+2,true), p=ex+4;
+          if(eid===0x0001){
+            if(usize===0xFFFFFFFF&&p+8<=exEnd){ usize=zipU64(dv,p); p+=8; }
+            if(csize===0xFFFFFFFF&&p+8<=exEnd){ csize=zipU64(dv,p); p+=8; }
+            if(lho===0xFFFFFFFF&&p+8<=exEnd){ lho=zipU64(dv,p); p+=8; }
+          }
+          ex+=4+esz;
+        }
+        out.push({name:zipDecodeName(nameBytes,!!(flag&0x800)),method:method,csize:csize,usize:usize,lho:lho});
+        off+=46+nlen+elen+clen;
+      }
+      return out;
+    });
+  });
 }
-function zipOpenLocal(file){
-  const rd=new FileReader();
-  rd.onload=()=>{ try{ zipOpen(rd.result,file.name); }catch(e){ toast('الملف مش أرشيف ZIP صالح'); } };
-  rd.onerror=()=>toast('مش قادر أقرأ الملف');
-  rd.readAsArrayBuffer(file);
+/* قراءة مقطع من الأرشيف كـstream — عشان نمرّر البايتات للمفكك من غير ما نجمعها في الذاكرة */
+function zipRangeStream(src,start,len,onProg){
+  var pos=0, CH=1<<20;
+  return new ReadableStream({
+    pull:function(ctrl){
+      if(pos>=len){ ctrl.close(); return; }
+      var n=Math.min(CH,len-pos), at=start+pos;
+      return Promise.resolve(src.read(at,at+n)).then(function(buf){
+        var u=new Uint8Array(buf);
+        if(!u.length){ ctrl.error(new Error('القراءة اتقطعت قبل آخر الملف')); return; }
+        pos+=u.length; if(onProg) onProg(pos,len);
+        ctrl.enqueue(u);
+      }).catch(function(e){ try{ ctrl.error(e); }catch(x){} });
+    }
+  });
+}
+function zipLoadFflate(){
+  if(self.fflate) return Promise.resolve(self.fflate);
+  return new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src='vendor/fflate.js?v=1';
+    s.onload=function(){ self.fflate?res(self.fflate):rej(new Error('مكتبة فك الضغط مش موجودة')); };
+    s.onerror=function(){ rej(new Error('مش قادر أحمّل مكتبة فك الضغط')); };
+    document.head.appendChild(s);
+  });
+}
+/* فك ملف واحد جوه الأرشيف → Blob (من غير ما الأرشيف كله يدخل الذاكرة) */
+function zipEntryBlob(src,e,onProg){
+  return Promise.resolve(src.read(e.lho,e.lho+30)).then(function(buf){
+    var lh=new Uint8Array(buf), dv=new DataView(lh.buffer,lh.byteOffset,lh.byteLength);
+    if(lh.length<30||dv.getUint32(0,true)!==0x04034b50) throw new Error('رأس الملف جوه الأرشيف تالف');
+    var nlen=dv.getUint16(26,true), elen=dv.getUint16(28,true);
+    var start=e.lho+30+nlen+elen;
+    if(e.method===0) return new Response(zipRangeStream(src,start,e.csize,onProg)).blob();
+    if(e.method!==8) throw new Error('نوع الضغط ده ('+e.method+') مش مدعوم — فك الأرشيف من تطبيق ملفات');
+    if(typeof DecompressionStream!=='undefined'){
+      try{
+        var st=zipRangeStream(src,start,e.csize,onProg).pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Response(st).blob();
+      }catch(err){ /* نكمل على المكتبة المدمجة */ }
+    }
+    return new Response(zipRangeStream(src,start,e.csize,onProg)).arrayBuffer().then(function(raw){
+      return zipLoadFflate().then(function(F){
+        var opts=e.usize>0?{out:new Uint8Array(e.usize)}:undefined;
+        var out=F.inflateSync(new Uint8Array(raw),opts);
+        return new Blob([out]);
+      });
+    });
+  });
+}
+function zipOpenSource(srcArg,name){
+  zipState={name:name||'archive.zip',src:null,entries:[],size:0,q:'',busy:1,pct:0,msg:'بيقرا فهرس الأرشيف…',err:''};
+  bin=null; render();
+  var p=(typeof srcArg==='string')?zipSourceUrl(srcArg,function(got,total){
+    if(!zipState) return;
+    zipState.msg='بينزّل الأرشيف: '+fmtSize(got)+(total?(' من '+fmtSize(total)):'');
+    zipProg(total?Math.round(got*100/total):0);
+  }):zipSourceBlob(srcArg);
+  return p.then(function(src){
+    if(!zipState) return;
+    zipState.src=src; zipState.size=src.size; zipState.msg='بيقرا فهرس الأرشيف…'; zipProg(0);
+    return zipList(src).then(function(list){
+      if(!zipState) return;
+      zipState.entries=list; zipState.busy=0; zipState.msg='';
+      render();
+      if(!list.length) toast('الأرشيف فاضي');
+    });
+  }).catch(function(e){
+    if(!zipState) return;
+    zipState.busy=0; zipState.err=(e&&e.message)||String(e); render();
+  });
+}
+function zipOpenLocal(file){ return zipOpenSource(file,file.name); }
+function zipOpenHosted(href){ return zipOpenSource(String(href),String(href).split('/').pop()); }
+/* شريط تقدم مباشر على الصفحة (من غير إعادة رسم كاملة) */
+function zipProg(pct){
+  var b=document.getElementById('zipFill');
+  if(b) b.style.width=Math.max(0,Math.min(100,Number(pct)||0))+'%';
+  var t=document.getElementById('zipMsg');
+  if(t&&zipState) t.textContent=zipState.msg||'';
+}
+function zipFiles(){ return zipState?(zipState.entries||[]).filter(function(e){ return !/\/$/.test(e.name); }):[]; }
+function zipFiltered(){
+  var q=String(zipState&&zipState.q||'').trim().toLowerCase();
+  var list=zipFiles();
+  if(!q) return list;
+  var w=q.split(/\s+/).filter(Boolean);
+  return list.filter(function(e){
+    var hay=String(e.name).toLowerCase();
+    return w.every(function(x){ return hay.indexOf(x)>=0; });
+  });
 }
 function zipView(){
-  const z=zipState;
-  const files=z.entries.filter(e=>!/\/$/.test(e.name));
-  let h='<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
-    '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">'+files.length+' ملف جوه الأرشيف — اضغط أي ملف يفتح في المحرر</div></div></div>';
-  h+='<div class="callout note"><b>فك الضغط بيحصل جوه البرنامج</b>مفيش حاجة بتتحفظ على جهازك: البرنامج بيفك الملف اللي تختاره في الذاكرة ويفتحه في المحرر على طول.</div>';
-  h+='<div class="card"><h2>ملفات الأرشيف</h2><div class="binlist">';
-  files.forEach((e,i)=>{
-    h+='<button type="button" class="binfile" data-zip="'+i+'"><span class="bn">'+esc(e.name)+'</span><span class="bs">'+fmtSize(e.usize||e.csize)+'</span></button>';
+  var z=zipState;
+  if(z.busy){
+    return '<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
+      '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">'+esc(z.msg||'بيقرا الأرشيف…')+'</div></div></div>'+
+      '<div class="card"><h2>بيفتح الأرشيف<span class="sub">قراءة على أجزاء — الأرشيف الكبير مش بيتحمّل كله في الذاكرة</span></h2>'+
+      '<div class="dlbar"><i id="zipFill" style="width:0%"></i></div>'+
+      '<div class="catsha" id="zipMsg">'+esc(z.msg||'')+'</div></div>';
+  }
+  if(z.err){
+    return '<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
+      '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">مقدرناش نقرا الأرشيف</div></div></div>'+
+      '<div class="card"><div class="callout danger"><b>مش أرشيف ZIP مقروء</b>'+esc(z.err)+'</div>'+
+      '<div class="caption">لو الملف RAR أو 7z، البرنامج مش بيفكهم جوه نفسه. فكهم من تطبيق ملفات على الموبايل أو من الكمبيوتر، وبعدها افتح الملف اللي جواه من محرر الباينري.</div></div>';
+  }
+  var all=zipFiles(), list=zipFiltered();
+  var h='<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
+    '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">'+all.length+' ملف جوه الأرشيف · '+fmtSize(z.size)+' — اضغط الملف يفتح في المحرر</div></div></div>';
+  h+='<div class="callout note"><b>فك الضغط بيحصل جوه البرنامج</b>الأرشيف بيتقرا على أجزاء: البرنامج بيقرا فهرس الأرشيف بس، وبيفك الملف اللي تختاره في الذاكرة. مفيش أي حاجة بتطلع من جهازك ومفيش نت مطلوب بعد ما الأرشيف يبقى على جهازك.</div>';
+  h+='<div class="card"><h2>ملفات الأرشيف<span class="sub">'+list.length+' من '+all.length+'</span></h2>'+
+    (all.length>8?('<div class="binsearch"><input type="text" id="zipQ" placeholder="دوّر باسم الملف أو الموديل" value="'+esc(z.q||'')+'" aria-label="بحث في ملفات الأرشيف"></div>'):'')+
+    '<div class="binlist">';
+  if(!list.length) h+='<div class="caption">مفيش ملف مطابق للبحث.</div>';
+  list.forEach(function(e){
+    var i=all.indexOf(e);
+    h+='<div class="binfile" style="display:flex;gap:8px;align-items:center;cursor:default">'+
+      '<button type="button" class="bn" data-zip="'+i+'" style="flex:1;min-width:0;text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer;white-space:normal;word-break:break-word;direction:ltr">'+esc(e.name)+'</button>'+
+      '<span class="bs" style="flex-shrink:0">'+fmtSize(e.usize||e.csize)+'</span>'+
+      '<button type="button" class="btn btn-sec sm" data-zipsave="'+i+'" style="flex-shrink:0" title="نزّل الملف ده" aria-label="نزّل الملف ده">⬇ نزّل</button></div>';
   });
-  h+='</div><div class="caption">ملفات .bin و.db بتفتح في محرر الباينري. ملفات .csv و.json بتفتح في محرر القنوات (استيراد).</div></div>';
+  h+='</div><div class="caption">ملفات .bin و.db بتفتح في محرر الباينري، و.csv و.json في محرر القنوات. زرار ⬇ بينزّل الملف زي ما هو.</div></div>';
   return h;
 }
-async function zipOpenEntry(i){
-  const z=zipState; if(!z) return;
-  const files=z.entries.filter(x=>!/\/$/.test(x.name));
-  const e=files[i];
-  if(!e) return;
-  toast('بيفك الضغط…');
-  try{
-    const bytes=await zipEntryBytes(z.ab,e);
-    const base=String(e.name).split('/').pop();
-    if(/\.(bin|abs|sdx|chl|db)$/i.test(base)){ zipState=null; binOpen(bytes,base); return; }
-    if(/\.(csv|json)$/i.test(base)){
-      zipState=null;
-      try{ openChannelFile(new File([bytes],base)); }catch(err){}
-      go('/editor');
-      return;
-    }
-    if(/\.(txt|md|nfo)$/i.test(base)){
-      let t='';
-      try{ t=new TextDecoder('utf-8').decode(bytes); }catch(err){}
-      openModal('معاينة '+base,'<div class="hexview" dir="auto" style="white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;font-size:13px">'+esc(t.slice(0,4000))+'</div>','تمام',()=>{});
-      return;
-    }
-    toast('الملف ده ('+base.split('.').pop()+') مش من نوع الملفات اللي البرنامج بيفتحها');
-  }catch(err){ toast('مش قادر أفتح الملف: '+(err.message||err)); }
+function zipOpenEntry(i){
+  var z=zipState; if(!z||z.busy) return;
+  var all=zipFiles(), e=all[i]; if(!e) return;
+  var base=String(e.name).split('/').pop();
+  z.busy=1; z.msg='بيفك '+base+'…'; render();
+  zipEntryBlob(z.src,e,function(done,total){ zipProg(total?Math.round(done*100/total):0); }).then(function(blob){
+    return blob.arrayBuffer().then(function(ab){
+      var bytes=new Uint8Array(ab);
+      if(/\.(bin|abs|sdx|chl|db)$/i.test(base)){ zipState=null; binOpen(bytes,base); return; }
+      if(/\.(csv|json)$/i.test(base)){
+        zipState=null;
+        try{ openChannelFile(new File([bytes],base)); }catch(err){}
+        go('/editor');
+        return;
+      }
+      if(/\.(txt|md|nfo|log)$/i.test(base)){
+        var t='';
+        try{ t=new TextDecoder('utf-8').decode(bytes); }catch(err){}
+        zipState.busy=0; zipState.msg=''; render();
+        openModal('معاينة '+base,'<div class="hexview" dir="auto" style="white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;font-size:13px">'+esc(t.slice(0,4000))+'</div>','تمام',function(){});
+        return;
+      }
+      zipState.busy=0; zipState.msg=''; render();
+      openModal('الملف ده مش من نوع ملفات البرنامج',
+        '<div class="callout note"><b>'+esc(base)+'</b>البرنامج بيفتح .bin و.db و.csv و.json. تقدر تنزّله على جهازك وتفتحه بأي برنامج تاني.</div>',
+        'تمام',function(){});
+    });
+  }).catch(function(err){
+    if(!zipState) return;
+    zipState.busy=0; zipState.msg=''; render();
+    toast('مش قادر أفك الملف: '+((err&&err.message)||err));
+  });
+}
+function zipSaveEntry(i){
+  var z=zipState; if(!z||z.busy) return;
+  var all=zipFiles(), e=all[i]; if(!e) return;
+  var base=String(e.name).split('/').pop();
+  z.busy=1; z.msg='بيفك '+base+'…'; render();
+  zipEntryBlob(z.src,e,function(done,total){ zipProg(total?Math.round(done*100/total):0); }).then(function(blob){
+    if(zipState){ zipState.busy=0; zipState.msg=''; render(); }
+    downloadBlob(blob,base);
+    toast('اتنزّل: '+base);
+  }).catch(function(err){
+    if(zipState){ zipState.busy=0; zipState.msg=''; render(); }
+    toast('مش قادر أفك الملف: '+((err&&err.message)||err));
+  });
 }
 function binView(){ if(zipState) return zipView(); return bin?binEditor():binPicker(); }
 function bindBin(){
@@ -3473,7 +3689,10 @@ function bindBin(){
   const zf=$('#zipPickFile');
   if(zf) zf.addEventListener('change',()=>{ if(zf.files&&zf.files[0]) zipOpenLocal(zf.files[0]); zf.value=''; });
   document.querySelectorAll('[data-zip]').forEach(b=>b.addEventListener('click',()=>zipOpenEntry(parseInt(b.dataset.zip,10))));
+  document.querySelectorAll('[data-zipsave]').forEach(b=>b.addEventListener('click',()=>zipSaveEntry(parseInt(b.dataset.zipsave,10))));
   document.querySelectorAll('[data-z]').forEach(b=>b.addEventListener('click',()=>{ zipState=null; render(); }));
+  const zq=$('#zipQ');
+  if(zq) zq.addEventListener('input',()=>{ if(!zipState) return; zipState.q=zq.value; render(); const q2=$('#zipQ'); if(q2){ q2.focus(); try{ q2.setSelectionRange(q2.value.length,q2.value.length); }catch(e){} } });
   const pf=$('#binPickFile');
   if(pf) pf.addEventListener('change',()=>{ if(pf.files&&pf.files[0]) binOpenLocal(pf.files[0]); pf.value=''; });
   document.querySelectorAll('[data-binh]').forEach(b=>b.addEventListener('click',()=>binOpenHosted(b.dataset.binh)));
@@ -3707,7 +3926,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v146';
+var AJS_BUILD='v147';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
