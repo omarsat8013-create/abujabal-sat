@@ -196,7 +196,7 @@ function labDownloadOriginal(){
 function labDownloadReport(){
   if(!LAB.buf) return;
   const lines=[];
-  lines.push('تقرير تعديل — مختبر السوفت | ابوجبل سات');
+  lines.push('تقرير تعديل — مختبر السوفت | فني برو');
   lines.push('التاريخ: '+new Date().toLocaleString('ar-EG'));
   lines.push('الملف: '+LAB.name);
   lines.push('النوع: '+LAB.typeLabel);
@@ -1490,7 +1490,7 @@ function labConvBody(){
   if(canSql){
     let h='<div style="font-size:12px;color:var(--mut);margin-bottom:10px">الملف المفتوح قاعدة قنوات SQLite مفهومة بالكامل — التحويلات المتاحة:</div>'
       +'<div class="btnrow" style="margin-bottom:10px">'
-      +'<button type="button" class="btn btn-primary" id="expJson">تصدير JSON (صيغة ابوجبل سات)</button>'
+      +'<button type="button" class="btn btn-primary" id="expJson">تصدير JSON (صيغة فني برو)</button>'
       +'<button type="button" class="btn btn-primary" id="expCsv">تصدير CSV</button></div>'
       +'<h2 style="font-size:14px;margin:10px 0 6px">استيراد قنوات من JSON / CSV</h2>'
       +'<div style="font-size:12px;color:var(--mut);margin-bottom:8px">كل صف بيتحقق قبل الإدخال: اسم غير فاضي، تردد 3000–15000 MHz، ترميز 1000–45000، استقطاب H أو V. الصف الناقص أو الغلط بيترفض وبيظهر سببه — مفيش تخمين ولا قيم افتراضية. الناتج متحقق منه هيكليًا (فحص سلامة القاعدة)، <b>ومش مُختبر على جهاز حقيقي</b>.</div>'
@@ -1531,7 +1531,7 @@ function labExpJson(){
     const satList=(sats?sats.values:[]).map(v=>({id:'sat'+v[0], name:String(v[1]||''), pos:''}));
     const tpList=(tps?tps.values:[]).map(v=>({id:'tp'+v[0], satId:'sat'+v[1], freq:String(Math.round(v[2]/1000)), sr:String(Math.round(v[3]/1000)), pol:(+v[4]===0?'H':'V'), prov:''}));
     const chList=(srvs?srvs.values:[]).map((v,i)=>({id:'c'+v[0], satId:'sat'+v[6], tpId:'tp'+v[5], no:+v[4]||i+1, name:String(v[1]||''), type:(+v[3]===2?'Radio':'TV'), cat:'', sid:+v[2]||0, pid:0, pmt:0, wide:false, fav:false}));
-    const out={sats:satList, tps:tpList, chs:chList, fileName:'تصدير من '+(LAB.name||'ملف قنوات')+' — ابوجبل سات (متحقق هيكليًا، غير مُختبر على جهاز)', dirty:false};
+    const out={sats:satList, tps:tpList, chs:chList, fileName:'تصدير من '+(LAB.name||'ملف قنوات')+' — فني برو (متحقق هيكليًا، غير مُختبر على جهاز)', dirty:false};
     labDl((LAB.name||'channels')+'.json', JSON.stringify(out,null,1), 'application/json');
     toast('اتصدّر '+chList.length+' قناة');
   }catch(e){ toast('فشل التصدير: '+e.message); }
@@ -1580,7 +1580,7 @@ async function labImportRun(){
     const text=new TextDecoder('utf-8').decode(await f.arrayBuffer());
     if(/\.json$/i.test(f.name)){
       const d=JSON.parse(text);
-      if(!d||!Array.isArray(d.chs)||!Array.isArray(d.tps)){ out.innerHTML='<p style="color:var(--danger)">ملف JSON مش بصيغة ابوجبل سات المعروفة (محتاج chs و tps).</p>'; return; }
+      if(!d||!Array.isArray(d.chs)||!Array.isArray(d.tps)){ out.innerHTML='<p style="color:var(--danger)">ملف JSON مش بصيغة فني برو المعروفة (محتاج chs و tps).</p>'; return; }
       const tpMap={}; d.tps.forEach(t=>{ tpMap[t.id]=t; });
       d.chs.forEach((c,idx)=>{
         const tp=tpMap[c.tpId]||{};

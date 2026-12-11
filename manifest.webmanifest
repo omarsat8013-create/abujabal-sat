@@ -1,7 +1,7 @@
 {
   "id": "/abujabal-sat/",
-  "name": "ابوجبل سات - محرر القنوات الاحترافي",
-  "short_name": "ابوجبل سات",
+  "name": "فني برو - محرر القنوات الاحترافي",
+  "short_name": "فني برو",
   "description": "محرر قنوات احترافي للفني: أقمار وترددات وقنوات، أدوات ترتيب وتعريب، تصدير لكل صيغ الأجهزة، مكتبة سوفتات ومرجع لودرات.",
   "lang": "ar",
   "dir": "rtl",
@@ -21,7 +21,7 @@
   ],
   "screenshots": [
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "narrow", "label": "محرر ملفات القنوات" },
-    { "src": "hero.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "ابوجبل سات" }
+    { "src": "hero.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "فني برو" }
   ],
   "shortcuts": [
     { "name": "محرر ملفات القنوات", "short_name": "المحرر", "url": "./?src=shortcut#/bin", "description": "افتح ملف قنوات وعدّل أسماء القنوات" },
