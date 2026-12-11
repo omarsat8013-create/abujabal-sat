@@ -1133,8 +1133,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.75';
-const APP_BUILD='v151 · 11/12/2026';
+const APP_VER='3.7.76';
+const APP_BUILD='v152 · 11/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -2721,7 +2721,7 @@ function licState(){
 var licDraft='',licMsgTxt='',licMsgOk=false;
 function viewLicense(){
   var st=licState(), dev=(self.AJS_LICENSE&&AJS_LICENSE.devId)?AJS_LICENSE.devId():'—', head;
-  if(st.state==='active') head='<div class="callout note"><b>اشتراكك شغال</b>مفعّل من '+licFmtD(st.from)+' لحد '+licFmtD(st.to)+'، وباقي <b>'+licDays(st.left)+'</b>.</div>';
+  if(st.state==='active') head='<div class="callout note"><b>اشتراكك شغال</b>مفعّل من '+licFmtD(st.from)+' لحد '+licFmtD(st.to)+'، وباقي <b>'+licDays(st.left)+'</b></div>';
   else if(st.state==='open') head='<div class="callout note"><b>اشتراكك شغال</b>مفعّل من '+licFmtD(st.from)+' من غير تاريخ انتهاء.</div>';
   else if(st.state==='expired') head='<div class="callout warn"><b>الاشتراك انتهى</b>انتهى يوم '+licFmtD(st.to)+'. عشان ترجع تشتغل، ابعت رقم جهازك لعمر وهو يبعتلك كود تجديد، والصقه تحت.</div>';
   else head='<div class="callout warn"><b>الجهاز ده لسه مش متفعّل</b>محتاج كود تفعيل. لو معاك كود الصقه تحت، ولو عايز تجربة أسبوع ابعت رقم جهازك لعمر.</div>';
@@ -4140,7 +4140,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v151';
+var AJS_BUILD='v152';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
