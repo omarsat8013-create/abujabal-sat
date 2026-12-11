@@ -1133,8 +1133,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.74';
-const APP_BUILD='v150 · 11/12/2026';
+const APP_VER='3.7.75';
+const APP_BUILD='v151 · 11/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -1149,6 +1149,7 @@ const TABS=[
   { path:'/convert', label:'التحويل' },
   { path:'/remotes', label:'بدائل الريموت' },
   { path:'/compass', label:'بوصلة الأقمار' },
+  { path:'/license', label:'الاشتراك والتفعيل' },
   { path:'/about',   label:'حول البرنامج' },
 ];
 function currentPath(){
@@ -1566,7 +1567,7 @@ function drawerHtml(){
     '<div class="dgroup"><div class="gt">خطة التطوير الجاية</div>'+
       drawerItem(null,'دمج ملف القنوات جوه السوفت أون لاين','أتقل نقطة فنياً: هتتبني معالج معالج بداية بالأكثر استخداماً في شغلك. ولما ترفع سوفت للتعديل أو الدمج، البرنامج هيحفظ نسختين دايماً: الأصلية زي ما هي والمعدلة، وهينبهك فوراً بأي مشكلة في التحويل أو التعديل',true,'في الخطة')+
       drawerItem(null,'تحميل مباشر لكل اللودرات والسوفتات','نقل الملفات على مستودع البرنامج نفسه، تحميل بضغطة من غير تسجيل ولا منتديات، بدأ فعلاً في قسم التحديثات',true,'بدأ التنفيذ')+
-      drawerItem(null,'أكواد تفعيل واشتراكات','حماية البرنامج من النسخ بنظام أكواد تفعيل واشتراكات بتحقق أون لاين، كل نسخة مربوطة بكود صاحبها وجهازه، في نسخة الويندوز والموبايل الأصلية',true,'في الخطة')+
+      drawerItem('lic-open','أكواد تفعيل واشتراكات','شوف اشتراك جهازك والأيام الباقية، والصق كود التفعيل أو التجديد، وابعت رقم جهازك لعمر على واتساب')+
       drawerItem(null,'تصدير binary حقيقي لصيغة جهاز','أول صيغة حقيقية بملف قنوات ترفعه على الجهاز مباشرة، هتتظبط بملف عينة من شغلك',true,'في الخطة')+
       drawerItem(null,'توصيل الرسيفر بالموبايل OTG','قراءة وكتابة ملفات الجهاز مباشرة في نسخة التطبيق الأصلي للموبايل',true,'في التطبيق الأصلي')+
     '</div>'+
@@ -1830,6 +1831,7 @@ function editorClick(e){
   if(act==='seg'){ edPanel=id; render(); return; }
   if(act==='adv-open'){ closeMenus(); const d=$('#advDrawer'),b=$('#advBack'); if(d) d.classList.add('open'); if(b) b.classList.add('open'); return; }
   if(act==='adv-close'){ const d=$('#advDrawer'),b=$('#advBack'); if(d) d.classList.remove('open'); if(b) b.classList.remove('open'); return; }
+  if(act==='lic-open'){ const d2=$('#advDrawer'),b2=$('#advBack'); if(d2) d2.classList.remove('open'); if(b2) b2.classList.remove('open'); go('/license'); return; }
   /* selections */
   if(act==='sat-sel'){ edSat=id; edTp=null; refreshTables(); return; }
   if(act==='tp-sel'){ edTp=(edTp===id?null:id); refreshTables(); return; }
@@ -2705,9 +2707,73 @@ function bindMaint(){
   const q=$('#maintQ'); if(q) q.addEventListener('input',()=>{ maintQ=q.value; const l=$('#maintList'); if(l) l.innerHTML=maintListHtml(); });
 }
 /* ---- about ---- */
+
+/* ================= الاشتراك والتفعيل ================= */
+function licFmtD(x){ var d=new Date(x); if(!x||isNaN(d)) return '—'; return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear(); }
+function licDays(n){ return n===1?'يوم':n===2?'يومين':(n>=3&&n<=10)?n+' أيام':n+' يوم'; }
+function licState(){
+  var L=self.AJS_LICENSE; if(!L||!L.cur) return {state:'none'};
+  var info=L.cur(); if(!info) return {state:'none'};
+  if(!info.e) return {state:'open',from:info.t};
+  var left=Math.ceil((new Date(info.e).getTime()-Date.now())/86400000);
+  return {state:left>=0?'active':'expired',from:info.t,to:info.e,left:left,id:info.i};
+}
+var licDraft='',licMsgTxt='',licMsgOk=false;
+function viewLicense(){
+  var st=licState(), dev=(self.AJS_LICENSE&&AJS_LICENSE.devId)?AJS_LICENSE.devId():'—', head;
+  if(st.state==='active') head='<div class="callout note"><b>اشتراكك شغال</b>مفعّل من '+licFmtD(st.from)+' لحد '+licFmtD(st.to)+'، وباقي <b>'+licDays(st.left)+'</b>.</div>';
+  else if(st.state==='open') head='<div class="callout note"><b>اشتراكك شغال</b>مفعّل من '+licFmtD(st.from)+' من غير تاريخ انتهاء.</div>';
+  else if(st.state==='expired') head='<div class="callout warn"><b>الاشتراك انتهى</b>انتهى يوم '+licFmtD(st.to)+'. عشان ترجع تشتغل، ابعت رقم جهازك لعمر وهو يبعتلك كود تجديد، والصقه تحت.</div>';
+  else head='<div class="callout warn"><b>الجهاز ده لسه مش متفعّل</b>محتاج كود تفعيل. لو معاك كود الصقه تحت، ولو عايز تجربة أسبوع ابعت رقم جهازك لعمر.</div>';
+  var stateTxt = st.state==='active'?'مفعّل':(st.state==='open'?'مفعّل من غير تاريخ انتهاء':(st.state==='expired'?'منتهي':'مش مفعّل'));
+  return '<div class="narrow">'+
+   '<div class="card"><h2>الاشتراك والتفعيل<span class="sub">كود التفعيل مربوط بجهازك انت، ومينفعش يشتغل على جهاز تاني</span></h2>'+head+
+   '<div class="binkv" style="margin:10px 0"><div><span>رقم الجهاز</span><b dir="ltr">'+esc(dev)+'</b></div>'+
+   '<div><span>حالة الاشتراك</span><b>'+stateTxt+'</b></div>'+
+   (st.state==='active'?'<div><span>باقي</span><b>'+licDays(st.left)+'</b></div>':'')+'</div>'+
+   '<div class="binacts" style="margin:10px 0 0"><button type="button" class="btn btn-sec" id="licWa">ابعت رقم جهازك لعمر على واتساب</button>'+
+   '<button type="button" class="btn btn-ghost" id="licCopyDev">انسخ رقم الجهاز</button></div>'+
+   '<div class="caption">التجربة المجانية أسبوع: ابعت رقم جهازك لعمر وهيبعتلك كود تجربة.</div></div>'+
+   '<div class="card"><h2>عندك كود؟<span class="sub">الصق الكود كله واضغط فعّل</span></h2>'+
+   '<textarea id="licInput" rows="3" dir="ltr" placeholder="الصق كود التفعيل أو التجديد هنا" style="width:100%;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);padding:10px;font-size:13px;box-sizing:border-box">'+esc(licDraft)+'</textarea>'+
+   '<div id="licMsg2" style="min-height:20px;margin:8px 0;font-size:13px;color:'+(licMsgTxt?(licMsgOk?'#86efac':'var(--danger)'):'var(--mut)')+'">'+esc(licMsgTxt)+'</div>'+
+   '<button type="button" class="btn btn-primary" id="licApply">فعّل الكود</button>'+
+   '<div class="caption" id="licRev">بنراجع قائمة الأكواد الملغية أون لاين…</div></div></div>';
+}
+function bindLicense(){
+  var dev=(self.AJS_LICENSE&&AJS_LICENSE.devId)?AJS_LICENSE.devId():'';
+  var wa=$('#licWa'), cp=$('#licCopyDev'), ap=$('#licApply');
+  if(wa) wa.onclick=function(){ var t='رقم جهازي في فني برو: '+dev+' — عايز كود '+(licState().state==='expired'?'تجديد':'تفعيل')+' (وتجربة أسبوع لو متاحة)'; window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); };
+  if(cp) cp.onclick=function(){ try{ navigator.clipboard.writeText(dev).then(function(){toast('اتنسخ رقم الجهاز');},function(){toast('انسخه بإيدك من فوق');}); }catch(e){ toast('انسخه بإيدك من فوق'); } };
+  var inp=$('#licInput');
+  if(inp){ inp.value=licDraft; inp.oninput=function(){ licDraft=inp.value; }; }
+  if(ap) ap.onclick=function(){
+    var v=(($('#licInput')||{}).value||licDraft), m=$('#licMsg2');
+    licDraft=v;
+    if(!v.trim()){ licMsgTxt='الصق الكود الأول'; licMsgOk=false; if(m){ m.style.color='var(--danger)'; m.textContent=licMsgTxt; } return; }
+    licMsgTxt='بنتأكد من الكود…'; licMsgOk=false;
+    if(m){ m.style.color='var(--mut)'; m.textContent=licMsgTxt; }
+    AJS_LICENSE.apply(v).then(function(r){
+      if(r.ok){ licMsgTxt='تمام، الكود اشتغل. بنعيد تحميل البرنامج…'; licMsgOk=true; licDraft=''; if(m){ m.style.color='#86efac'; m.textContent=licMsgTxt; } setTimeout(function(){ location.reload(); },900); }
+      else { licMsgTxt=r.why||'الكود مش صحيح'; licMsgOk=false; if(m){ m.style.color='var(--danger)'; m.textContent=licMsgTxt; } }
+    }).catch(function(){ licMsgTxt='مش قادر أتحقق من الكود، اتأكد من النت وجرب تاني'; licMsgOk=false; if(m){ m.style.color='var(--danger)'; m.textContent=licMsgTxt; } });
+  };
+  if(self.AJS_LICENSE&&AJS_LICENSE.refreshRev){
+    AJS_LICENSE.refreshRev().then(function(l){
+      var el=$('#licRev'); if(!el) return;
+      var info=AJS_LICENSE.cur&&AJS_LICENSE.cur();
+      var revoked=!!(info&&info.i&&l&&l.ids&&l.ids.indexOf(info.i)>=0);
+      if(revoked) el.textContent='كودك ده اتلغى. كلّم عمر.';
+      else if(l) el.textContent='اتأكدنا أون لاين من قائمة الأكواد الملغية ('+l.ids.length+' كود ملغي).';
+      else el.textContent='مفيش نت دلوقتي، الكود بيتأكد على الجهاز.';
+    }).catch(function(){});
+  }
+}
+
 function viewAbout(){
   return '<div class="narrow">'+
   installCard()+
+  '<div class="card"><h2>الاشتراك والتفعيل<span class="sub">حالة اشتراك جهازك، والأيام الباقية، وكود التفعيل</span></h2><div class="binacts"><a class="btn btn-primary" href="#/license">افتح شاشة الاشتراك</a></div></div>'+
   '<div class="hero"><img src="hero.jpg" alt="رسم توضيحي لرسيفر حديث بجانب طبق ستلايت"></div>'+
   '<div class="caption" style="margin-bottom:16px">رسم توضيحي بالذكاء الاصطناعي</div>'+
   '<div class="card"><h2>فني برو<span class="sub">مرجع الفني الشامل + محرر قنوات احترافي، على الموبايل والكمبيوتر</span></h2>'+
@@ -2809,6 +2875,7 @@ function render(){
   else if(p==='/maint'){ view.innerHTML='<div class="narrow">'+viewMaint()+'</div>'; bindMaint(); }
   else if(p==='/sim'){ view.innerHTML='<div class="wide">'+viewSim()+'</div>'; bindSim(); }
   else if(p==='/convert'){ view.innerHTML='<div class="narrow">'+viewConvert()+'</div>'; }
+  else if(p==='/license'){ view.innerHTML=viewLicense(); bindLicense(); }
   else if(p==='/about'){ view.innerHTML=viewAbout(); const b=$('#installBtn'); if(b) b.addEventListener('click',doInstall); }
   else if(p==='/lab'){ view.innerHTML=viewLab(); bindLab(); }
   else if(p==='/editor'){ view.innerHTML=viewEditor(); bindEditor(); }
@@ -4073,7 +4140,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v150';
+var AJS_BUILD='v151';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً

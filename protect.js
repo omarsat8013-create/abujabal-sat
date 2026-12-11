@@ -132,7 +132,9 @@ function verify(code){
      });
    }).catch(function(){ return {ok:false,why:'التحقق مش شغال على المتصفح ده'}; });
 }
-self.AJS_LICENSE={devId:devId,verify:verify,refreshRev:refreshRev,aboutHtml:aboutHtml};
+self.AJS_LICENSE={devId:devId,verify:verify,refreshRev:refreshRev,aboutHtml:aboutHtml,
+ cur:function(){ return peek(ls(KEY_CODE)); },
+ apply:function(code){ code=String(code||'').replace(/[^A-Za-z0-9_.\-]/g,''); return refreshRev().then(function(){ return verify(code); }).then(function(r){ if(r.ok){ ls(KEY_CODE,code); try{ sessionStorage.removeItem(KEY_PLAIN); }catch(e){} } return r; }); }};
 
 /* منع التحديد والنسخ في الكروت (الحقول وخانات الإدخال مستثناة) */
 function nocopy(){
@@ -164,7 +166,7 @@ function gate(why){
   d.querySelector('#licdev').textContent=devId();
   var cp=function(t){ try{ navigator.clipboard.writeText(t).then(function(){ d.querySelector('#licmsg').style.color='#86efac'; d.querySelector('#licmsg').textContent='اتنسخ الرقم'; },function(){ d.querySelector('#licmsg').textContent='انسخ الرقم بإيدك (دوس عليه)'; }); }catch(e){ d.querySelector('#licmsg').textContent='انسخ الرقم بإيدك (دوس عليه)'; } };
   d.querySelector('#liccopy').onclick=function(){ cp(devId()); };
-  d.querySelector('#licsend').onclick=function(){ var t='رقم جهازي في فني برو: '+devId(); if(navigator.share){ navigator.share({text:t}).catch(function(){}); } else cp(t); };
+  d.querySelector('#licsend').onclick=function(){ var t='رقم جهازي في فني برو: '+devId()+(why&&why.expired?' — الاشتراك انتهى وعايز كود تجديد':' — عايز كود تفعيل'); window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); };
   d.querySelector('#licgo').onclick=function(){
     var c=d.querySelector('#liccode').value;
     refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/[^A-Za-z0-9_.\-]/g,'')); d.remove(); afterUnlock(r.info); if(r.now) warnBar(r.info,r.now); } else d.querySelector('#licmsg').textContent=r.why; });
