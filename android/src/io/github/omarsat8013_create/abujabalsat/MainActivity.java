@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl(startUrl());
         }
-        Toast.makeText(this, "ابوجبل سات " + APP_VER + " · بنية " + APP_CODE, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "فني برو " + APP_VER + " · بنية " + APP_CODE, Toast.LENGTH_SHORT).show();
     }
 
     @Override
