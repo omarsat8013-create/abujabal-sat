@@ -739,9 +739,8 @@ function bindUpdates(){
       return;
     }
     if(/\.(rar|7z|tar|gz)$/i.test(href)){
-      openModal('ملف مضغوط',
-        '<div class="callout warn"><b>الصيغة دي مش بتتفك جوه البرنامج</b>ZIP بس هو اللي البرنامج بيفكه لوحده. الملف ده '+esc(href.split('.').pop().toUpperCase())+'، فكه من تطبيق ملفات على الموبايل أو من الكمبيوتر، وبعدها افتح اللي جواه من محرر الباينري.</div>'+
-        '<div class="caption">أرشيف: '+esc(href)+'</div>','تمام',()=>{});
+      bin=null; zipState=null; go('/bin');
+      setTimeout(()=>arcOpenSource(href,String(href).split('/').pop()),60);
       return;
     }
     if(grp){ binFilter=grp; }
@@ -821,7 +820,7 @@ function catCard(r,opt){
       (open?'<a class="btn '+(r.dl?'btn-sec':'btn-primary')+'" href="'+esc(open)+'" target="_blank" rel="noopener noreferrer">افتح المصدر</a>':'<span class="badge">مفيش لينك</span>')+
       (page?'<a class="btn btn-sec" href="'+esc(page)+'" target="_blank" rel="noopener noreferrer">صفحة المصدر</a>':'')+
       (r.drive?'<a class="btn btn-sec" href="'+esc(r.drive)+'" target="_blank" rel="noopener noreferrer">نسخة احتياطية (درايف)</a>':'')+
-      (/[.]zip$/i.test(String(r.dl||''))?'<button type="button" class="btn btn-sec" data-catzip="'+esc(r.id)+'">🗂 افتح الأرشيف جوه البرنامج</button>':'')+
+      ((/[.]zip$/i.test(String(r.dl||''))||isArcName(r.dl))?'<button type="button" class="btn btn-sec" data-catzip="'+esc(r.id)+'">🗂 افتح الأرشيف جوه البرنامج</button>':'')+
     '</div>'+catContents(r)+'</div>';
 }
 /* محتويات أرشيف: السجل بيوصّف اللي جواه (اسم/حجم/سجل كل ملف) عشان الفني يختار الملف من غير ما ينزّل الأرشيف كله */
@@ -997,7 +996,7 @@ function bindFiles(){
       var zbtn=e.target&&e.target.closest?e.target.closest('[data-catzip]'):null;
       if(zbtn){
         var zr=catById(zbtn.getAttribute('data-catzip'));
-        if(zr&&zr.dl){ bin=null; go('/bin'); setTimeout(function(){ zipOpenHosted(zr.dl); },80); }
+        if(zr&&zr.dl){ bin=null; go('/bin'); setTimeout(function(){ openArchive(zr.dl,String(zr.dl).split('/').pop()); },80); }
         return;
       }
       var b=e.target&&e.target.closest?e.target.closest('#catFam [data-catfam]'):null;
@@ -1134,8 +1133,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.71';
-const APP_BUILD='v147 · 11/12/2026';
+const APP_VER='3.7.72';
+const APP_BUILD='v148 · 11/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3104,9 +3103,9 @@ function binPicker(){
   });
   h+='<div class="caption">الملفات دي نفس اللي في قسم التحديثات، بس مفتوحة جاهزة للتعديل من غير ما تنزّلها الأول.</div></div>';
   h+='<div class="card"><h2>افتح أرشيف مضغوط<span class="sub">ZIP بيتفك جوه البرنامج وبتختار الملف اللي جواه</span></h2>'+
-    '<label class="drop"><input type="file" id="zipPickFile" class="hidden-input" accept=".zip,.jar,.apk,.docx,.xlsx,.pptx,application/zip,application/x-zip-compressed" aria-label="اختار ملف ZIP">'+
-    '<span class="t">اختار ملف .zip</span><span class="s">بيقرا فهرس الأرشيف الأول وبعدها بيفك الملف اللي تختاره — الأرشيف الكبير (٩٠ م.ب وأكتر) بيفتح من غير ما البرنامج يعلّق</span></label>'+
-    '<div class="caption">القراءة على أجزاء: البرنامج مش بيحمّل الأرشيف كله في الذاكرة. RAR و7z لسه مش بيتفكوا جوه البرنامج — بيحتاجوا فك من تطبيق ملفات.</div></div>';
+    '<label class="drop"><input type="file" id="zipPickFile" class="hidden-input" accept=".zip,.rar,.7z,.tar,.gz,.tgz,.bz2,.xz,.jar,.apk,.docx,.xlsx,.pptx,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/x-7z-compressed" aria-label="اختار أرشيف">'+
+    '<span class="t">اختار ملف ZIP أو RAR أو 7z</span><span class="s">ZIP بيتقرا على أجزاء (مش بيحمّل الأرشيف كله)، وRAR/7z/TAR/GZ بيتفكوا بمحرك مدمج لحد ٢٠٠ م.ب</span></label>'+
+    '<div class="caption">بتختار الملف اللي جواه ويفتح في المحرر على طول، من غير ما تنزّل الأرشيف كله. الأرشيفات المحمية بكلمة سر بتطلبها وقت الفتح ومش بتتخزن.</div></div>';
   h+='<div class="card" id="binDiag"><h2>تشخيص سريع<span class="sub">لو حاجة مش شغالة عندك، ابعت صورة الكارت ده</span></h2>'+
     '<div class="binkv">'+
       '<div><span>نسخة البرنامج</span><b dir="ltr">'+esc(APP_VER)+' · '+esc(APP_BUILD)+'</b></div>'+
@@ -3605,6 +3604,22 @@ function zipFiltered(){
 }
 function zipView(){
   var z=zipState;
+  if(z.stage==='confirm'){
+    return '<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
+      '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">'+fmtSize(z.size)+'</div></div></div>'+
+      '<div class="card"><h2>الأرشيف كبير<span class="sub">'+fmtSize(z.size)+' — أكبر من '+fmtSize(ARC_WARN)+'</span></h2>'+
+      '<div class="callout warn"><b>على الموبايل ممكن ياخد وقت</b>الصيغة دي (RAR/7z/TAR) لازم الأرشيف كله يتحمّل في الذاكرة قبل الفك، والأرشيف الكبير ممكن يبطّأ البرنامج أو يقفله لو ذاكرة الموبايل قليلة. لو معاك كمبيوتر، فكّه عليه أسهل.</div>'+
+      '<div class="binacts"><button type="button" class="btn btn-primary" data-arcgo="1">افتح الأرشيف على مسؤوليتي</button>'+
+      '<button type="button" class="btn btn-sec" data-z="back">رجوع</button></div></div>';
+  }
+  if(z.needPwd){
+    return '<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
+      '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">محمي بكلمة سر</div></div></div>'+
+      '<div class="card"><h2>الأرشيف محمي بكلمة سر<span class="sub">'+fmtSize(z.size)+'</span></h2>'+
+      '<div class="callout warn"><b>النسخة دي مش بتفك الأرشيفات المحمية بكلمة سر</b>المحرك المدمج بيفك الأرشيفات العادية بس (ZIP وRAR و7z وTAR وGZ). لو معاك كلمة السر، فك الأرشيف من تطبيق ملفات على الموبايل أو من الكمبيوتر، وبعدها افتح الملف اللي جواه من محرر الباينري. كلمة السر عمرها ما بتتخزن في البرنامج.</div>'+
+      (z.pwdMsg?('<div class="catsha">'+esc(z.pwdMsg)+'</div>'):'')+
+      '<div class="binacts"><button type="button" class="btn btn-sec" data-z="back">رجوع</button></div></div>';
+  }
   if(z.busy){
     return '<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
       '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">'+esc(z.msg||'بيقرا الأرشيف…')+'</div></div></div>'+
@@ -3621,7 +3636,9 @@ function zipView(){
   var all=zipFiles(), list=zipFiltered();
   var h='<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
     '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">'+all.length+' ملف جوه الأرشيف · '+fmtSize(z.size)+' — اضغط الملف يفتح في المحرر</div></div></div>';
-  h+='<div class="callout note"><b>فك الضغط بيحصل جوه البرنامج</b>الأرشيف بيتقرا على أجزاء: البرنامج بيقرا فهرس الأرشيف بس، وبيفك الملف اللي تختاره في الذاكرة. مفيش أي حاجة بتطلع من جهازك ومفيش نت مطلوب بعد ما الأرشيف يبقى على جهازك.</div>';
+  h+=(z.kind==='arc')
+    ? '<div class="callout note"><b>فك الضغط بيحصل جوه البرنامج</b>الصيغة دي بتتفك بمحرك مدمج في البرنامج (RAR و7z وTAR وGZ) — مفيش نت مطلوب ومفيش أي حاجة بتطلع من جهازك، والبرنامج بيفك الملف اللي تختاره بس.</div>'
+    : '<div class="callout note"><b>فك الضغط بيحصل جوه البرنامج</b>الأرشيف بيتقرا على أجزاء: البرنامج بيقرا فهرس الأرشيف بس، وبيفك الملف اللي تختاره في الذاكرة. مفيش أي حاجة بتطلع من جهازك ومفيش نت مطلوب بعد ما الأرشيف يبقى على جهازك.</div>';
   h+='<div class="card"><h2>ملفات الأرشيف<span class="sub">'+list.length+' من '+all.length+'</span></h2>'+
     (all.length>8?('<div class="binsearch"><input type="text" id="zipQ" placeholder="دوّر باسم الملف أو الموديل" value="'+esc(z.q||'')+'" aria-label="بحث في ملفات الأرشيف"></div>'):'')+
     '<div class="binlist">';
@@ -3641,7 +3658,8 @@ function zipOpenEntry(i){
   var all=zipFiles(), e=all[i]; if(!e) return;
   var base=String(e.name).split('/').pop();
   z.busy=1; z.msg='بيفك '+base+'…'; render();
-  zipEntryBlob(z.src,e,function(done,total){ zipProg(total?Math.round(done*100/total):0); }).then(function(blob){
+  var getter=(z.kind==='arc')?arcEntryBlob(e):zipEntryBlob(z.src,e,function(done,total){ zipProg(total?Math.round(done*100/total):0); });
+  Promise.resolve(getter).then(function(blob){
     return blob.arrayBuffer().then(function(ab){
       var bytes=new Uint8Array(ab);
       if(/\.(bin|abs|sdx|chl|db)$/i.test(base)){ zipState=null; binOpen(bytes,base); return; }
@@ -3665,6 +3683,12 @@ function zipOpenEntry(i){
     });
   }).catch(function(err){
     if(!zipState) return;
+    var msg=String((err&&err.message)||err);
+    if(zipState.kind==='arc'&&/password|passphrase|encrypt|decrypt|crypto|checksum/i.test(msg)){
+      zipState.busy=0; zipState.needPwd=1;
+      zipState.pwdMsg='الملف ده جواه بيانات مشفرة — المحرك المدمج مش بيفك الأرشيفات المحمية بكلمة سر.';
+      render(); return;
+    }
     zipState.busy=0; zipState.msg=''; render();
     toast('مش قادر أفك الملف: '+((err&&err.message)||err));
   });
@@ -3674,20 +3698,143 @@ function zipSaveEntry(i){
   var all=zipFiles(), e=all[i]; if(!e) return;
   var base=String(e.name).split('/').pop();
   z.busy=1; z.msg='بيفك '+base+'…'; render();
-  zipEntryBlob(z.src,e,function(done,total){ zipProg(total?Math.round(done*100/total):0); }).then(function(blob){
+  var getter2=(z.kind==='arc')?arcEntryBlob(e):zipEntryBlob(z.src,e,function(done,total){ zipProg(total?Math.round(done*100/total):0); });
+  Promise.resolve(getter2).then(function(blob){
     if(zipState){ zipState.busy=0; zipState.msg=''; render(); }
     downloadBlob(blob,base);
     toast('اتنزّل: '+base);
   }).catch(function(err){
-    if(zipState){ zipState.busy=0; zipState.msg=''; render(); }
-    toast('مش قادر أفك الملف: '+((err&&err.message)||err));
+    if(!zipState) return;
+    var msg2=String((err&&err.message)||err);
+    if(zipState.kind==='arc'&&/password|passphrase|encrypt|decrypt|crypto|checksum/i.test(msg2)){
+      zipState.busy=0; zipState.needPwd=1;
+      zipState.pwdMsg='الملف ده جواه بيانات مشفرة — المحرك المدمج مش بيفك الأرشيفات المحمية بكلمة سر.';
+      render(); return;
+    }
+    zipState.busy=0; zipState.msg=''; render();
+    toast('مش قادر أفك الملف: '+msg2);
   });
+}
+/* ================= RAR / 7z / TAR / GZ — محرك مدمج (libarchive WASM) =================
+   ZIP بيتفك على أجزاء (مش محتاج الذاكرة كلها)، لكن RAR/7z لازم الأرشيف كله يتحمّل
+   في الذاكرة، ففيه سقف ٢٠٠ م.ب وتحذير فوق ١٠٠ م.ب. المكتبة مدمجة في الريبو (MIT + BSD)
+   وشغالة في Web Worker — مفيش أي طلب من CDN وقت التشغيل، وبتشتغل أوفلاين. */
+var ARC_CAP=200*1024*1024, ARC_WARN=100*1024*1024;
+var ARC_EXT=/\.(rar|r00|7z|tar|gz|tgz|bz2|tbz2|tbz|xz|txz|lzma)$/i;
+function isArcName(n){ return ARC_EXT.test(String(n||'')); }
+function libaLoad(){
+  if(self.__AJS_LIBA) return Promise.resolve(self.__AJS_LIBA);
+  return import('./vendor/libarchive/libarchive.js').then(function(m){
+    var A=m.Archive||m.default||m;
+    A.init({workerUrl:'vendor/libarchive/worker-bundle.js'});
+    self.__AJS_LIBA=A; return A;
+  });
+}
+function arcFetchBlob(srcArg,onProg){
+  if(srcArg&&typeof srcArg.size==='number'&&typeof srcArg.slice==='function') return Promise.resolve(srcArg);
+  var url=String(srcArg);
+  return fetch(url,{cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var total=Number(r.headers.get('content-length'))||0;
+    if(total>ARC_CAP) throw new Error('ARCHIVE_TOO_BIG');
+    if(!r.body||!r.body.getReader) return r.blob();
+    var rd=r.body.getReader(), parts=[], got=0;
+    function pump(){
+      return rd.read().then(function(s){
+        if(s.done) return;
+        parts.push(s.value); got+=s.value.length;
+        if(onProg) onProg(got,total);
+        if(got>ARC_CAP){ try{ rd.cancel(); }catch(e){} throw new Error('ARCHIVE_TOO_BIG'); }
+        return pump();
+      });
+    }
+    return pump().then(function(){ return new Blob(parts); });
+  });
+}
+function arcErrText(e,size){
+  var m=String((e&&e.message)||e||'');
+  if(m==='ARCHIVE_TOO_BIG') return 'الأرشيف '+fmtSize(size||0)+' — أكبر من السقف المسموح '+fmtSize(ARC_CAP)+' جوه البرنامج. فكّه على الكمبيوتر، أو نزّل الملفات اللي جواه واحد واحد.';
+  if(/password|passphrase|encrypt|decrypt|crypto|checksum/i.test(m)) return 'الأرشيف محمي بكلمة سر — والنسخة دي من المحرك المدمج مش بتفك الأرشيفات المحمية. فكّه من تطبيق ملفات (ZIP/RAR/7z) وبعدها افتح اللي جواه من محرر الباينري.';
+  if(/Unrecognized format|not supported|Truncated|Malformed|corrupt|Invalid|Damaged|Failed/i.test(m)) return 'الصيغة دي مش مدعومة أو الملف تالف. البرنامج بيفك ZIP وRAR و7z وTAR وGZ — اتأكد إن الملف كامل ومش متقسم أجزاء (part1/part2).';
+  return 'مش قادر أقرا الأرشيف'+(m?(' — '+m):'')+'. جرّب ملف تاني، أو فكّه من تطبيق ملفات على الموبايل.';
+}
+function arcOpenSource(srcArg,name){
+  zipState={name:name||'archive',kind:'arc',src:null,arc:null,blob:null,entries:[],size:0,q:'',busy:1,pct:0,
+            msg:'بيقرا الأرشيف…',err:'',needPwd:0,pwdMsg:'',stage:'',confirmDone:0};
+  bin=null; render();
+  return arcFetchBlob(srcArg,function(got,total){
+    if(!zipState) return;
+    zipState.msg='بينزّل الأرشيف: '+fmtSize(got)+(total?(' من '+fmtSize(total)):'');
+    zipProg(total?Math.round(got*100/total):0);
+  }).then(function(blob){
+    if(!zipState) return;
+    if(blob.size>ARC_CAP){ var e2=new Error('ARCHIVE_TOO_BIG'); e2.size=blob.size; throw e2; }
+    zipState.blob=blob; zipState.size=blob.size;
+    if(blob.size>ARC_WARN&&!zipState.confirmDone){
+      zipState.busy=0; zipState.stage='confirm'; render(); return;
+    }
+    return arcList(blob);
+  }).catch(function(e){
+    if(!zipState) return;
+    zipState.busy=0; zipState.err=arcErrText(e,(e&&e.size)||zipState.size); render();
+  });
+}
+function arcProceed(){
+  var z=zipState; if(!z||!z.blob) return;
+  z.confirmDone=1; z.busy=1; z.stage=''; z.msg='بيفتح الأرشيف…'; render();
+  return arcList(z.blob).catch(function(e){
+    if(!zipState) return;
+    zipState.busy=0; zipState.err=arcErrText(e,zipState.size); render();
+  });
+}
+function arcList(blob){
+  return libaLoad().then(function(A){ return A.open(blob); }).then(function(ar){
+    if(!zipState) return;
+    zipState.arc=ar;
+    return ar.getFilesArray().then(function(arr){ return {arr:arr}; },function(e){ return {err:e}; });
+  }).then(function(res){
+    if(!zipState||!res) return;
+    if(res.err){ zipState.busy=0; zipState.needPwd=1; zipState.pwdMsg=''; render(); return; }
+    arcFill(res.arr);
+  });
+}
+function arcFill(arr){
+  var out=[];
+  (arr||[]).forEach(function(x){
+    var f=(x&&x.file)||{};
+    var nm=String((x&&x.path)||'')+String(f.name||'');
+    if(!nm||/\/$/.test(nm)) return;
+    out.push({name:nm,usize:f.size||0,csize:f.size||0,ref:f});
+  });
+  zipState.entries=out; zipState.busy=0; zipState.msg=''; zipState.err=''; zipState.needPwd=0; zipState.stage='';
+  if(!out.length) zipState.err='الملف ده مش أرشيف مدعوم أو تالف، أو محمي بكلمة سر (البرنامج مش بيفك المحمي). البرنامج بيفك ZIP وRAR و7z وTAR وGZ — اتأكد إن الملف كامل ومش متقسم أجزاء (part1/part2).';
+  render();
+}
+function arcTryPassword(pw){
+  var z=zipState; if(!z||!z.arc) return;
+  z.busy=1; z.msg='بيجرب كلمة السر…'; z.pwdMsg=''; render();
+  Promise.resolve(z.arc.usePassword(String(pw||''))).then(function(){ return z.arc.getFilesArray(); })
+    .then(function(arr){
+      if(!zipState) return;
+      var pi=zipState.pending; zipState.pending=null;
+      arcFill(arr);
+      if(pi!=null&&pi>=0) setTimeout(function(){ zipOpenEntry(pi); },120);
+    })
+    .catch(function(){ if(!zipState) return; zipState.busy=0; zipState.needPwd=1; zipState.pwdMsg='كلمة السر مش مظبوطة أو الأرشيف تالف. جرّب تاني.'; render(); });
+}
+function arcEntryBlob(e){ return Promise.resolve(e.ref.extract()); }
+function openArchive(srcArg,name){
+  return isArcName(name)?arcOpenSource(srcArg,name):zipOpenSource(srcArg,name);
 }
 function binView(){ if(zipState) return zipView(); return bin?binEditor():binPicker(); }
 function bindBin(){
   const v=$('#view');
   const zf=$('#zipPickFile');
-  if(zf) zf.addEventListener('change',()=>{ if(zf.files&&zf.files[0]) zipOpenLocal(zf.files[0]); zf.value=''; });
+  if(zf) zf.addEventListener('change',()=>{ var f=zf.files&&zf.files[0]; if(f){ openArchive(f,f.name); } zf.value=''; });
+  document.querySelectorAll('[data-arcgo]').forEach(b=>b.addEventListener('click',()=>{ arcProceed(); }));
+  document.querySelectorAll('[data-arcpwd]').forEach(b=>b.addEventListener('click',()=>{
+    var i=document.getElementById('arcPwd'); arcTryPassword(i?i.value:'');
+  }));
   document.querySelectorAll('[data-zip]').forEach(b=>b.addEventListener('click',()=>zipOpenEntry(parseInt(b.dataset.zip,10))));
   document.querySelectorAll('[data-zipsave]').forEach(b=>b.addEventListener('click',()=>zipSaveEntry(parseInt(b.dataset.zipsave,10))));
   document.querySelectorAll('[data-z]').forEach(b=>b.addEventListener('click',()=>{ zipState=null; render(); }));
@@ -3926,7 +4073,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v147';
+var AJS_BUILD='v148';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
