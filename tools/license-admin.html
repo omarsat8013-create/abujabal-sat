@@ -7,6 +7,8 @@
 <button id="gen">اعمل مفتاح</button>
 <p>المفتاح العام (ده اللي بيتحط في التطبيق، مش سر):</p><textarea id="pub" rows="4" style="width:100%;direction:ltr" readonly></textarea>
 <h3>2) حمّل المفتاح الخاص</h3><input type="file" id="privf"> <span id="privs"></span>
+<p style="font-size:13px;color:#555;margin:6px 0 0">أو لو المفتاح عندك كنص (مش ملف): الصقه هنا وادوس «استخدم المفتاح».</p>
+<textarea id="privt" rows="3" dir="ltr" placeholder="الصق محتوى المفتاح الخاص هنا" style="width:100%;font-size:11px"></textarea> <button id="privuse">استخدم المفتاح</button> <span id="privs2"></span>
 <h3>3) كود لجهاز</h3>
 <input id="dev" placeholder="رقم الجهاز XXXX-XXXX-XXXX" style="width:100%;direction:ltr"><br>
 <input id="name" placeholder="اسم الفني (اختياري)" style="width:100%"><br>
@@ -31,7 +33,11 @@ E('gen').onclick=async function(){var k=await crypto.subtle.generateKey({name:'E
  E('pub').value=JSON.stringify({kty:pj.kty,crv:pj.crv,x:pj.x,y:pj.y});
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(sj)],{type:'application/json'}));a.download='abujabal-license-PRIVATE.json';a.click();
  alert('اتحمّل ملف المفتاح الخاص. احفظه في مكان آمن ومتبعتوش لحد.')};
-E('privf').onchange=async function(){var t=await this.files[0].text();privjwk=JSON.parse(t);priv=await crypto.subtle.importKey('jwk',privjwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);E('privs').textContent='تم'};
+async function usePrivText(t,where){var j;try{j=JSON.parse(t)}catch(e){alert('النص ده مش JSON صالح — انسخ المفتاح كله من أول { لآخر }');return}
+ if(!j||!j.d){alert('النص ده مش مفتاح خاص (مفيش d)');return}
+ privjwk=j;priv=await crypto.subtle.importKey('jwk',privjwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);E(where).textContent='تم'}
+E('privf').onchange=async function(){await usePrivText(await this.files[0].text(),'privs')};
+E('privuse').onclick=async function(){var t=E('privt').value.trim();if(!t)return alert('الصق المفتاح الأول');await usePrivText(t,'privs2');if(priv){E('privt').value=''}};
 E('issue').onclick=async function(){if(!priv)return alert('حمّل المفتاح الخاص الأول');
  var d=E('dev').value.trim().toUpperCase();if(!d)return alert('اكتب رقم الجهاز');
  var ib=new Uint8Array(8);crypto.getRandomValues(ib);var AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',idc='';ib.forEach(function(x){idc+=AL[x%32]});
