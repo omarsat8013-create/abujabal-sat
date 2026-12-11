@@ -1104,8 +1104,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.65';
-const APP_BUILD='v141 · 11/12/2026';
+const APP_VER='3.7.66';
+const APP_BUILD='v142 · 11/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3707,7 +3707,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v141';
+var AJS_BUILD='v142';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
@@ -3979,13 +3979,10 @@ $('#view').addEventListener('click',e=>{
   window.addEventListener('online',function(){ try{ ajsCheckUpdate(false); }catch(e){} });
 })();
 </script>
-<script src="protect.js?v=7"></script>
+<script src="protect.js?v=8"></script>
 <script src="ui84.js?v=9"></script>
-<script src="catalog.js?v=34"></script>
 <script src="faults.js?v=2"></script>
 <script src="remotes-omar.js?v=4"></script>
-<script src="sections.js?v=2"></script>
-<script src="catalog-hosted.js?v=3"></script>
 <script>/* v120: دمج الملفات المستضافة على GitHub Releases في سجلات الكتالوج (dls) قبل أي عرض */
 (function(){try{var C=self.AJS_CATALOG,H=self.AJS_CATALOG_HOSTED;if(!C||!C.records||!H)return;
 for(var i=0;i<C.records.length;i++){var r=C.records[i],a=H[r.id];if(a&&a.length&&!(r.dls&&r.dls.length))r.dls=a;}}catch(e){}})();

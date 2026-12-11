@@ -4,10 +4,10 @@
    مفيش أي بيانات بتخرج من الجهاز، والتحقق كله محلي (WebCrypto). */
 (function(){
 var CFG=window.AJS_PROTECT_CFG||{
-  license:false,          /* true = يطلب كود تفعيل */
+  license:true,           /* true = يطلب كود تفعيل */
   nocopy:false,           /* true = يمنع تحديد ونسخ النص في الكروت */
-  pub:{"kty":"EC","crv":"P-256","x":"FcNgyNd16L_NVHCXmUyv8ll8oeAwFCUSSyrYlCeOVhM","y":"1N28RvWRzNjtIR0KisRu7kk5JIq6bYsGgyFAFO8Sxjg"},               /* المفتاح العام (JWK ECDSA P-256) من tools/license-admin.html */
-  encdata:false,          /* true = البيانات الحساسة (الكتالوج وروابط الملفات والأقسام) متشفرة في enc/ وبتتفك بالكود. مش بتتفعّل غير بعد tools/enable_encdata.py */
+  pub:{"kty":"EC","crv":"P-256","x":"8qm7WeI9JUbuNGNB3qOioR5D1LycuWqtW5wBavQmwZ0","y":"03LoRRkrOJ9OEIMiPyEhPNPKtdv8bK_E2HY_YEQX0J4"},               /* المفتاح العام (JWK ECDSA P-256) من tools/license-admin.html */
+  encdata:true,           /* true = البيانات الحساسة (الكتالوج وروابط الملفات والأقسام) متشفرة في enc/ وبتتفك بالكود. مش بتتفعّل غير بعد tools/enable_encdata.py */
   encBase:'enc/',
   revokedUrl:'revoked.json' 
 /* قائمة الإلغاء الموقّعة (علنية: أرقام أكواد عشوائية بس). في الـAPK المضموم: رابط الموقع الكامل */
