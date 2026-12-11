@@ -150,7 +150,7 @@ function gate(why){
   var d=document.createElement('div'); d.id='licgate'; d.setAttribute('dir','rtl');
   d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1226;color:#e7edfa;display:flex;align-items:center;justify-content:center;padding:18px;font-family:Tajawal,sans-serif';
   d.innerHTML='<div style="max-width:420px;width:100%;background:#131c36;border:1px solid #26335c;border-radius:18px;padding:20px;text-align:center">'+
-   '<svg width="44" height="44" viewBox="0 0 24 24" fill="#14b8a6"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3z"/></svg><h2 style="margin:6px 0">'+(why&&why.expired?'انتهى اشتراكك':'تفعيل ابوجبل سات')+'</h2>'+
+   '<svg width="44" height="44" viewBox="0 0 24 24" fill="#14b8a6"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3z"/></svg><h2 style="margin:6px 0">'+(why&&why.expired?'انتهى اشتراكك':'تفعيل فني برو')+'</h2>'+
    '<p style="font-size:14px;line-height:1.7;color:#b9c4de">'+(why&&why.expired?'انتهى اشتراك الجهاز ده يوم '+fmtD(why.info.e)+'. ابعت «رقم الجهاز» لعمر وهيبعتلك كود التجديد.':'ابعت «رقم الجهاز» لعمر وهيبعتلك كود التفعيل.')+'</p>'+
    '<div style="margin:10px 0;font-size:12px;color:#8b98b8">رقم الجهاز</div>'+
    '<div id="licdev" dir="ltr" style="font-size:20px;font-weight:800;letter-spacing:1px;background:#0b1226;border:1px dashed #3a4a7c;border-radius:10px;padding:10px;user-select:all;-webkit-user-select:all"></div>'+
@@ -164,7 +164,7 @@ function gate(why){
   d.querySelector('#licdev').textContent=devId();
   var cp=function(t){ try{ navigator.clipboard.writeText(t).then(function(){ d.querySelector('#licmsg').style.color='#86efac'; d.querySelector('#licmsg').textContent='اتنسخ الرقم'; },function(){ d.querySelector('#licmsg').textContent='انسخ الرقم بإيدك (دوس عليه)'; }); }catch(e){ d.querySelector('#licmsg').textContent='انسخ الرقم بإيدك (دوس عليه)'; } };
   d.querySelector('#liccopy').onclick=function(){ cp(devId()); };
-  d.querySelector('#licsend').onclick=function(){ var t='رقم جهازي في ابوجبل سات: '+devId(); if(navigator.share){ navigator.share({text:t}).catch(function(){}); } else cp(t); };
+  d.querySelector('#licsend').onclick=function(){ var t='رقم جهازي في فني برو: '+devId(); if(navigator.share){ navigator.share({text:t}).catch(function(){}); } else cp(t); };
   d.querySelector('#licgo').onclick=function(){
     var c=d.querySelector('#liccode').value;
     refreshRev().then(function(){ return verify(c); }).then(function(r){ if(r.ok){ ls(KEY_CODE,c.replace(/[^A-Za-z0-9_.\-]/g,'')); d.remove(); afterUnlock(r.info); if(r.now) warnBar(r.info,r.now); } else d.querySelector('#licmsg').textContent=r.why; });
