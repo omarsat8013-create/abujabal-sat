@@ -15,6 +15,8 @@ var CFG=window.AJS_PROTECT_CFG||{
 /* معاينة: ?protect=preview بيشغّل البوابة والتشفير في التبويب ده بس (بيضيف قيود، مبيفتحش حاجة). الإعدادات الافتراضية فوق مش بتتغير. */
 try{ if(/[?&]protect=preview(&|$)/.test(location.search)){ CFG=Object.assign({},CFG,{license:true,encdata:true,encBase:'enc/'}); } }catch(e){}
 var KEY_ID='ajs_dev_id', KEY_CODE='ajs_lic_code', KEY_REV='ajs_rev_list', KEY_SEEN='ajs_lic_seen';
+/* v154: قسم الإدارة بقى بره البرنامج — تنظيف أي مفتاح خاص اتحفظ في متصفح التطبيق. */
+try{ localStorage.removeItem('ajs_admin_key'); localStorage.removeItem('ajs_admin_pin'); localStorage.removeItem('ajs_admin_log'); }catch(e){}
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
 function rnd(){ var a=new Uint8Array(10); (self.crypto||{}).getRandomValues(a); var s=''; var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for(var i=0;i<a.length;i++) s+=A[a[i]%32]; return s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8,10)+rnd2(); }
 function rnd2(){ var a=new Uint8Array(2),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; crypto.getRandomValues(a); return A[a[0]%32]+A[a[1]%32]; }
