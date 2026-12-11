@@ -22,7 +22,9 @@
 
 ## تغيير البيانات بعد التفعيل (أي إضافة ملفات قنوات جديدة)
 
-1. خُد نسخة صريحة من `catalog.js` / `sections.js` / `catalog-hosted.js` (محفوظة عند عمر في Drive، مش في الريبو).
+1. فكّ تشفير النسخة الحالية على جهازك:
+   `node tools/decrypt_data.mjs /path/to/abujabal-license-PRIVATE.json 1 /tmp/ajs-plain`
+   (بيطلع `catalog.js` و`sections.js` و`catalog-hosted.js` في مجلد بره الريبو — متحطهاش في الريبو صريحة أبدًا).
 2. عدّل فيها بالأدوات العادية (`tools/add_channels.py` / `tools/build_catalog.py`).
 3. شفّرها من جديد:
    `node tools/encrypt_data.mjs /path/to/abujabal-license-PRIVATE.json 1`
