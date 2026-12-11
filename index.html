@@ -1133,8 +1133,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.72';
-const APP_BUILD='v148 · 11/12/2026';
+const APP_VER='3.7.73';
+const APP_BUILD='v149 · 11/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -3630,8 +3630,8 @@ function zipView(){
   if(z.err){
     return '<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
       '<div class="binttl"><div class="bn2">'+esc(z.name)+'</div><div class="bs2">مقدرناش نقرا الأرشيف</div></div></div>'+
-      '<div class="card"><div class="callout danger"><b>مش أرشيف ZIP مقروء</b>'+esc(z.err)+'</div>'+
-      '<div class="caption">لو الملف RAR أو 7z، البرنامج مش بيفكهم جوه نفسه. فكهم من تطبيق ملفات على الموبايل أو من الكمبيوتر، وبعدها افتح الملف اللي جواه من محرر الباينري.</div></div>';
+      '<div class="card"><div class="callout danger"><b>مش أرشيف مقروء</b>'+esc(z.err)+'</div>'+
+      '<div class="caption">البرنامج بيفك ZIP وRAR و7z وTAR وGZ. لو الملف متقسم أجزاء (part1/part2) أو محمي بكلمة سر، فكّه من تطبيق ملفات على الموبايل أو من الكمبيوتر، وبعدها افتح الملف اللي جواه من محرر الباينري.</div></div>';
   }
   var all=zipFiles(), list=zipFiltered();
   var h='<div class="binbar"><button type="button" class="btn btn-sec sm" data-z="back">→ رجوع</button>'+
@@ -4073,7 +4073,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v148';
+var AJS_BUILD='v149';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
