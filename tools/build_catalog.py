@@ -12,13 +12,14 @@ import json
 import os
 import sys
 
+# contents: فهرس محتويات الأرشيف (اسم/حجم/سجل كل ملف جواه) — لازم يفضل محفوظ عند أي إعادة بناء
 # dl اختياري: رابط التحميل المباشر من مكان التخزين بتاعنا. لو مش موجود،
 # الكارت بيظهر بـ«افتح المصدر» بس. لو الملف بيتسلّم ZIP، بناخد dl_name +
 # dl_sha256 + dl_size (هاش وحجم اللي البرنامج بينزّله فعلًا)، وsha256 يفضل
 # هاش الملف الأصلي زي ما هو.
 KEEP = ("id", "models", "brand", "chip", "family", "kind", "format", "size",
         "sha256", "level", "link", "source", "source_page", "open_url", "fetched_at",
-        "dl", "dl_name", "dl_sha256", "dl_size", "posted", "files", "file_count", "dls", "warn", "flash", "drive", "note")
+        "dl", "dl_name", "dl_sha256", "dl_size", "posted", "files", "file_count", "dls", "warn", "flash", "drive", "note", "contents")
 
 DL_KEYS = ("dl", "dl_name", "dl_sha256", "dl_size")
 
