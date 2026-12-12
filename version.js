@@ -1,2 +1,2 @@
 /* بيقرأه البرنامج (سكربت عادي مش fetch، عشان يشتغل من غير CORS على الموبايل) */
-self.AJS_REMOTE_VERSION={build:'v155',ver:'3.7.79',date:'2026-12-12',apk:'dl/AbuJabalSat-3.5.1-webview.apk'};
+self.AJS_REMOTE_VERSION={build:'v156',ver:'3.7.80',date:'2026-12-13',apk:'dl/AbuJabalSat-3.5.1-webview.apk'};
