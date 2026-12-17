@@ -145,7 +145,7 @@ function build(){
   for(i=0;i<all.length;i++){
     var r=all[i], b=brandOf(r), t=title(r), pc=procOf(r);
     out.push({r:r,id:r.id,name:t,brand:b.k,brandAr:b.ar,chip:(r.chip&&r.chip!=='unknown')?r.chip:'',fam:r.family||'other',
-      grp:pc.g,ptype:pc.t,dl:hasDirect(r),date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+pc.t+' '+PGBY[pc.g].ar+' '+(r.models||[]).join(' ')).toLowerCase()});
+      grp:pc.g,ptype:pc.t,dl:hasDirect(r),date:r.fetched_at||'',hay:cl(t+' '+b.k+' '+b.ar+' '+(r.chip||'')+' '+(FAMN[r.family]||'')+' '+pc.t+' '+PGBY[pc.g].ar+' '+(r.models||[]).join(' ')+' '+((r.files||[]).join?r.files.join(' '):String(r.files||''))).toLowerCase()});
   }
   _idx=out; return out;
 }
