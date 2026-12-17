@@ -591,7 +591,7 @@ function viewModel(){
       '<div class="choices">'+Object.keys(byc2).sort(function(a,b){ return byc2[b]-byc2[a]; }).map(function(x){ return '<span class="badge">'+E(CONVN[x]||x)+' ('+byc2[x]+')</span>'; }).join('')+'</div>'+list(convMine))
       :empty('مفيش تحويلات مسجلة للماركة دي لسه.','<button type="button" class="btn btn-sec sm" data-rx="tag" data-v="conv" style="margin-top:8px">افتح كل التحويلات ('+tagList('conv').length+')</button>');
   }
-  if(S.tab==='soft'){
+  else if(S.tab==='soft'){
     body=isSoft(r)?catCard(r,{noname:1}):empty('ملف السوفت الكامل للموديل ده لسه ما اتسجلش. الملف المسجل ليه دامب فلاشة، شوف تبويب «فلاشة / دامب».');
   } else if(S.tab==='dump'){
     body=isDump(r)?catCard(r,{noname:1}):empty('مفيش دامب فلاشة مسجل للموديل ده لسه.');
