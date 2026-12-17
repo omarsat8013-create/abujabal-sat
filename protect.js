@@ -40,7 +40,7 @@ function restoreDev(){
 function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var b=atob(s),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
 
 /* بيانات متشفرة: لو اتفكت في الجلسة دي (sessionStorage) بنحمّلها هنا قبل باقي السكريبتات. */
-var ENC_NAMES=['catalog','sections','catalog-hosted'], KEY_PLAIN='ajs_plain';
+var ENC_NAMES=['catalog','sections','catalog-hosted'], KEY_PLAIN='ajs_plain'+(self.AJS_BUILD||''); /* مفتاح الكاش مربوط بالبنية: أي تحديث بيفتح البيانات الجديدة فورًا */
 var plainLoaded=false;
 if(CFG.encdata){ try{ var _P=sessionStorage.getItem(KEY_PLAIN); if(_P){ var _o=JSON.parse(_P); ENC_NAMES.forEach(function(n){ (0,eval)(_o[n]); }); plainLoaded=true; } }catch(e){ plainLoaded=false; } }
 function decName(name,K,txt){
