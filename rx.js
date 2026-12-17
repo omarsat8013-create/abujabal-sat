@@ -574,14 +574,21 @@ function viewModel(){
   var m=byId(S.id);
   if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
   var r=m.r, sib=idx().filter(function(x){ return x.grp===m.grp && x.ptype && x.ptype===m.ptype && x.id!==m.id; }).slice(0,4);
-  var tcnt={soft:(isSoft(r)?1:0),dump:(isDump(r)?1:0),chan:chanForModel(m).length,load:0,fix:0};
-  var tabs=[['soft','سوفتات'],['dump','فلاشة/دامب'],['chan','ملفات قنوات'],['load','لودر'],['fix','مشاكل']];
+  var convMine=idx().filter(function(x){ return hasTag(x.r,'conv') && x.brand===m.brand && x.id!==m.id; });
+  var tcnt={soft:(isSoft(r)?1:0),dump:(isDump(r)?1:0),chan:chanForModel(m).length,load:0,conv:convMine.length,fix:0};
+  var tabs=[['soft','سوفتات'],['dump','فلاشة/دامب'],['chan','ملفات قنوات'],['load','لودر'],['conv','تحويلات'],['fix','مشاكل']];
   var dn=modelDisplay(m.name);
   var h=backBtn('رجوع','back')+'<div class="card"><h2 class="rxmodel" style="margin-bottom:2px">'+E(dn.name)+'</h2>'+
     (dn.diff?'<div class="rxorig" dir="auto">العنوان الأصلي: '+E(dn.full)+'</div>':'')+
     '<div class="rxmeta"><span class="badge">'+E(m.brandAr)+'</span>'+'<span class="badge">'+E(PGBY[m.grp].ar)+'</span>'+(m.ptype?'<span class="badge" dir="ltr">'+E(typeLabel(m.ptype))+'</span>':'<span class="badge">النوع مش محدد</span>')+'<span class="badge">البوردة: غير مسجلة</span></div>'+
     '<div class="choices" id="rxTabs">'+tabs.map(function(t){ var n=tcnt[t[0]]||0; return '<button type="button" data-rx="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+(n?'':' dim')+'">'+t[1]+' <span dir="ltr">('+n+')</span></button>'; }).join('')+'</div></div>';
   var body='';
+  if(S.tab==='conv'){
+    var byc2={}; convMine.forEach(function(x){ var t2=(x.r.convTo||'unknown'); byc2[t2]=(byc2[t2]||0)+1; });
+    body=convMine.length?('<div class="caption">تحويلات مسجلة لنفس الماركة ('+E(m.brandAr)+') — راجع المعالج الجديد قبل الفلاش.</div>'+
+      '<div class="choices">'+Object.keys(byc2).sort(function(a,b){ return byc2[b]-byc2[a]; }).map(function(x){ return '<span class="badge">'+E(CONVN[x]||x)+' ('+byc2[x]+')</span>'; }).join('')+'</div>'+list(convMine))
+      :empty('مفيش تحويلات مسجلة للماركة دي لسه.','<button type="button" class="btn btn-sec sm" data-rx="tag" data-v="conv" style="margin-top:8px">افتح كل التحويلات ('+tagList('conv').length+')</button>');
+  }
   if(S.tab==='soft'){
     body=isSoft(r)?catCard(r,{noname:1}):empty('ملف السوفت الكامل للموديل ده لسه ما اتسجلش. الملف المسجل ليه دامب فلاشة، شوف تبويب «فلاشة / دامب».');
   } else if(S.tab==='dump'){
