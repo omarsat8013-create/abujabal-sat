@@ -110,7 +110,7 @@ function isChan(r){ return r.kind==='channels'; }
 function isDump(r){ return r.kind==='dump'||r.kind==='firmware-or-dump'; }
 var FT=[['soft','سوفت وير'],['dump','دامب'],['chan','ملفات قنوات'],['load','لودر'],['conv','تحويلات'],['fix','أعطال وصيانة']];
 var FTN={}; FT.forEach(function(f){ FTN[f[0]]=f[1]; });
-function fcount(arr,k){ if(k==='soft') return arr.filter(function(m){ return isSoft(m.r); }).length; if(k==='dump') return arr.filter(function(m){ return isDump(m.r); }).length; if(k==='chan') return chanForModels(arr).length; return 0; }
+function fcount(arr,k){ if(k==='soft') return arr.filter(function(m){ return isSoft(m.r); }).length; if(k==='dump') return arr.filter(function(m){ return isDump(m.r); }).length; if(k==='chan') return chanForModels(arr).length; if(k==='conv') return arr.filter(function(m){ return hasTag(m.r,'conv'); }).length; if(k==='fix') return 0; return 0; }
 function fempty(k){
   if(k==='chan') return 'ملفات قنوات للموديلات دي لسه ما اتسجلتش. تقدر تفتح أي ملف قنوات عندك في محرر القنوات وتعدله.';
   if(k==='load') return 'لودرات مخصوصة للنوع ده لسه ما اتسجلتش. اللودرات العامة في تاب اللودرات.';
@@ -120,8 +120,37 @@ function fempty(k){
   return 'لسه مفيش ملفات هنا.';
 }
 function fgrid(arr){ return '<div class="rxgrid">'+FT.map(function(f){ var n=fcount(arr,f[0]); return '<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="fk" data-v="'+f[0]+'"><b>'+E(f[1])+'</b><i>'+n+' ملف</i></button>'; }).join('')+'</div>'; }
+var CONVN={gx:'إلى جي اكس (GX)',ali:'إلى علي (ALI)',montage:'إلى مونتاج',vanilla:'إلى فانيلا',combo:'إلى كومبو','1512':'إلى 1512','1507':'إلى 1507',sunplus:'إلى صن بلص',unknown:'الهدف غير محدد'};
+function hasTag(r,tag){
+  if(!r) return false;
+  if(tag==='chanhd') return isChan(r) && !(r.chip&&r.chip!=='unknown');
+  return (r.tags||[]).indexOf(tag)>=0;
+}
+function tagList(tag){ return idx().filter(function(m){ return hasTag(m.r,tag); }); }
+var TAGN={conv:['التحويلات','سوفتات التحويل بين المعالجات — كل تحويلة بمصدرها، راجع المعالج قبل الفلاش'],smartcard:['البطاقة الذكية','سوفتات البطاقة الذكية (سوبر كايس وغيره)'],gshare:['G Share Pro','سوفتات G Share Pro'],localku:['Local KU','سوفتات Local KU — لوكال كيو'],chanhd:['ملفات قنوات HD','ملفات قنوات مش تابعة لمعالج محدد (زي قسم «ملفات قنوات الريسيفرات المختلفة» في المنتدى)']};
+function viewTag(){
+  var tag=S.tag||'', arr=tagList(tag), ti=TAGN[tag]||['قسم',''];
+  var h='<div class="card"><h2>'+E(ti[0])+'<span class="sub">'+arr.length+' ملف</span></h2><div class="caption">'+E(ti[1])+'</div>';
+  if(tag==='conv'&&arr.length){
+    var by={}; arr.forEach(function(m){ var k=(m.r.convTo||'unknown'); by[k]=(by[k]||0)+1; });
+    h+='<div class="choices">'+Object.keys(by).sort(function(a,b){ return by[b]-by[a]; }).map(function(k){ return '<span class="badge">'+E(CONVN[k]||k)+' ('+by[k]+')</span>'; }).join('')+'</div>';
+  }
+  h+=(arr.length?list(arr):empty('مفيش ملفات في القسم ده لسه. القسم بيتملي أول ما ينزل ملف جديد على المنتدى.'));
+  return h+'</div>';
+}
 function fbody(arr){
   var k=S.fk||'soft';
+  if(k==='conv'){
+    var cv=arr.filter(function(m){ return hasTag(m.r,'conv'); });
+    var byc={}; cv.forEach(function(m){ var t2=(m.r.convTo||'unknown'); byc[t2]=(byc[t2]||0)+1; });
+    var hc2='<div class="rxsec"><div class="rxsech">تحويلات الموديلات دي ('+cv.length+')</div>'+
+      '<div class="caption">التحويل بيغيّر المعالج اللي الجهاز بيشتغل بيه — راجع المعالج الجديد ورقم البوردة قبل الفلاش.</div>';
+    if(cv.length){
+      hc2+='<div class="choices">'+Object.keys(byc).sort(function(a,b){ return byc[b]-byc[a]; }).map(function(x){ return '<span class="badge">'+E(CONVN[x]||x)+' ('+byc[x]+')</span>'; }).join('')+'</div>';
+      hc2+=list(cv);
+    } else hc2+=empty('مفيش تحويلات مسجلة للموديلات دي لسه.');
+    return hc2+'</div>';
+  }
   if(k==='fix') return '<div class="rxsec"><div class="rxsech">أعطال وصيانة</div><div class="caption">أعطال الأجهزة الشائعة كلها في قسم «الصيانة والأعطال».</div><button type="button" class="btn btn-sec sm" data-rx="fix">افتح الأعطال</button></div>';
   if(k==='chan'){
     var chs=chanForModels(arr), lim=S.limit||24;
@@ -218,6 +247,10 @@ function viewHome(){
   h+='<div class="card"><h2>أقسام الرسيفرات<span class="sub">كل قسم بيفتح لوحده</span></h2><div class="rxgrid">'+
     [['fix','الصيانة والأعطال',faults().length+' عطل موثق · تشخيص أوفلاين'],['rem','بدائل الريموت',remData().codes.length+' كود متعدد · '+remData().groups.length+' مجموعة · بحث بالكود أو الجهاز'],['inst','التركيبات والترددات',secCount('inst')+' موضوع فيه ملفات · أطباق ودايزك وترددات'],['cam','الشفرات والكامات',secCount('cam')+' موضوع فيه ملفات · سوفت كام وكروت'],['en2','الإنيجما2',secCount('en2')+' موضوع فيه ملفات · اسكينات وباك اب وبلاجين'],['and','الأندرويد',secCount('and')+' موضوع فيه ملفات · بوكسات وأجهزة أندرويد']]
     .map(function(x){ return '<button type="button" class="btn btn-sec rxb" data-rx="sec" data-v="'+x[0]+'"><b>'+E(x[1])+'</b><i>'+E(x[2])+'</i></button>'; }).join('')+'</div></div>';
+  var tgs=[['conv','التحويلات'],['smartcard','البطاقة الذكية'],['gshare','G Share Pro'],['localku','Local KU'],['chanhd','ملفات قنوات HD']];
+  h+='<div class="card"><h2>أقسام السوفت<span class="sub">نفس تقسيم المنتدى</span></h2><div class="grid2 rxtiles">'+
+    tgs.map(function(t){ var n=tagList(t[0]).length; return '<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="tag" data-v="'+t[0]+'"><b>'+E(t[1])+'</b><i>'+n+' ملف</i></button>'; }).join('')+'</div>'+
+    '<div class="caption">التحويلات والبطاقة الذكية وG Share وLocal KU مفصولة زي المنتدى، وملفات القنوات اللي مش تابعة لمعالج ليها قسم لوحدها.</div></div>';
   var recent=a.slice().sort(function(x,y){ return String(y.date).localeCompare(String(x.date))||(y.dl-x.dl); });
   h+='<div class="card"><h2>الأحدث<span class="sub">آخر ما اتضاف للكتالوج (التحميل المباشر الأول)</span></h2>'+list(recent.slice(0,8))+'</div>';
   h+='<div class="card"><h2>أقسام الموديل<span class="sub">كل صفحة موديل فيها دول</span></h2>'+
@@ -954,6 +987,7 @@ function body(){
   if(s==='fix') return viewFix();
   if(s==='fault') return viewFault();
   if(s==='rem') return viewRem();
+  if(s==='tag') return viewTag();
   if(s==='soon') return viewSec();
   return viewHome();
 }
@@ -1046,6 +1080,7 @@ window.rxBind=function(){
     else if(a==='rcopy'){ remCopy(v,b); }
     else if(a==='remclear'){ S.rmq=''; var i4=document.getElementById('rxRemQ'); if(i4){ i4.value=''; try{ i4.focus(); }catch(x){} } var x4=document.getElementById('rxRemX'); if(x4) x4.style.display='none'; var r4=document.getElementById('rxRemRes'); if(r4) r4.innerHTML=remResults(); }
     else if(a==='rxcatq'){ nav('home',{q:v}); try{ if(location.hash&&location.hash!=='#/rx'&&location.hash!=='#/') location.hash='#/rx'; }catch(x){} }
+    else if(a==='tag') nav('tag',{tag:v});
     else if(a==='go'){ if(typeof go==='function') go(v); }
     else if(a==='back'){ var p=stack.pop(); if(p){ for(var k in p) S[k]=p[k]; paint(); } else nav('home',{}); }
   });
