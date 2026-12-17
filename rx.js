@@ -574,7 +574,9 @@ function viewModel(){
   var m=byId(S.id);
   if(!m) return backBtn('الرسيفرات','home')+'<div class="callout warn"><b>السجل مش موجود</b>ممكن يكون اتشال من الكتالوج.</div>';
   var r=m.r, sib=idx().filter(function(x){ return x.grp===m.grp && x.ptype && x.ptype===m.ptype && x.id!==m.id; }).slice(0,4);
-  var convMine=idx().filter(function(x){ return hasTag(x.r,'conv') && x.brand===m.brand && x.id!==m.id; });
+  var convBrand=idx().filter(function(x){ return hasTag(x.r,'conv') && x.brand===m.brand && x.id!==m.id; });
+  var convGrp=idx().filter(function(x){ return hasTag(x.r,'conv') && x.grp===m.grp && x.id!==m.id; });
+  var convMine=convBrand.length?convBrand:convGrp;
   var tcnt={soft:(isSoft(r)?1:0),dump:(isDump(r)?1:0),chan:chanForModel(m).length,load:0,conv:convMine.length,fix:0};
   var tabs=[['soft','سوفتات'],['dump','فلاشة/دامب'],['chan','ملفات قنوات'],['load','لودر'],['conv','تحويلات'],['fix','مشاكل']];
   var dn=modelDisplay(m.name);
@@ -585,7 +587,7 @@ function viewModel(){
   var body='';
   if(S.tab==='conv'){
     var byc2={}; convMine.forEach(function(x){ var t2=(x.r.convTo||'unknown'); byc2[t2]=(byc2[t2]||0)+1; });
-    body=convMine.length?('<div class="caption">تحويلات مسجلة لنفس الماركة ('+E(m.brandAr)+') — راجع المعالج الجديد قبل الفلاش.</div>'+
+    body=convMine.length?('<div class="caption">تحويلات مسجلة '+(convBrand.length?'لنفس الماركة ('+E(m.brandAr)+')':'على نفس المعالج ('+E(PGBY[m.grp].ar)+')')+' — راجع المعالج الجديد قبل الفلاش.</div>'+
       '<div class="choices">'+Object.keys(byc2).sort(function(a,b){ return byc2[b]-byc2[a]; }).map(function(x){ return '<span class="badge">'+E(CONVN[x]||x)+' ('+byc2[x]+')</span>'; }).join('')+'</div>'+list(convMine))
       :empty('مفيش تحويلات مسجلة للماركة دي لسه.','<button type="button" class="btn btn-sec sm" data-rx="tag" data-v="conv" style="margin-top:8px">افتح كل التحويلات ('+tagList('conv').length+')</button>');
   }
