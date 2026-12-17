@@ -307,7 +307,12 @@ function viewChips(){
     }
   });
   if(!rows.some(function(x){ return x.n>0; })) h+=emptyModels();
-  return h+'<div class="caption">التقسيم من منتدى مصراوي سات (الريسيفرات ← المعالج). النوع بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في صفحة كل جهاز.</div></div>';
+  h+='<div class="caption">التقسيم من منتدى مصراوي سات (الريسيفرات ← المعالج). النوع بالظبط (1506TV / 1506HV / 1506G …) بيتسجل في صفحة كل جهاز.</div></div>';
+  var tgs=[['conv','التحويلات'],['smartcard','البطاقة الذكية'],['gshare','G Share Pro'],['localku','Local KU'],['chanhd','ملفات قنوات HD']];
+  h+='<div class="card"><h2>أقسام السوفت<span class="sub">نفس تقسيم المنتدى</span></h2><div class="grid2 rxtiles">'+
+    tgs.map(function(t){ var n=tagList(t[0]).length; return '<button type="button" class="btn '+(n?'btn-sec':'btn-ghost')+' rxb" data-rx="tag" data-v="'+t[0]+'"><b>'+E(t[1])+'</b><i>'+n+' ملف</i></button>'; }).join('')+'</div>'+
+    '<div class="caption">التحويلات والبطاقة الذكية وG Share وLocal KU مفصولة زي المنتدى، وملفات القنوات اللي مش تابعة لمعالج ليها قسم لوحدها.</div></div>';
+  return h;
 }
 function viewGroup(){
   var g=PGBY[S.grp]||PGBY.unk, all=gmembers(g.k);
