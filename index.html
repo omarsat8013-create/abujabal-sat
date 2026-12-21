@@ -905,7 +905,7 @@ function catShaHex(buf){
 function catDownload(id,di){
   var r=catById(id);
   if(!r){ toast('الملف مش موجود في الكتالوج'); return; }
-  if(di!=null&&di!==''&&r.dls&&r.dls[+di]){ var dd=r.dls[+di]; r=Object.assign({},r,{dl:dd.url,dl_name:dd.name,dl_sha256:dd.sha256,dl_size:dd.size,size:dd.size,__shaOk:dd.sha_ok}); }
+  if(di!=null&&di!==''&&r.dls&&r.dls[+di]){ var dd=r.dls[+di]; r=Object.assign({},r,{dl:dd.url,dl_name:dd.name,dl_sha256:dd.sha256,dl_size:dd.size,size:dd.size,__shaOk:dd.sha_ok,dl_gz:dd.gz,dl_gzsize:dd.gzsize}); }
   if(catBlocked().indexOf(id)>=0){ toast('الملف ده اتشال من الكتالوج'); return; }
   var url=r.dl||'';
   if(!url){ toast('مفيش رابط تحميل للملف ده — استخدم «افتح المصدر»'); return; }
@@ -954,7 +954,7 @@ function catDownload(id,di){
   var ctrl=(window.AbortController?new AbortController():null);
   fetch(url,ctrl?{signal:ctrl.signal}:{}).then(function(res){
     if(!res.ok) throw new Error('HTTP '+res.status);
-    var total=Number(res.headers.get('content-length'))||Number(r.dl_size||r.size)||0;
+    var total=(r.dl_gz?Number(r.dl_gzsize||res.headers.get('content-length')):Number(res.headers.get('content-length')))||Number(r.dl_size||r.size)||0;
     if(!res.body||!res.body.getReader){ return res.arrayBuffer(); }
     var reader=res.body.getReader(), chunks=[], got=0;
     function pump(){
@@ -973,7 +973,15 @@ function catDownload(id,di){
       for(i=0;i<chunks.length;i++){ out.set(chunks[i],o); o+=chunks[i].length; }
       return out.buffer;
     });
-  }).then(function(buf){ if(!aborted) verifyAndSave(buf); })
+  }).then(function(buf){
+    if(aborted) return;
+    if(r.dl_gz){
+      if(typeof DecompressionStream==='undefined'){ st('<b>جهازك مش بيدعم فك الضغط</b><div class="caption">حدّث نظام الجهاز أو استخدم «افتح المصدر».</div>'); closeBtn('تمام'); return; }
+      st('بيفك الضغط…');
+      return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function(out){ if(!aborted) verifyAndSave(out); }).catch(function(e){ st('<b>فشل فك الضغط</b><div class="caption">'+esc(String(e&&e.message||e))+'</div>'); closeBtn('تمام'); });
+    }
+    verifyAndSave(buf);
+  })
     .catch(function(e){
       if(aborted) return;
       st('<b>فشل التحميل</b><div class="caption">'+esc(String(e&&e.message||e))+' — اتأكد من النت وجرّب تاني.</div>');
@@ -1133,8 +1141,8 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 /* ================= router ================= */
-const APP_VER='3.7.144';
-const APP_BUILD='v220 · 20/12/2026';
+const APP_VER='3.7.145';
+const APP_BUILD='v221 · 21/12/2026';
 const TABS=[
   { path:'/',        label:'الرئيسية' },
   { path:'/rx',      label:'الرسيفرات' },
@@ -4140,7 +4148,7 @@ function binGoto(){
 /* الفكرة: الصفحة نفسها بتقارن رقم بنيتها بالبنية المنشورة على السيرفر.
    لو فيه أحدث: بتنضّف الكاش والـ service worker وتعيد التحميل بعنوان جديد،
    فمستحيل تفضل واقفة على نسخة قديمة زي ما حصل قبل كده. */
-var AJS_BUILD='v220';
+var AJS_BUILD='v221';
 var AJS_REMOTE='https://omarsat8013-create.github.io/abujabal-sat/';
 var AJS_UPDATING=false;
 /* قاعدة التحديث الذاتي (2 ديسمبر 2026): ممنوع reload إلا لو رقم نسخة السيرفر أكبر فعلاً
